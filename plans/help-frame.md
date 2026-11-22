@@ -2,7 +2,7 @@
 
 **Created**: 2026-11-22
 **Branch**: feat/help-frame
-**Status**: draft
+**Status**: approved
 **Examination**: not-applicable
 **Examination reason**: standing rule for the MVP series. Code review and CI gate the PR.
 **Gherkin persistence**: plan-file-only
@@ -21,7 +21,7 @@ Add a help section inside the app at `#/help` and `#/help/<page>`: one page per 
 - `src/shell/help/pages.js` is pure and imports nothing from `routes.js`; `routes.js` imports `resolveHelpPath(segments)` from it. The `problems` prefix is reserved in `pages.js` (resolves to null until D3 extends the resolver). Registry slugs are stable public URLs.
 - Page bodies live in `src/shell/help/bodies.jsx` as a slug → component map. A body may use hooks, so N14's Privacy page can hold state.
 - One owner each, hoisted above the route switch in `App.jsx`: the announcer (`useAnnouncer` + `Announcer`) and the document title (`useDocumentTitle(route, ...)`). `Header.jsx` stops setting the title. Focus to `h1` on a route change goes through one `useRouteFocus` hook, used by the help view and adopted by E1's views.
-- Every in-app help link is built with `toHash`, never a literal string. The header chips read `helpPage('map').skills`.
+- Every in-app help link is built with `toHash`, never a literal string. Every link that can leave a project (header Help, footer What's new, left menu, chips) calls E1's `useLeaveGuard`. The header chips read `helpPage('map').skills`.
 
 ## Acceptance Criteria
 
@@ -167,7 +167,7 @@ Feature: Help routes
 #### Step 1.1: Start from E1 (hard stop)
 
 **Complexity**: trivial
-**IMPLEMENT**: If E1 is not on `origin/main`, stop and report; do not start Step 1.2. Otherwise rebase `feat/help-frame` onto `origin/main`. Record in Risks: whether R4 and D2 are merged (this snapshot decides AC12, and sets `HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` in `e2e/help.js`, so tests never read git state); E1's actual file names and labels; and how E1 keeps a failed-save project in memory across in-app routes. If leaving the project route drops a failed-save change (E1's own home link would too), stop and raise it with the user before building, since AC22 depends on it.
+**IMPLEMENT**: If E1 is not on `origin/main`, stop and report; do not start Step 1.2. Otherwise rebase `feat/help-frame` onto `origin/main`. Record in Risks: whether R4 and D2 are merged (this snapshot decides AC12, and sets `HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` in `e2e/help.js`, so tests never read git state); E1's actual file names and labels; and how E1 keeps a failed-save project in memory across in-app routes. E1 owns the unsaved-change fix (user decision 2026-11-22): it adds a `useLeaveGuard` hook that every in-app link calls (E1 spec AC32). Confirm the hook exists and how it is called; every N17 link that leaves a project (header Help, footer What's new, left menu links, Works-with chips) must call it. If the hook is missing, stop and report.
 **TEST**: `npm test` and `npm run test:e2e` green on the rebased branch before any change.
 **REFACTOR**: none beyond recording the findings.
 **Files**: `plans/help-frame.md`
@@ -629,7 +629,7 @@ Serial by design: every slice writes the help registry.
 ## Risks & Open Questions
 
 - E1 is not merged. Step 1.1 stops the build until it is, and records E1's real file names, labels and focus code.
-- Failed-save round trip (AC22): E1 says the project "stays in memory" across in-app routes, but renders the project shell with `key={id}`. If E1 drops a failed-save change on leaving the route, Step 1.1 stops and the user decides; the fix belongs to E1's home link as much as to help.
+- Failed-save round trip (AC22): E1 owns the fix through its `useLeaveGuard` hook (E1 AC32). Every N17 link that leaves a project calls it; Step 1.1 confirms the hook and stops if it is missing.
 - R4 and D2: Step 1.1's record decides AC12; a later merge before the PR means rebase and re-run Step 1.1.
 - Help copy is the bulk of the work. Content tests check literal key phrases per page, so other wording can change freely.
 - `?raw` imports of `CHANGELOG.md` put its text in the bundle. It holds no secrets. Help bodies ship in the main bundle; a lazy chunk can come later if size matters (still same-origin, so AC5 holds).
@@ -697,3 +697,7 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 - [ ] Slice 6: Left menu, keyboard, reflow and changelog
   - [ ] Step 6.1: Left menu becomes links
   - [ ] Step 6.2: Keyboard, reflow and changelog
+
+## Approval
+
+Approved by the user 2026-11-22, with the three open questions answered as recommended: E1 owns the unsaved-change fix (`useLeaveGuard`, E1 AC32), no "Back to <project>" link, no extra checklist line for later items. Build waits for E1 to merge.
