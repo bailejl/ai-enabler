@@ -2,7 +2,7 @@
 
 **Created**: 2026-11-22
 **Branch**: feat/project-type
-**Status**: draft (awaiting the user at the plan gate)
+**Status**: approved (2026-11-22, by the user, with AC18, AC19 and Duplicate as on cards only)
 **Examination**: not-applicable (standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR)
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/project-type.md` (AC1–AC17, gate passed 2026-11-22). Issue #28, row 9 of `plans/mvp-order.md`.
@@ -486,11 +486,12 @@ graph TD
 - [ ] `npm run test:coverage` at the current bar
 - [ ] `/code-review` passes
 - [ ] Reviewer sign-off on every change under `src/flow/schema/fixtures/expected/`
-- [ ] `docs/specs/project-type.md` updated with AC18 and AC19; `CHANGELOG.md` entry
+- [x] `docs/specs/project-type.md` updated with AC18 and AC19
+- [ ] `CHANGELOG.md` entry
 
 ## Risks & Open Questions
 
-- **R rules, need the user's yes:** R1 (AC18), the refusal message names both types and the guide says pre-type files count as Software. R2 (AC19), one line in the create dialog: "Fixed after creation. To switch later, duplicate the project as the other type." (the spec had logged "no hint text" as an inference).
+- **R rules, accepted by the user 2026-11-22:** R1 (AC18), the refusal message names both types and the guide says pre-type files count as Software. R2 (AC19), one line in the create dialog: "Fixed after creation. To switch later, duplicate the project as the other type." (the spec had logged "no hint text" as an inference).
 - Slice 1 does not need E1 and could ship first. Recommend no: E1 also edits `commands/index.js`, `llms.txt`, parity and the bundle (`rename_project`), so building after it avoids a rebase of the schema bump.
 - Step 1.2 is wide by necessity: the shape, parity and JSON Schema tests fail unless the field, schema, validator, command argument and fixtures change together. Step 1.1 moves the test literals first so 1.2's diff is the real change.
 - If the MCP SDK checks the `enum` before the host, Step 1.2 drops it (see Design decisions); AC7 stays as written.
