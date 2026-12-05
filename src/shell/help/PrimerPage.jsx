@@ -56,9 +56,9 @@ export default function PrimerPage() {
         </p>
         <p>
           A project file holds the number of minutes, for example 2400 for one week, and no unit
-          text. A step card shows days (d), hours (h) and minutes (m), at most two of them, so 2400
-          minutes shows as 5d and 90 minutes shows as 1h 30m. A value that isn't set shows{' '}
-          {NO_VALUE_TEXT}.
+          text. A step card shows days (d), hours (h) and minutes (m): the largest unit and the one
+          after it, leaving out a zero. So 2400 minutes shows as 5d, 90 minutes as 1h 30m, and 510
+          minutes as 1d (the 30m is not shown). A value that isn't set shows {NO_VALUE_TEXT}.
         </p>
         <p>
           Queue and batch size are counts of items, and %C&amp;A is a percent. They are not

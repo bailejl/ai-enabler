@@ -709,15 +709,15 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 
 #### Wave 5
 
-- [ ] Slice 5: VSM primer and llms.txt links
+- [x] Slice 5: VSM primer and llms.txt links
   - [x] Step 5.1: VSM primer page
   - [x] Step 5.2: Link the primer and glossary from llms.txt
 
 #### Wave 6
 
 - [ ] Slice 6: Left menu, keyboard, reflow and changelog
-  - [ ] Step 6.1: Left menu becomes links
-  - [ ] Step 6.2: Keyboard, reflow and changelog
+  - [x] Step 6.1: Left menu becomes links
+  - [x] Step 6.2: Keyboard, reflow and changelog
 
 ## Approval
 

@@ -179,20 +179,28 @@ const PRIMER_HEADINGS = [
   'Ranges',
 ]
 
+// A primer section: the `section` holding the h2 named `heading`.
+const primerSection = (page, heading) =>
+  page.getByRole('main').locator('section', {
+    has: page.getByRole('heading', { level: 2, name: heading, exact: true }),
+  })
+
 test('the VSM primer has its four sections and the one-value line under Ranges', async ({
   page,
 }) => {
-  await pagePhrases(page, slugOf('VSM primer'), ['The app takes one value per field today.'])
+  await openHelp(page, slugOf('VSM primer'))
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
     PRIMER_HEADINGS,
   )
+  await expect(primerSection(page, 'Ranges')).toContainText(
+    'The app takes one value per field today.',
+  )
 })
 
-test('the VSM primer states the working-time units', async ({ page }) => {
-  await pagePhrases(page, slugOf('VSM primer'), [
-    'whole minutes of working time',
-    '8 hours',
-    '5 days',
-    '4 weeks',
-  ])
+test('the VSM primer states the working-time units under Units', async ({ page }) => {
+  await openHelp(page, slugOf('VSM primer'))
+  const units = primerSection(page, 'Units')
+  for (const phrase of ['whole minutes of working time', '8 hours', '5 days', '4 weeks']) {
+    await expect(units).toContainText(phrase)
+  }
 })
