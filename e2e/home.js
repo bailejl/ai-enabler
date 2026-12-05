@@ -1,0 +1,19 @@
+// Shared locators and actions for the homepage tests: the project cards, their menus and the
+// homepage's announcer and storage problems.
+
+export const projectsRegion = (page) => page.getByRole('region', { name: 'Projects' })
+// The cards, not the items of an open card menu.
+export const cardItems = (page) => projectsRegion(page).locator('.projects__list > li')
+export const cardLink = (page, name) =>
+  page.getByRole('link', { name: `Open ${name}`, exact: true })
+export const cardFor = (page, name) => cardItems(page).filter({ has: cardLink(page, name) })
+export const menuButton = (page, name) =>
+  page.getByRole('button', { name: `More actions for ${name}`, exact: true })
+export const announcer = (page) => page.locator('[aria-live="polite"]')
+export const storageProblems = (page) => page.getByRole('region', { name: 'Storage problems' })
+
+// Opens the card's menu and chooses `action`.
+export const chooseAction = async (page, name, action) => {
+  await menuButton(page, name).click()
+  await cardFor(page, name).getByRole('button', { name: action, exact: true }).click()
+}

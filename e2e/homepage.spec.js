@@ -2,8 +2,19 @@ import path from 'node:path'
 import { test, expect } from './fixtures.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { withContentHash } from '../src/flow/projectFile.js'
+import { CURRENT_SCHEMA_VERSION } from '../src/flow/schema/version.js'
 import { scan } from './axe.js'
 import { flushConsole, recordsIn } from './console.js'
+import {
+  announcer,
+  cardFor,
+  cardItems,
+  cardLink,
+  chooseAction,
+  menuButton,
+  projectsRegion,
+  storageProblems,
+} from './home.js'
 import { FILES_STORE, abortFileWrites, readIndex, readStored, seedProjects } from './store.js'
 import {
   EXPORT_BUTTON_NAME,
@@ -17,21 +28,8 @@ import {
 
 test.use({ timezoneId: 'UTC' })
 
-const projectsRegion = (page) => page.getByRole('region', { name: 'Projects' })
-// The cards, not the items of an open card menu.
-const cardItems = (page) => projectsRegion(page).locator('.projects__list > li')
 const EMPTY_TEXT = 'No projects yet. Create one or import a project file.'
-const announcer = (page) => page.locator('[aria-live="polite"]')
-const storageProblems = (page) => page.getByRole('region', { name: 'Storage problems' })
-const menuButton = (page, name) => page.getByRole('button', { name: `More actions for ${name}` })
-const cardLink = (page, name) => page.getByRole('link', { name: `Open ${name}`, exact: true })
-const cardFor = (page, name) => cardItems(page).filter({ has: cardLink(page, name) })
 const cardNames = (page) => cardItems(page).getByRole('link')
-// Opens the card's menu and chooses `action`.
-const chooseAction = async (page, name, action) => {
-  await menuButton(page, name).click()
-  await cardFor(page, name).getByRole('button', { name: action, exact: true }).click()
-}
 const allowWrites = (page, allowed) =>
   page.evaluate((value) => {
     window.allowFileWrites = value
@@ -328,7 +326,14 @@ test.describe('card actions', () => {
     await expect(button).toHaveAttribute('aria-expanded', 'false')
     await expect(button).toBeFocused()
     await page.keyboard.press('Enter')
-    for (const label of ['Rename', 'Duplicate', 'Replace from file', 'Export', 'Delete']) {
+    for (const label of [
+      'Rename',
+      'Duplicate',
+      'Duplicate as office',
+      'Replace from file',
+      'Export',
+      'Delete',
+    ]) {
       await page.keyboard.press('Tab')
       await expect(page.getByRole('button', { name: label, exact: true })).toBeFocused()
     }
@@ -386,9 +391,17 @@ test.describe('card actions', () => {
     const copyId = (await readIndex(page)).find(({ name }) => name === 'Checkout (copy)').id
     const source = JSON.parse(await readStored(page, 'p1'))
     const copy = JSON.parse(await readStored(page, copyId))
-    const comparable = (file) => ({ ...withoutHash(file), project: null, exportedAt: null })
+    // The seeded source is a file from before project types; the copy is written at the current
+    // schema, as software.
+    const comparable = (file) => ({
+      ...withoutHash(file),
+      schemaVersion: null,
+      project: null,
+      exportedAt: null,
+    })
     expect(comparable(copy)).toEqual(comparable(source))
-    expect(copy.project).toEqual({ id: copyId, name: 'Checkout (copy)' })
+    expect(copy.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(copy.project).toEqual({ id: copyId, name: 'Checkout (copy)', type: 'software' })
     expect(copy.nodes).toHaveLength(6)
     expect(copy.edges).toHaveLength(5)
     // Its own hash, so the copy reads as unedited, not "changed outside AI Enabler".
@@ -503,6 +516,7 @@ test.describe('card actions', () => {
     await expect(cardFor(page, 'Broken').getByRole('listitem')).toHaveText([
       'Rename',
       'Duplicate',
+      'Duplicate as office',
       'Replace from file',
       'Export',
       'Delete',

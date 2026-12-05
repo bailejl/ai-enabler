@@ -2,8 +2,20 @@ import { applyCommand } from './commands/index.js'
 import { problem } from './diagnostics/problem.js'
 import { parseImport } from './importFile.js'
 import { projectFileName, toExportDownload, toMemoryProject } from './projectFile.js'
+import { convertProjectType } from './projectType.js'
+import { validateProjectFile } from './schema/validate.js'
 
 const COPY_SUFFIX = ' (copy)'
+// The suffix of a copy made as another type, such as " (office copy)".
+const typedCopySuffix = (type) => ` (${type} copy)`
+
+// A copy of `source` with a new id and a name that ends in the copy suffix. With a `type` it is
+// converted to that type and the suffix names it; without, it keeps the source's type.
+const copyOf = (source, id, type) => {
+  const copy = type === undefined ? source : convertProjectType(source, type)
+  const suffix = type === undefined ? COPY_SUFFIX : typedCopySuffix(type)
+  return { ...copy, project: { ...copy.project, id, name: `${source.project.name}${suffix}` } }
+}
 
 /** The id an imported file is saved under: its own, unless a saved project already has it. */
 export const chooseImportId = (fileId, takenIds, newId) =>
@@ -84,12 +96,17 @@ export const createProjectLibrary = (
       applyCommand(project, { name: 'rename_project', args: { name } }, { newId }),
     )
 
-  /** Saves a copy of a stored project named "<name> (copy)" with a new id. */
-  const duplicate = (id) =>
-    withOpenedProject(id, ({ project, nodes, edges }) => ({
-      ok: true,
-      project: { project: { id: newId(), name: `${project.name}${COPY_SUFFIX}` }, nodes, edges },
-    }))
+  /**
+   * Saves a copy of a stored project with a new id, named "<name> (copy)" with the same type. With
+   * `{ type }` the copy is that type and is named "<name> (<type> copy)". A copy that fails the
+   * project validator, a file that cannot be opened or a failed write saves nothing.
+   */
+  const duplicate = (id, { type } = {}) =>
+    withOpenedProject(id, (source) => {
+      const copy = copyOf(source, newId(), type)
+      const { ok, problems } = validateProjectFile(copy)
+      return ok ? { ok, project: copy } : { ok, problems }
+    })
 
   /** Removes a stored project; see projectStore's `remove`. */
   const remove = (id) => store.remove(id)
@@ -111,12 +128,13 @@ export const createProjectLibrary = (
   }
 
   /**
-   * Creates an empty project named `name` through `create_project` and saves it. A name the
-   * command rejects or a failed write changes nothing.
+   * Creates an empty project named `name` of project type `type` (the command's default when
+   * absent) through `create_project` and saves it. A name or type the command rejects or a failed
+   * write changes nothing.
    * @returns {Promise<{ ok: boolean, problems: object[], project?: object }>}
    */
-  const create = async (name) => {
-    const created = applyCommand(null, { name: 'create_project', args: { name } }, { newId })
+  const create = async (name, type) => {
+    const created = applyCommand(null, { name: 'create_project', args: { name, type } }, { newId })
     if (!created.ok) return { ok: false, problems: created.problems }
     const saved = await store.save(created.project)
     return saved.ok ? { ok: true, problems: [], project: created.project } : saved
@@ -133,7 +151,7 @@ export const createProjectLibrary = (
       if (!listed.ok) return listed
       const takenIds = listed.projects.map((entry) => entry.id)
       const id = chooseImportId(file.project.id, takenIds, newId)
-      const project = toMemoryProject({ ...file, project: { id, name: file.project.name } })
+      const project = toMemoryProject({ ...file, project: { ...file.project, id } })
       const saved = await store.save(project)
       if (!saved.ok) return saved
       return { ok: true, problems: [], project, isNewId: id !== file.project.id }
@@ -185,10 +203,10 @@ export const observeLibrary = (library, { onProblems, onFirstSave }) => {
   return {
     open: async (id) => observed(await library.open(id)),
     list: async (options) => observed(await library.list(options)),
-    create: async (name) => written(await library.create(name)),
+    create: async (name, type) => written(await library.create(name, type)),
     save: async (memoryProject) => written(await library.save(memoryProject)),
     rename: async (id, name) => written(await library.rename(id, name)),
-    duplicate: async (id) => written(await library.duplicate(id)),
+    duplicate: async (id, options) => written(await library.duplicate(id, options)),
     remove: async (id) => observed(await library.remove(id)),
     exportFile: async (id) => observed(await library.exportFile(id)),
     importNew: async (file) => written(await library.importNew(file)),

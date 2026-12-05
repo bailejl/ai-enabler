@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { makeMemoryProject } from './testHelpers.js'
 import { parseImport } from './importFile.js'
 import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
 import { SORT, createProjectStore } from './projectStore.js'
@@ -6,15 +7,15 @@ import { SORT, createProjectStore } from './projectStore.js'
 const DAY = '2026-11-2'
 const at = (iso) => () => new Date(iso)
 
-const memoryProject = (id, name, stepCount = 0) => ({
-  project: { id, name },
-  nodes: Array.from({ length: stepCount }, (_, index) => ({
-    id: `s${index}`,
-    position: { x: index * 200, y: 0 },
-    data: { label: `Step ${index}` },
-  })),
-  edges: [],
-})
+const memoryProject = (id, name, stepCount = 0) =>
+  makeMemoryProject({
+    project: { id, name },
+    nodes: Array.from({ length: stepCount }, (_, index) => ({
+      id: `s${index}`,
+      position: { x: index * 200, y: 0 },
+      data: { label: `Step ${index}` },
+    })),
+  })
 
 // A clock that hands out the given times in order.
 const clock = (...isoTimes) => {
@@ -43,6 +44,8 @@ const names = (result) => result.projects.map(({ name }) => name)
 
 const ids = (result) => result.projects.map(({ id }) => id)
 
+const types = (result) => result.projects.map(({ type }) => type)
+
 const seeded = async (projects, options = {}) => {
   const adapter = createMemoryStoreAdapter()
   for (const [id, name, modifiedAt] of projects) {
@@ -59,12 +62,20 @@ describe('project store', () => {
     const saved = await store.save(memoryProject('p1', 'Checkout', 2))
     expect(saved).toEqual({ ok: true, problems: [], modifiedAt: '2026-11-22T10:00:00.000Z' })
     expect((await store.list()).projects).toEqual([
-      { id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z' },
+      { id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z', type: 'software' },
     ])
     const { text } = await store.read('p1')
     const imported = await parseImport(text)
     expect(imported).toMatchObject({ ok: true, edited: false })
-    expect(imported.file.project).toEqual({ id: 'p1', name: 'Checkout' })
+    expect(imported.file.project).toEqual({ id: 'p1', name: 'Checkout', type: 'software' })
+  })
+
+  it('writes the project type into an index entry saved before project types', async () => {
+    const adapter = createMemoryStoreAdapter()
+    await adapter.put({ id: 'p1', name: 'Invoices', modifiedAt: '2026-11-22T10:00:00.000Z' }, '{}')
+    const store = createProjectStore(adapter)
+    await store.save(makeMemoryProject({ project: { id: 'p1', name: 'Invoices', type: 'office' } }))
+    expect(types(await store.list())).toEqual(['office'])
   })
 
   it('lists by last modified, newest first', async () => {
@@ -163,7 +174,7 @@ describe('project store', () => {
   it('reports a save whose file cannot be built as a failed write, and keeps working', async () => {
     const store = createProjectStore(createMemoryStoreAdapter())
     // A node with no position makes toProjectFile throw, as a missing crypto.subtle would.
-    const broken = { project: { id: 'p1', name: 'Checkout' }, nodes: [null], edges: [] }
+    const broken = makeMemoryProject({ project: { id: 'p1' }, nodes: [null] })
     const failed = await store.save(broken)
     expect(failed.problems.map(({ code }) => code)).toEqual(['STORE_WRITE_FAILED'])
     expect((await store.save(memoryProject('p1', 'Checkout'))).ok).toBe(true)

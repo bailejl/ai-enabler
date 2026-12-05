@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { connectEdit, deleteEdit, moveEdit, syncCanvas } from './canvas.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const step = (id, label, x = 0, y = 0) => ({
   id,
@@ -8,14 +9,14 @@ const step = (id, label, x = 0, y = 0) => ({
   data: { label, pt: 5 },
 })
 
-const PROJECT = {
+const PROJECT = makeMemoryProject({
   project: { id: 'p', name: 'Map' },
   nodes: [step('a', 'Plan'), step('b', 'Build', 200), step('c', '  ', 400)],
   edges: [
     { id: 'a->b', source: 'a', target: 'b' },
     { id: 'b->c', source: 'b', target: 'c' },
   ],
-}
+})
 
 const NO_CANVAS = { nodes: [], edges: [] }
 

@@ -3,7 +3,8 @@
  * fallback when the browser will not open its own storage. Every call is async, like the
  * IndexedDB adapter, and copies on the way in and out, so no caller shares an object with it.
  *
- * - `listIndex()`: every index entry `{ id, name, modifiedAt }`, in no particular order.
+ * - `listIndex()`: every index entry `{ id, name, modifiedAt, type? }`, in no particular order.
+ *   An entry comes back with every field it was put with.
  * - `getFile(id)`: the stored text, or undefined when the id is not stored.
  * - `put(entry, text)`: stores the entry and its text together, replacing any with the same id.
  * - `remove(id)`: drops the entry and its text; an unknown id changes nothing.

@@ -9,23 +9,20 @@ import {
   unknownCommand,
 } from './index.js'
 import { MAX_ECHOED_TEXT } from '../text.js'
+import { makeMemoryProject } from '../testHelpers.js'
 import { makeRun, onlyProblem } from './testHelpers.js'
 
 const newId = () => 'project-1'
 const run = makeRun(newId)
 
-const existing = Object.freeze({
-  project: { id: 'p-0', name: 'Existing' },
-  nodes: [],
-  edges: [],
-})
+const existing = Object.freeze(makeMemoryProject({ project: { id: 'p-0', name: 'Existing' } }))
 
 describe('create_project', () => {
   it('succeeds with a named project, no steps and no connections', () => {
     const result = run(null, 'create_project', { name: 'Checkout' })
     expect(result.ok).toBe(true)
     expect(result.project).toEqual({
-      project: { id: 'project-1', name: 'Checkout' },
+      project: { id: 'project-1', name: 'Checkout', type: 'software' },
       nodes: [],
       edges: [],
     })
@@ -42,6 +39,44 @@ describe('create_project', () => {
     },
   )
 
+  it('makes an office project when the type is office', () => {
+    const result = run(null, 'create_project', { name: 'Invoices', type: 'office' })
+    expect(result.ok).toBe(true)
+    expect(result.project.project).toEqual({ id: 'project-1', name: 'Invoices', type: 'office' })
+  })
+
+  it('makes a software project when the type is software', () => {
+    const result = run(null, 'create_project', { name: 'Checkout', type: 'software' })
+    expect(result.project.project.type).toBe('software')
+  })
+
+  it.each([
+    ['hardware', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['a number', 3],
+    ['null', null],
+  ])('rejects the type %s with exactly one problem and no project', (_label, type) => {
+    const result = run(existing, 'create_project', { name: 'X', type })
+    const problem = onlyProblem(result)
+    expect(problem.code).toBe('CMD_PROJECT_TYPE_INVALID')
+    expect(problem.field).toBe('type')
+    expect(problem.message).toContain('software')
+    expect(problem.message).toContain('office')
+    expect(problem.untrusted).toEqual({ value: type })
+    expect(result.project).toBe(existing)
+  })
+
+  it('keeps the sent type out of the message', () => {
+    const { message } = onlyProblem(run(null, 'create_project', { name: 'X', type: 'hardware' }))
+    expect(message).not.toContain('hardware')
+  })
+
+  it('reports only the type problem when the name is also blank', () => {
+    const result = run(null, 'create_project', { name: ' ', type: 'hardware' })
+    expect(onlyProblem(result).code).toBe('CMD_PROJECT_TYPE_INVALID')
+  })
+
   it('returns no project when creation fails', () => {
     expect(run(null, 'create_project', { name: '  ' }).project).toBeNull()
   })
@@ -53,19 +88,23 @@ describe('create_project', () => {
 })
 
 describe('rename_project', () => {
-  const checkout = Object.freeze({
-    project: { id: 'p-1', name: 'Checkout' },
-    nodes: [
-      { id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } },
-      { id: 'b', type: 'step', position: { x: 200, y: 0 }, data: { label: 'Build' } },
-    ],
-    edges: [{ id: 'e1', source: 'a', target: 'b' }],
-  })
+  const checkout = Object.freeze(
+    makeMemoryProject({
+      nodes: [
+        { id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } },
+        { id: 'b', type: 'step', position: { x: 200, y: 0 }, data: { label: 'Build' } },
+      ],
+      edges: [{ id: 'e1', source: 'a', target: 'b' }],
+    }),
+  )
 
   it('changes only the name', () => {
     const result = run(checkout, 'rename_project', { name: 'Payments' })
     expect(result.ok).toBe(true)
-    expect(result.project).toEqual({ ...checkout, project: { id: 'p-1', name: 'Payments' } })
+    expect(result.project).toEqual({
+      ...checkout,
+      project: { ...checkout.project, name: 'Payments' },
+    })
     expect(result.summary).toBe('Renamed project to "Payments"')
   })
 
@@ -130,7 +169,9 @@ describe('applyCommand argument checks', () => {
     const result = run(existing, 'create_project', { name: 'A', x: 100, y: 50 })
     const problem = onlyProblem(result)
     expect(problem.code).toBe('CMD_ARGUMENT_UNKNOWN')
-    expect(problem.message).toBe('create_project does not accept x, y. Accepted arguments: name.')
+    expect(problem.message).toBe(
+      'create_project does not accept x, y. Accepted arguments: name, type.',
+    )
     expect(problem.untrusted).toEqual({ arguments: ['x', 'y'] })
     expect(result.project).toBe(existing)
   })
@@ -140,7 +181,7 @@ describe('applyCommand argument checks', () => {
     const args = Object.fromEntries(keys.map((key) => [key, 1]))
     const problem = onlyProblem(run(existing, 'create_project', args))
     expect(problem.message).toBe(
-      `create_project does not accept ${keys.slice(0, 10).join(', ')}, and 990 more. Accepted arguments: name.`,
+      `create_project does not accept ${keys.slice(0, 10).join(', ')}, and 990 more. Accepted arguments: name, type.`,
     )
     expect(problem.untrusted).toEqual({ arguments: keys })
   })
@@ -149,7 +190,7 @@ describe('applyCommand argument checks', () => {
     const args = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`k${i}`, 1]))
     const { message } = onlyProblem(run(existing, 'create_project', args))
     expect(message).toBe(
-      'create_project does not accept k0, k1, k2, k3, k4, k5, k6, k7, k8, k9. Accepted arguments: name.',
+      'create_project does not accept k0, k1, k2, k3, k4, k5, k6, k7, k8, k9. Accepted arguments: name, type.',
     )
   })
 
@@ -237,14 +278,15 @@ describe('applyCommand with no project open', () => {
 })
 
 describe('applyCommand with values that are not text', () => {
-  const open = Object.freeze({
-    project: { id: 'p-1', name: 'Checkout' },
-    nodes: [
-      { id: 'idea', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Idea' } },
-      { id: 'build', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Build' } },
-    ],
-    edges: [{ id: 'e1', source: 'idea', target: 'build' }],
-  })
+  const open = Object.freeze(
+    makeMemoryProject({
+      nodes: [
+        { id: 'idea', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Idea' } },
+        { id: 'build', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Build' } },
+      ],
+      edges: [{ id: 'e1', source: 'idea', target: 'build' }],
+    }),
+  )
 
   // JSON can carry these where an id, a name or a number belongs.
   const HOSTILE = [{ toString: 1 }, {}, [], [{ toString: 1 }]]
@@ -349,11 +391,13 @@ describe('applyCommands', () => {
   const build = { id: 'build', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Build' } }
   const test = { id: 'test', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Test' } }
   const edge = (source, target) => ({ id: `${source}-${target}`, source, target })
-  const line = Object.freeze({
-    project: { id: 'p-1', name: 'Delivery' },
-    nodes: [plan, build, test],
-    edges: [edge('plan', 'build'), edge('build', 'test')],
-  })
+  const line = Object.freeze(
+    makeMemoryProject({
+      project: { name: 'Delivery' },
+      nodes: [plan, build, test],
+      edges: [edge('plan', 'build'), edge('build', 'test')],
+    }),
+  )
   const counter = () => {
     let count = 0
     return () => `id-${++count}`
@@ -477,5 +521,56 @@ describe('applyCommands', () => {
     const result = apply(null, [{ name: 'remove_step', args: { stepId: 'plan' } }])
     expect(onlyProblem(result).code).toBe('CMD_NO_PROJECT')
     expect(result.project).toBeNull()
+  })
+})
+
+describe('the project type', () => {
+  const OFFICE = 'office'
+  const step = (id, label) => ({
+    id,
+    type: 'step',
+    position: { x: 0, y: 0 },
+    data: { label },
+  })
+  const officeProject = Object.freeze(
+    makeMemoryProject({
+      project: { id: 'o-1', name: 'Invoices', type: OFFICE },
+      nodes: [step('a', 'Plan'), step('b', 'Build')],
+      edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+    }),
+  )
+
+  // One run of every command that acts on the open project, with fixed valid arguments, in an
+  // order that leaves each one valid. create_project starts a project and has its own tests. A
+  // command with no run here fails the coverage test below, so a new command gets one.
+  const ACTING_RUNS = [
+    ['rename_project', { name: 'Renamed' }],
+    ['add_step', { name: 'Ship', pt: 10 }],
+    ['update_step', { stepId: 'a', name: 'Plan again' }],
+    ['set_step_metrics', { stepId: 'a', pt: 20 }],
+    ['move_step', { stepId: 'a', x: 5, y: 5 }],
+    ['disconnect', { sourceId: 'a', targetId: 'b' }],
+    ['connect', { sourceId: 'a', targetId: 'b' }],
+    ['remove_step', { stepId: 'b' }],
+  ]
+
+  // Each run is applied to the project the run before it left, so every result is a real edit.
+  const results = ACTING_RUNS.reduce(
+    (done, [name, args]) => [
+      ...done,
+      { name, result: run(done.at(-1)?.result.project ?? officeProject, name, args) },
+    ],
+    [],
+  )
+
+  it('runs every command that acts on the open project', () => {
+    const acting = Object.keys(COMMANDS).filter((name) => !replacesProject({ name }))
+    expect(ACTING_RUNS.map(([name]) => name).toSorted()).toEqual(acting.toSorted())
+  })
+
+  it.each(ACTING_RUNS.map(([name]) => [name]))('keeps the type office after %s', (name) => {
+    const { result } = results.find((done) => done.name === name)
+    expect(result.ok).toBe(true)
+    expect(result.project.project.type).toBe(OFFICE)
   })
 })

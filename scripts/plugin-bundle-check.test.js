@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { checkBundle } from './plugin-bundle-check.js'
 
 const PLUGIN_SERVER = 'plugin/server/aie-mcp.js'
-const PLUGIN_SCHEMA = 'plugin/schema/project-0.1.0.json'
+const PLUGIN_SCHEMA = 'plugin/schema/project-0.2.0.json'
 
 const built = {
   [PLUGIN_SERVER]: 'export const server = 1\n',

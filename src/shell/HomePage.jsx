@@ -48,9 +48,11 @@ export default function HomePage({
   onOpenRename,
   onOpenDelete,
   onCancelDialog,
+  onChooseProjectType,
   onCreate,
   onRename,
   onDuplicate,
+  onDuplicateAs,
   onConfirmDelete,
   onExport,
   onImportNew,
@@ -64,8 +66,8 @@ export default function HomePage({
   const replaceInputRef = useRef(null)
   const importInputRef = useRef(null)
   const importButtonRef = useRef(null)
-  const chooseReplaceFile = (id, name) => {
-    replace.chooseTarget(id, name)
+  const chooseReplaceFile = (id, name, type) => {
+    replace.chooseTarget(id, name, type)
     replaceInputRef.current.click()
   }
   const sortId = useId()
@@ -155,6 +157,7 @@ export default function HomePage({
                   item={item}
                   onRename={onOpenRename}
                   onDuplicate={onDuplicate}
+                  onDuplicateAs={onDuplicateAs}
                   onReplaceFromFile={chooseReplaceFile}
                   onExport={onExport}
                   onDelete={onOpenDelete}
@@ -176,6 +179,8 @@ export default function HomePage({
           title="New project"
           submitText="Create"
           problems={dialog.problems}
+          projectType={dialog.projectType}
+          onProjectTypeChange={onChooseProjectType}
           onSubmit={onCreate}
           onCancel={onCancelDialog}
         />

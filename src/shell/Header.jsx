@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { projectTypeLabel } from '../flow/projectType.js'
 import FileInput from './FileInput.jsx'
 import { HELP_HASH } from './routes.js'
 
@@ -8,6 +9,7 @@ export const toDocumentTitle = (pageTitle) => `${pageTitle} · ${APP_NAME}`
 
 export default function Header({
   projectName,
+  projectType,
   onExport,
   onImportFile,
   importButtonRef,
@@ -33,6 +35,7 @@ export default function Header({
       <span className="header__project" title={projectName}>
         {projectName}
       </span>
+      <span className="header__type">{projectTypeLabel(projectType)}</span>
       <div className="header__actions">
         <a className="header__link" href={HELP_HASH} onClick={onLinkClick}>
           Help
