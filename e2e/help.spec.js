@@ -148,12 +148,9 @@ test('the glossary page lists every term with its definition', async ({ page }) 
   await openHelp(page, 'glossary')
   await expect(page.locator('dt')).toHaveText(glossary.map(({ term }) => term))
   await expect(page.locator('dd')).toHaveText(glossary.map(({ definition }) => definition))
-  for (const term of ['PT', 'LT', '%C&A', 'Queue', 'Flow efficiency']) {
-    await expect(page.locator('dt').filter({ hasText: term }).first()).toBeVisible()
-  }
 })
 
-test('every help route links home', async ({ page }) => {
+test('a help page links home', async ({ page }) => {
   await openHelp(page, 'glossary')
   await page.getByRole('link', { name: 'Go to the homepage' }).click()
   await expect(homeHeading(page)).toBeVisible()
@@ -203,8 +200,9 @@ test('opening help from a project loses no change', async ({ page }) => {
   await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
 })
 
-// Opens the starter project with file writes refused, then deletes Idea, so its last save fails.
-const deleteAfterFailedSave = async (page) => {
+// Opens the starter project with file writes refused, then deletes Idea and waits for the failed
+// save to show.
+const deleteStepWithWritesRefused = async (page) => {
   await page.addInitScript(abortFileWrites, FILES_STORE)
   await page.goto('/#/')
   await page.evaluate(() => {
@@ -218,6 +216,7 @@ const deleteAfterFailedSave = async (page) => {
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
   await deleteStep(page, 'Idea')
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await expect(page.getByRole('region', { name: 'Storage problems' })).toBeVisible()
 }
 
 test('help after a failed save asks first, and Stay keeps the change', async ({
@@ -225,7 +224,7 @@ test('help after a failed save asks first, and Stay keeps the change', async ({
   diagnostics,
 }) => {
   diagnostics.expect(['STORE_WRITE_FAILED'])
-  await deleteAfterFailedSave(page)
+  await deleteStepWithWritesRefused(page)
   await headerHelpLink(page).click()
   await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
   await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
@@ -240,7 +239,7 @@ test('Leave after a failed save opens help and discards the change', async ({
   diagnostics,
 }) => {
   diagnostics.expect(['STORE_WRITE_FAILED'])
-  await deleteAfterFailedSave(page)
+  await deleteStepWithWritesRefused(page)
   await headerHelpLink(page).click()
   await confirmDialog(page).getByRole('button', { name: 'Leave' }).click()
   await expect(helpHeading(page, 'Help')).toBeVisible()

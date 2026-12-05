@@ -6,7 +6,7 @@ export const APP_NAME = 'AI Enabler'
 
 const HELP_HASH = toHash({ name: ROUTE.HELP })
 
-export const toDocumentTitle = (projectName) => `${projectName} · ${APP_NAME}`
+export const toDocumentTitle = (pageTitle) => `${pageTitle} · ${APP_NAME}`
 
 export default function Header({
   projectName,

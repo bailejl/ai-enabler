@@ -44,7 +44,8 @@ export const HELP_PAGES = Object.freeze([
 /** The registry page for `slug`, or null. */
 export const helpPage = (slug) => HELP_PAGES.find((entry) => entry.slug === slug) ?? null
 
-const INDEX_TITLE = 'Help'
+/** The index's title and heading text; page titles follow it in the tab. */
+export const INDEX_TITLE = 'Help'
 
 /** The title text a help view shows in the tab: `Help` for the index, `<Title> · Help` for a page. */
 export const helpTitle = (entry) => (entry ? `${entry.title} · ${INDEX_TITLE}` : INDEX_TITLE)

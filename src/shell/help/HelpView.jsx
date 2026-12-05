@@ -6,10 +6,9 @@ import StoreNotice from '../StoreNotice.jsx'
 import { themeStyle } from '../tokens.js'
 import { useAnnouncer } from '../useAnnouncer.js'
 import { HELP_BODIES } from './bodies.jsx'
-import { HELP_GROUPS, HELP_PAGES, helpPage, helpTitle } from './pages.js'
+import { HELP_GROUPS, HELP_PAGES, INDEX_TITLE, helpPage, helpTitle } from './pages.js'
 
 const themeProperties = themeStyle()
-const INDEX_HEADING = 'Help'
 const homeHash = toHash({ name: ROUTE.HOME })
 const indexHash = toHash({ name: ROUTE.HELP })
 const pageHash = (entry) => toHash({ name: ROUTE.HELP, slug: entry.slug })
@@ -30,7 +29,7 @@ function HelpIndex() {
     return (
       <section key={group} className="help__group">
         <h2>{group}</h2>
-        <ul className="help__list">
+        <ul className="help__list" role="list">
           {pages.map((entry) => (
             <li key={entry.slug}>
               <PageLink hash={pageHash(entry)}>{entry.title}</PageLink>{' '}
@@ -74,10 +73,10 @@ export default function HelpView({ slug }) {
         </p>
         <StoreNotice className="help__wide" />
         <nav aria-label="Help pages">
-          <ul className="help__list">
+          <ul className="help__list" role="list">
             <li>
               <PageLink hash={indexHash} current={entry === null}>
-                {INDEX_HEADING}
+                {INDEX_TITLE}
               </PageLink>
             </li>
             {HELP_PAGES.map((candidate) => (
@@ -91,7 +90,7 @@ export default function HelpView({ slug }) {
         </nav>
         <main ref={bodyRef} tabIndex={-1} className="help__body">
           <h1 ref={headingRef} tabIndex={-1} className="page__heading">
-            {entry ? entry.title : INDEX_HEADING}
+            {entry ? entry.title : INDEX_TITLE}
           </h1>
           <Body announce={announce} />
         </main>

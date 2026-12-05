@@ -65,7 +65,7 @@ describe('the registry', () => {
 
   test('pages.js imports nothing from routes.js', () => {
     const source = readFileSync(new URL('./pages.js', import.meta.url), 'utf8')
-    expect(source).not.toMatch(/^\s*import .*routes/m)
+    expect(source).not.toMatch(/from\s+['"][^'"]*routes/)
   })
 })
 

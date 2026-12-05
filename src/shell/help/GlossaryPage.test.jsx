@@ -18,9 +18,19 @@ describe('GlossaryPage', () => {
     expect(markup.match(/<dd>/g)).toHaveLength(glossary.length)
   })
 
-  test('the terms ui-shell asks for are there', () => {
-    ;['PT', 'LT', '%C&amp;A', 'Queue', 'Flow efficiency'].forEach((term) =>
-      expect(markup).toContain(term),
-    )
+  test.each([
+    'PT',
+    'LT',
+    '%C&A',
+    'Queue',
+    'Batch size',
+    'Flow efficiency',
+    'First pass yield',
+    'Total queue',
+    'Avg process time',
+  ])('ui-shell AC5 term %s is a dt', (name) => {
+    const term = glossary.find((entry) => entry.term === name || entry.term.startsWith(`${name} (`))
+    expect(term).toBeDefined()
+    expect(markup).toContain(`<dt>${escaped(term.term)}</dt>`)
   })
 })
