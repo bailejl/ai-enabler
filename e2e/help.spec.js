@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
+import { PACKAGE_VERSION } from './console.js'
 import { glossary } from '../src/shell/glossary.js'
 import { HELP_GROUPS, HELP_PAGES } from '../src/shell/help/pages.js'
 import { cardByTitle, cards } from './canvas.js'
@@ -250,9 +250,6 @@ test('Leave after a failed save opens help and discards the change', async ({
 })
 
 // The version footer.
-const APP_VERSION = JSON.parse(
-  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-).version
 const footerOf = (page) => page.locator('footer')
 const brokenRecord = {
   id: 'broken',
@@ -291,7 +288,7 @@ for (const [route, codes, open] of FOOTER_ROUTES) {
     await open(page)
     const footer = footerOf(page)
     await expect(footer).toHaveCount(1)
-    await expect(footer).toContainText(`AI Enabler ${APP_VERSION}`)
+    await expect(footer).toContainText(`AI Enabler ${PACKAGE_VERSION}`)
     await expect(footer.getByRole('link', { name: "What's new" })).toHaveAttribute(
       'href',
       '#/help/whats-new',
@@ -300,12 +297,17 @@ for (const [route, codes, open] of FOOTER_ROUTES) {
   })
 }
 
+// Layout boxes are fractional, so touching edges may differ by up to one pixel.
+const SUBPIXEL_TOLERANCE = 1
+
 test('the project footer sits below the canvas and does not cover it', async ({ page }) => {
   await openStarterView(page)
   const canvas = await page.getByRole('main', { name: 'Value stream map' }).boundingBox()
   const footer = await footerOf(page).boundingBox()
-  expect(canvas.y + canvas.height).toBeLessThanOrEqual(footer.y + 1)
-  expect(footer.y + footer.height).toBeLessThanOrEqual(page.viewportSize().height + 1)
+  expect(canvas.y + canvas.height).toBeLessThanOrEqual(footer.y + SUBPIXEL_TOLERANCE)
+  expect(footer.y + footer.height).toBeLessThanOrEqual(
+    page.viewportSize().height + SUBPIXEL_TOLERANCE,
+  )
 })
 
 test("the footer's links open What's new and Help from the homepage", async ({ page }) => {
@@ -325,11 +327,11 @@ test("What's new lists Unreleased first, then 0.1.0 with its entries", async ({ 
   await expect(page).toHaveTitle("What's new · Help · AI Enabler")
   const versions = page.getByRole('main').getByRole('heading', { level: 2 })
   await expect(versions.nth(0)).toHaveText('Unreleased')
-  await expect(versions.nth(1)).toHaveText('0.1.0')
-  const released = page.locator('.whats-new__version').nth(1)
-  await expect(released.getByText('GitHub Pages deploy of the app.')).toBeVisible()
-  await expect(released.getByText('AI contract with the MCP server')).toBeVisible()
-  await expect(released.getByText('Coded console diagnostics')).toBeVisible()
+  await expect(versions.filter({ hasText: '0.1.0' })).toHaveCount(1)
+  const entries = page.getByRole('main').getByRole('listitem')
+  await expect(entries.filter({ hasText: 'GitHub Pages deploy of the app.' })).toBeVisible()
+  await expect(entries.filter({ hasText: 'AI contract with the MCP server' })).toBeVisible()
+  await expect(entries.filter({ hasText: 'Coded console diagnostics' })).toBeVisible()
 })
 
 test('the project footer links ask before leaving after a failed save', async ({

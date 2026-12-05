@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react'
 import FileInput from './FileInput.jsx'
-import { ROUTE, toHash } from './routes.js'
+import { HELP_HASH } from './routes.js'
 
 export const APP_NAME = 'AI Enabler'
-
-const HELP_HASH = toHash({ name: ROUTE.HELP })
 
 export const toDocumentTitle = (pageTitle) => `${pageTitle} · ${APP_NAME}`
 

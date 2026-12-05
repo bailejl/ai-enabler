@@ -1,10 +1,10 @@
 import { APP_NAME } from './Header.jsx'
-import { ROUTE, toHash } from './routes.js'
+import { WHATS_NEW_SLUG } from './help/pages.js'
+import { HELP_HASH, ROUTE, toHash } from './routes.js'
 import { APP_VERSION } from './version.js'
 
 const VERSION_TEXT = `${APP_NAME} ${APP_VERSION}`
-const WHATS_NEW_HASH = toHash({ name: ROUTE.HELP, slug: 'whats-new' })
-const HELP_HASH = toHash({ name: ROUTE.HELP })
+const WHATS_NEW_HASH = toHash({ name: ROUTE.HELP, slug: WHATS_NEW_SLUG })
 
 /**
  * The version footer, one line on every app route: the app's name and version and links to What's

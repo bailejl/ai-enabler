@@ -29,8 +29,11 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
 // The first path segment D3 will serve as `problems/<code>`; it never names a registry page.
 const PROBLEMS_SEGMENT = 'problems'
 
+/** The What's new page's slug: the footer links to it. */
+export const WHATS_NEW_SLUG = 'whats-new'
+
 const toPage = ({ slug, title, summary, group, skills = [] }) =>
-  Object.freeze({ slug, title, summary, group, skills: Object.freeze(skills) })
+  Object.freeze({ slug, title, summary, group, skills: Object.freeze([...skills]) })
 
 export const HELP_PAGES = Object.freeze([
   toPage({
@@ -40,7 +43,7 @@ export const HELP_PAGES = Object.freeze([
     group: 'Learn VSM',
   }),
   toPage({
-    slug: 'whats-new',
+    slug: WHATS_NEW_SLUG,
     title: "What's new",
     summary: 'What changed in each version of AI Enabler.',
     group: 'About',

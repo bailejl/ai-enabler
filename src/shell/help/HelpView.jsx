@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Announcer from '../Announcer.jsx'
 import { toDocumentTitle } from '../Header.jsx'
-import { ROUTE, toHash } from '../routes.js'
+import { HELP_HASH, ROUTE, toHash } from '../routes.js'
 import StoreNotice from '../StoreNotice.jsx'
 import { themeStyle } from '../tokens.js'
 import { useAnnouncer } from '../useAnnouncer.js'
@@ -10,7 +10,6 @@ import { HELP_GROUPS, HELP_PAGES, INDEX_TITLE, helpPage, helpTitle } from './pag
 
 const themeProperties = themeStyle()
 const homeHash = toHash({ name: ROUTE.HOME })
-const indexHash = toHash({ name: ROUTE.HELP })
 const pageHash = (entry) => toHash({ name: ROUTE.HELP, slug: entry.slug })
 
 function PageLink({ hash, current, children }) {
@@ -67,7 +66,7 @@ export default function HelpView({ slug }) {
       <div className="page__body help">
         <p className="help__wide">
           <a href={homeHash}>Go to the homepage</a>{' '}
-          <a href={entry ? pageHash(entry) : indexHash} className="help__skip" onClick={skipToPage}>
+          <a href={entry ? pageHash(entry) : HELP_HASH} className="help__skip" onClick={skipToPage}>
             Skip to page
           </a>
         </p>
@@ -75,7 +74,7 @@ export default function HelpView({ slug }) {
         <nav aria-label="Help pages">
           <ul className="help__list" role="list">
             <li>
-              <PageLink hash={indexHash} current={entry === null}>
+              <PageLink hash={HELP_HASH} current={entry === null}>
                 {INDEX_TITLE}
               </PageLink>
             </li>

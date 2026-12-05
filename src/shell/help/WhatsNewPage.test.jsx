@@ -41,6 +41,7 @@ describe('WhatsNewPage', () => {
     const unreleased = markup.slice(0, markup.indexOf('<h2>0.2.0</h2>'))
     expect(unreleased).toContain('<p>No changes yet.</p>')
     expect(unreleased).not.toContain('<h3>')
+    expect(unreleased).not.toContain('Released')
   })
 
   test('a version with items shows its section headings and bullets, and not "No changes yet."', () => {

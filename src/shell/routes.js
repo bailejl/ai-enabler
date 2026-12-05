@@ -8,7 +8,7 @@ export const ROUTE = Object.freeze({ HOME: 'home', PROJECT: 'project', HELP: 'he
 
 const HOME_HASH = '#/'
 const PROJECT_PREFIX = '#/projects/'
-const HELP_HASH = '#/help'
+export const HELP_HASH = '#/help'
 const HELP_PREFIX = `${HELP_HASH}/`
 // One id segment, then at most one trailing slash.
 const PROJECT_HASH_PATTERN = new RegExp(`^${PROJECT_PREFIX}([^/]+)/?$`)

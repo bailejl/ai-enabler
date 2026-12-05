@@ -4,7 +4,7 @@
 const VERSION_LINE = /^## \[([^\]]+)\](?:\s+-\s+(.*?))?\s*$/
 const SECTION_LINE = /^### +(.*?)\s*$/
 const ITEM_LINE = /^- +(.*?)\s*$/
-const INDENTED_LINE = /^\s+(?:[-*+]\s+)?(\S.*?)\s*$/
+const CONTINUATION_LINE = /^\s+(?:[-*+]\s+)?(\S.*?)\s*$/
 const CODE_SPAN = /`([^`]+)`/
 const LINK = /\[([^\]]*)\]\([^)]*\)/g
 const BOLD = /\*\*(.+?)\*\*/g
@@ -12,27 +12,67 @@ const BOLD = /\*\*(.+?)\*\*/g
 // One line becomes one kind: a version heading, a section heading, an item's first line, an
 // indented line that continues the item above it (a nested bullet included), or nothing.
 const classify = (line) => {
-  const version = VERSION_LINE.exec(line)
-  if (version) return { kind: 'version', version: version[1], date: version[2] ?? '' }
-  const section = SECTION_LINE.exec(line)
-  if (section) return { kind: 'section', heading: section[1] }
-  const item = ITEM_LINE.exec(line)
-  if (item) return { kind: 'item', text: item[1] }
-  const continuation = INDENTED_LINE.exec(line)
-  if (continuation) return { kind: 'continuation', text: continuation[1] }
+  const versionMatch = VERSION_LINE.exec(line)
+  if (versionMatch)
+    return { kind: 'version', version: versionMatch[1], date: versionMatch[2] ?? '' }
+  const sectionMatch = SECTION_LINE.exec(line)
+  if (sectionMatch) return { kind: 'section', heading: sectionMatch[1] }
+  const itemMatch = ITEM_LINE.exec(line)
+  if (itemMatch) return { kind: 'item', text: itemMatch[1] }
+  const continuationMatch = CONTINUATION_LINE.exec(line)
+  if (continuationMatch) return { kind: 'continuation', text: continuationMatch[1] }
   return { kind: 'other' }
 }
 
-const plainText = (text) => text.replace(LINK, '$1').replace(BOLD, '$1')
+const stripMarks = (text) => text.replace(LINK, '$1').replace(BOLD, '$1')
 
 // An item's text as parts: `{ text }` for plain words and `{ code }` for a backtick span. Links
-// and bold keep their words and lose their marks.
+// and bold keep their words and lose their marks, also around a code span.
 const toParts = (text) =>
-  text
+  stripMarks(text)
     .split(CODE_SPAN)
     // Splitting on a capture group puts the code spans at the odd positions.
-    .map((piece, at) => (at % 2 === 1 ? { code: piece } : { text: plainText(piece) }))
+    .map((piece, at) => (at % 2 === 1 ? { code: piece } : { text: piece }))
     .filter((part) => part.code !== undefined || part.text !== '')
+
+const replaceLast = (list, change) =>
+  list.map((member, at) => (at === list.length - 1 ? change(member) : member))
+
+// The sections after one more line. Items stay raw here, so a continuation can join the item above.
+const addToSections = (sections, entry) => {
+  if (entry.kind === 'section') return [...sections, { heading: entry.heading, items: [] }]
+  if (sections.length === 0) return sections
+  if (entry.kind === 'item') {
+    return replaceLast(sections, (section) => ({
+      ...section,
+      items: [...section.items, entry.text],
+    }))
+  }
+  if (entry.kind === 'continuation') {
+    return replaceLast(sections, (section) =>
+      section.items.length === 0
+        ? section
+        : {
+            ...section,
+            items: replaceLast(section.items, (item) => `${item} ${entry.text}`),
+          },
+    )
+  }
+  return sections
+}
+
+// Lines before the first version, and item lines before the first section, are dropped.
+const addLine = (versions, line) => {
+  const entry = classify(line)
+  if (entry.kind === 'version') {
+    return [...versions, { version: entry.version, date: entry.date, sections: [] }]
+  }
+  if (versions.length === 0) return versions
+  return replaceLast(versions, (release) => ({
+    ...release,
+    sections: addToSections(release.sections, entry),
+  }))
+}
 
 /**
  * @param {string} text The changelog's text.
@@ -40,28 +80,14 @@ const toParts = (text) =>
  *   items: ({ text?: string, code?: string }[])[] }[] }[]} Versions in file order; each item is
  *   a list of parts.
  */
-export const parseChangelog = (text) => {
-  // Items stay raw while reading, so a continuation line can join the item above it.
-  const versions = []
-  text.split(/\r?\n/).forEach((line) => {
-    const entry = classify(line)
-    const version = versions.at(-1)
-    const section = version?.sections.at(-1)
-    if (entry.kind === 'version') {
-      versions.push({ version: entry.version, date: entry.date, sections: [] })
-    } else if (entry.kind === 'section' && version) {
-      version.sections.push({ heading: entry.heading, items: [] })
-    } else if (entry.kind === 'item' && section) {
-      section.items.push(entry.text)
-    } else if (entry.kind === 'continuation' && section?.items.length > 0) {
-      section.items.push(`${section.items.pop()} ${entry.text}`)
-    }
-  })
-  return versions.map((version) => ({
-    ...version,
-    sections: version.sections.map((section) => ({
-      heading: section.heading,
-      items: section.items.map(toParts),
-    })),
-  }))
-}
+export const parseChangelog = (text) =>
+  text
+    .split(/\r?\n/)
+    .reduce(addLine, [])
+    .map((release) => ({
+      ...release,
+      sections: release.sections.map((section) => ({
+        heading: section.heading,
+        items: section.items.map(toParts),
+      })),
+    }))
