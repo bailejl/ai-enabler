@@ -31,15 +31,15 @@ Add a help section inside the app at `#/help` and `#/help/<page>`: one page per 
 - [ ] AC4 Every help page focuses its `h1` when it opens: on first load and on every hash change that lands on it (from the index, the left menu, the footer, a chip, Back or Forward). The "Help pages" list marks the current page with `aria-current="page"`.
 - [ ] AC5 With every request outside the app's own origin aborted, every registry page renders and no help route requests anything outside the origin.
 - [ ] AC6 Every page in the spec's Pages table exists and shows the key phrases in Slice 3's and Slice 4's Examples tables; actions are named with the app's on-screen labels.
-- [ ] AC7 The `projects` page holds E1's three lines (saved automatically in this browser; two tabs, last change wins; clearing site data deletes projects), and E1's help-line test reads them there.
-- [ ] AC8 The VSM primer has the headings "Value stream or process flow", "Percent complete and accurate", "Units" and "Ranges"; Units says durations are whole minutes of working time with "8 hours", "5 days" and "4 weeks"; Ranges says the app takes one value per field today.
+- [ ] AC7 The `projects` page holds E1's three lines ("Projects save automatically in this browser after every change.", "With one project open in two tabs, the last change wins.", "Clearing this site's data deletes its projects. Export to keep a copy."), and E1's help-line test reads them there.
+- [ ] AC8 The VSM primer has the headings "Value stream or process flow", "Percent complete and accurate", "Units" and "Ranges"; Units says durations are whole minutes of working time with "8 hours", "5 days" and "4 weeks"; Ranges shows "The app takes one value per field today."
 - [ ] AC9 The glossary page lists every `glossary.js` entry as `dt` and `dd`, ui-shell AC5's terms included.
-- [ ] AC10 The `ai-tools` page shows `/plugin marketplace add bailejl/ai-enabler`, `/plugin install aie@ai-enabler` and `claude mcp add aie-mcp -- npm run --silent mcp`, each in a `code` element with its own Copy button ("Copy marketplace command", "Copy plugin install command", "Copy local server command"). Copy writes the exact text, shows "Copied" beside the button and announces it. A refused or missing clipboard shows and announces "Copy failed. Select the command and copy it." and selects the command text. The command strings match `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` and the `mcp` script in `package.json`. Each skill shows a purpose and an example prompt from `skills.js`.
-- [ ] AC11 The `whats-new` page shows every `CHANGELOG.md` version heading in file order (Unreleased first) with its section headings and bullets; an empty section shows "No changes yet."
+- [ ] AC10 The `ai-tools` page shows `/plugin marketplace add bailejl/ai-enabler`, `/plugin install aie@ai-enabler` and `claude mcp add aie-mcp -- npm run --silent mcp`, each in a `code` element with its own Copy button ("Copy marketplace command", "Copy plugin install command", "Copy local server command"). Copy writes the exact text, shows "Copied" beside the button and announces it. A refused or missing clipboard shows and announces "Copy failed. Select the command and copy it." and selects the command text. The command strings match `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json`, `plugin/.mcp.json` and the `mcp` script in `package.json`. Each skill shows a purpose and an example prompt from `skills.js`.
+- [ ] AC11 The `whats-new` page shows every `CHANGELOG.md` version heading in file order (Unreleased first) with its section headings and bullets; a version with no items shows "No changes yet." (the parser keeps an empty `###` heading with `items: []`; the page shows a version's sections only when it has items)
 - [ ] AC12 Step 1.1's record decides: when R4 is on `main`, `troubleshooting` covers the problems panel, otherwise it does not mention one; when D2 is on `main`, `ai-tools` says an AI tool can look up the repair guide for any problem code, otherwise it does not. A later merge of R4 or D2 before the PR means rebase and re-run Step 1.1.
 - [ ] AC13 `map` (aie-guide, aie-review), `metrics` (aie-review) and `import-export` (aie-guide) each show a "Works with" section with each skill's name, purpose and a link to `#/help/ai-tools`; pages without skills show no such section.
 - [ ] AC14 The project view header shows a group labelled "Works with" with two links, `aie-guide` and `aie-review`, named "Works with aie-guide: help" and "Works with aie-review: help", each to `#/help/map`. Home and help routes show no chips.
-- [ ] AC15 Every skill named in the registry is a folder in `plugin/skills/` holding a `SKILL.md`, every such folder is named by at least one page, and no rendered help page names an `aie-…` skill that is not a folder.
+- [ ] AC15 Every skill named in the registry is a folder in `plugin/skills/` holding a `SKILL.md`, every such folder is named by at least one page, and no rendered help page names an `aie-…` skill that is not a folder (`aie-mcp`, the server name, is allowed).
 - [ ] AC16 Home, project, project-not-found, cannot-open and help routes show a `footer` landmark with "AI Enabler <package.json version>", a "What's new" link to `#/help/whats-new` and a "Help" link to `#/help`. The crash screen has no footer: it replaces the app tree and offers Reload.
 - [ ] AC17 The project view's header shows a "Help" link to `#/help`. Help pages have no app header and show a "Go to the homepage" link.
 - [ ] AC18 The project route's left "Help" navigation holds the links Help (`#/help`), The map (`#/help/map`), VSM primer (`#/help/vsm-primer`), Glossary (`#/help/glossary`) and AI tools and skills (`#/help/ai-tools`), with no collapsible sections; ui-shell AC4–AC6 are marked superseded.
@@ -218,7 +218,7 @@ Feature: Version footer and What's new
 
   Scenario: The crash screen shows no footer
     # Still passes if: the crash screen text is reworded
-    Given the app has crashed
+    Given the dev crash event forces a render crash (the trigger `e2e/crash.spec.js` uses)
     Then no version footer is shown and Reload is offered
 
   Scenario: What's new shows the changelog
@@ -226,7 +226,7 @@ Feature: Version footer and What's new
     When the user follows "What's new"
     Then the page heading is "What's new"
     And the Unreleased heading is shown first, then the 0.1.0 heading
-    And 0.1.0 lists Added entries about the Pages deploy, the MCP server and diagnostics
+    And 0.1.0 lists "GitHub Pages deploy of the app.", "AI contract with the MCP server" and "Coded console diagnostics"
 
   Scenario: Reading a changelog keeps every version and section (parser)
     # Still passes if: a version heading with no date keeps an empty date
@@ -282,10 +282,13 @@ Feature: A help page for every shipped feature
       | title                     | phrase 1                                        | phrase 2                                   |
       | Projects                  | saved automatically in this browser             | the last change wins                       |
       | Projects                  | Clearing this site's data deletes its projects  | Replace from file                          |
+      | Projects                  | New project                                     | Import project                             |
+      | Projects                  | Rename                                          | Duplicate                                  |
+      | Projects                  | Delete                                          | Export                                     |
       | The map                   | Drag a step                                     | minimap                                    |
       | Connect and delete        | Connections can't form a loop                   | Backspace or Delete                        |
       | Metrics                   | Flow efficiency                                 | Total PT ÷ total LT                        |
-      | Import and export         | Replace <current name> with <incoming name>?    | changed outside AI Enabler                 |
+      | Import and export         | asks before replacing a map                     | changed outside AI Enabler                 |
       | Links                     | survive a refresh                               | opens only in the browser that holds it    |
       | When something goes wrong | Something went wrong                            | no map or project content                  |
 
@@ -295,10 +298,11 @@ Feature: A help page for every shipped feature
     Then it names every metrics tile the app shows
     And On target, Watch and Needs attention each show their glossary definition
 
-  Scenario: Troubleshooting mentions the problems panel only when it exists
+  Scenario: Troubleshooting covers the problems panel
     # Still passes if: the crash screen paragraph is reworded
+    Given R4 is merged (HAS_PROBLEMS_PANEL)
     When the user opens When something goes wrong
-    Then it mentions the problems panel exactly when R4 is merged
+    Then it shows "Problems are listed with what to do about each"
 ```
 
 The phrases are literal targets for the page copy; Step 3.x may change a phrase only by updating this table at the same time.
@@ -374,7 +378,7 @@ Feature: AI tools and Works with
     # Still passes if: the skills are listed in a different order
     When the user opens AI tools and skills
     Then aie-guide and aie-review each show their purpose and example prompt
-    And it mentions repair guides exactly when D2 is merged
+    And, with D2 merged (HAS_REPAIR_GUIDES), it shows "get_repair_guide" and "repair guide for any problem code"
 
   Scenario Outline: Feature pages say which skills work with them
     # Still passes if: each skill's purpose is shown in a smaller font
@@ -391,7 +395,7 @@ Feature: AI tools and Works with
 
   Scenario: Pages without skills show no Works with section
     # Still passes if: the map's skills change order
-    When the user opens Projects, Connect and delete, Links and Glossary
+    When the user opens Projects, Connect and delete, Links, Glossary and AI tools and skills
     Then none of them shows a "Works with" section
 
   Scenario: The project header links each skill to the map help
@@ -417,8 +421,8 @@ Feature: AI tools and Works with
 #### Step 4.1: Skills, commands and the skill-folder check
 
 **Complexity**: standard
-**IMPLEMENT**: `skills.js` exports each skill's name, user-facing purpose and example prompt. Registry `skills`: `map` both, `metrics` `aie-review`, `import-export` `aie-guide`, `ai-tools` both. `commands.js` exports the three command strings.
-**TEST**: `skills.test.js` reads `plugin/skills/` (`node:fs`): folders with `SKILL.md` ⇔ registry skills ⇔ `skills.js`. `commands.test.js`: the marketplace name and owner repo, plugin name and `mcp` script match `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` and `package.json`.
+**IMPLEMENT**: `skills.js` exports each skill's name, user-facing purpose and example prompt. Registry `skills`: `map` both, `metrics` `aie-review`, `import-export` `aie-guide`. `ai-tools` lists no `skills` (it is the install page itself); its skills come from `skills.js`. `commands.js` exports the three command strings.
+**TEST**: `skills.test.js` reads `plugin/skills/` (`node:fs`): folders with `SKILL.md` ⇔ registry skills ⇔ `skills.js`. `commands.test.js`: the marketplace name and owner repo, plugin name and `mcp` script match `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json`, `plugin/.mcp.json` (server name `aie-mcp`) and `package.json`.
 **REFACTOR**: Freeze the data.
 **Files**: `src/shell/help/skills.js`, `src/shell/help/skills.test.js`, `src/shell/help/commands.js`, `src/shell/help/commands.test.js`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`
 **Covers**: AC10, AC15
@@ -438,7 +442,7 @@ Feature: AI tools and Works with
 
 **Complexity**: standard
 **IMPLEMENT**: `WorksWith.jsx` has two variants: a page section (name, purpose, link to `ai-tools`) and a header group (`role="group"`, label "Works with", one link per skill to `toHash` of `map`). `HelpView` renders the section for pages with `skills`. The project header renders the group after Export from `helpPage('map').skills`; header and chips wrap at narrow widths.
-**TEST**: `e2e/works-with.spec.js`: page outline, no-section pages, header chips' names and target with focus, no chips on home or help; a rendered-text scan for `aie-[a-z-]+` names against the skill folders.
+**TEST**: `e2e/works-with.spec.js`: page outline, no-section pages, header chips' names and target with focus, no chips on home or help; a rendered-text scan for `aie-[a-z-]+` names against the skill folders, with `aie-mcp` (the MCP server name, from `plugin/.mcp.json`) and `aie@ai-enabler` allowed.
 **REFACTOR**: One component, two variants.
 **Files**: `src/shell/help/WorksWith.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/Header.jsx`, `src/App.jsx`, `src/index.css`, `e2e/works-with.spec.js`
 **Covers**: AC13, AC14, AC15
@@ -458,7 +462,7 @@ Feature: VSM primer
     # Still passes if: each section has an extra example
     When the user opens the VSM primer
     Then it has the sections "Value stream or process flow", "Percent complete and accurate", "Units" and "Ranges"
-    And Ranges says the app takes one value per field today
+    And Ranges shows "The app takes one value per field today."
 
   Scenario: The primer states the working-time units
     # Still passes if: the units are shown as a list instead of a sentence
@@ -628,7 +632,7 @@ Serial by design: every slice writes the help registry.
 - E2 (row 9) may merge first; if so, its help page lands in this branch (card rule).
 - Help routes exist from this plan; N14 adds their usage route templates and the Privacy page; D3 extends `resolveHelpPath` for `problems/<code>`.
 
-- **Step 1.1 record (2026-12-05).** E1 merged (PR #55); R4 (#53) and D2 (#52) are both on `main`, so AC12's positive cases apply (`HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` true; D2's tool is `get_repair_guide`). `useLeaveGuard` exists in `src/shell/useLeaveGuard.js`: it holds any hash change through `addRouteGuard` and offers `guardLink` for links. E1's shape differs from this plan in three ways, pending a decision: the homepage and project-not-found pages have no app header (each is a `page` with its own `h1`), so a header Help link reaches only the project view; every view focuses its `h1` on mount, first load included (AC4 says first load does not); and each view owns its announcer and sets its own title, so no hoist is needed.
+- **Step 1.1 record (2026-12-05).** E1 merged (PR #55); R4 (#53) and D2 (#52) are both on `main`, so AC12's positive cases apply (`HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` true; D2's tool is `get_repair_guide`). `useLeaveGuard` exists in `src/shell/useLeaveGuard.js`: it holds any hash change through `addRouteGuard` and offers `guardLink` for links. E1's shape differs from the first plan in three ways, decided 2026-12-05 (see Design rules): the homepage and project-not-found pages have no app header (each is a `page` with its own `h1`), so a header Help link reaches only the project view; every view focuses its `h1` on mount, first load included; and each view owns its announcer and sets its own title, so no hoist is needed.
 
 ## Plan Review Summary
 
