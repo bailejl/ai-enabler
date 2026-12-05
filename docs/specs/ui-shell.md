@@ -41,7 +41,7 @@ These items are out of scope, and each gets a separate spec:
 
 1. **Shell layout.** A header, a left menu, and a canvas area. The canvas area holds the React Flow canvas with the metrics bar below it.
 2. **Header.** Shows the project name and holds the Import and Export controls.
-3. **Help menu (left).** Collapsible sections: How to use, Glossary, and Help.
+3. **Help menu (left).** Collapsible sections: How to use, Glossary, and Help. _Superseded by `docs/specs/help-frame.md` (N17): the left menu is five links to help pages, with no collapsible sections._
 4. **Step card.** A custom React Flow node, made of these parts:
    - Title.
    - PT, LT, and %C&A rows.

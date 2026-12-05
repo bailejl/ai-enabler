@@ -2,7 +2,7 @@ import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { PACKAGE_VERSION } from './console.js'
 import { glossary } from '../src/shell/glossary.js'
-import { HELP_GROUPS, HELP_PAGES } from '../src/shell/help/pages.js'
+import { HELP_GROUPS, HELP_PAGES, WHATS_NEW_SLUG } from '../src/shell/help/pages.js'
 import { cardByTitle, cards } from './canvas.js'
 import { forEachHelpPage, helpHeading, helpPagesNav, openHelp } from './help.js'
 import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
@@ -333,6 +333,18 @@ test("What's new lists Unreleased first, then 0.1.0 with its entries", async ({ 
   await expect(entries.filter({ hasText: 'GitHub Pages deploy of the app.' })).toBeVisible()
   await expect(entries.filter({ hasText: 'AI contract with the MCP server' })).toBeVisible()
   await expect(entries.filter({ hasText: 'Coded console diagnostics' })).toBeVisible()
+})
+
+test("What's new lists the help section under Unreleased, Added", async ({ page }) => {
+  await openHelp(page, WHATS_NEW_SLUG)
+  const unreleased = page
+    .getByRole('main')
+    .locator('section.whats-new__version')
+    .filter({ has: page.getByRole('heading', { level: 2, name: 'Unreleased', exact: true }) })
+  const added = unreleased
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 3, name: 'Added', exact: true }) })
+  await expect(added.getByRole('listitem').filter({ hasText: /help/i })).not.toHaveCount(0)
 })
 
 test('the project footer links ask before leaving after a failed save', async ({

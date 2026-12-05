@@ -125,9 +125,10 @@ test('there are no chips on the homepage or the help index', async ({ page }) =>
   await expect(page.getByRole('group', { name: WORKS_WITH })).toHaveCount(0)
 })
 
-test('the project route with chips has no axe violations', async ({ page }) => {
+test('the project route with chips and footer has no axe violations', async ({ page }) => {
   await openStarterView(page)
   await expect(chipsOf(page)).toBeVisible()
+  await expect(page.getByRole('contentinfo')).toBeVisible()
   expect(await scan(page)).toEqual([])
 })
 

@@ -69,10 +69,10 @@ export default function HelpView({ slug }) {
     <div className="page" style={themeProperties} data-route={ROUTE.HELP}>
       <div className="page__body help">
         <p className="help__wide">
-          <a href={homeHash}>Go to the homepage</a>{' '}
           <a href={entry ? pageHash(entry) : indexHash} className="help__skip" onClick={skipToPage}>
             Skip to page
-          </a>
+          </a>{' '}
+          <a href={homeHash}>Go to the homepage</a>
         </p>
         <StoreNotice className="help__wide" />
         <nav aria-label="Help pages">

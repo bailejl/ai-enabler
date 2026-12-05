@@ -1,8 +1,10 @@
 import { test, expect } from './fixtures.js'
 import { contrastRatio } from '../src/shell/contrast.js'
 import { tokens } from '../src/shell/tokens.js'
+import { HELP_PAGES, helpPage } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
 import { cardByTitle, edgeBetween, selectEdge } from './canvas.js'
+import { forEachHelpPage, helpPagesNav, openHelp } from './help.js'
 import {
   asUpload,
   chooseFile,
@@ -24,6 +26,7 @@ const MIN_NON_TEXT_CONTRAST = 3
 const MIN_FOCUS_STROKE_PX = 3
 const MAX_TAB_PRESSES = 40
 const MAX_DIALOG_TAB_PRESSES = 6
+const MAX_PAGE_TAB_PRESSES = 80
 const NARROW_VIEWPORT = { width: 320, height: 640 }
 const STACKING_BREAKPOINT_WIDTH = 640
 const LONG_PROJECT_NAME_LENGTH = 100
@@ -184,6 +187,15 @@ const tabIdentities = async (page, presses) => {
 
 const isActive = (locator) => locator.evaluate((element) => element === document.activeElement)
 
+// Puts the sequential focus start at the top of the document, as for a person who has just
+// arrived: a help page focuses its heading, which would otherwise be where Tab starts.
+const focusTop = (page) =>
+  page.evaluate(() => {
+    document.body.tabIndex = -1
+    document.body.focus()
+    document.body.removeAttribute('tabindex')
+  })
+
 // Tabs from wherever focus is until the locator holds it, so :focus-visible matches as it does for a user.
 const focusByKeyboard = async (page, locator) => {
   for (let press = 0; press < MAX_TAB_PRESSES && !(await isActive(locator)); press += 1) {
@@ -237,24 +249,189 @@ test.describe('the keyboard reaches every control', () => {
   })
 })
 
+// Checks the ring on the focused control: solid, 2px or more, in the focus colour, and 3:1 against
+// the surface token behind it.
+const expectVisibleFocusRing = async (page, surface, find) => {
+  const outline = await readOutline(find(page))
+  const surfaceBehind = await readSurfaceBehind(find(page))
+
+  expect(outline.isFocusVisible).toBe(true)
+  expect(outline.style).toBe('solid')
+  expect(outline.width).toBeGreaterThanOrEqual(MIN_FOCUS_OUTLINE_PX)
+  expect(outline.color).toBe(toRgbString(tokens.focusRing))
+  expect(surfaceBehind).toBe(toRgbString(tokens[surface]))
+  expect(contrastRatio(tokens.focusRing, tokens[surface])).toBeGreaterThanOrEqual(
+    MIN_NON_TEXT_CONTRAST,
+  )
+}
+
+// The help section's links and buttons. Each stop names the page it lives on and the surface
+// behind its ring: the dark header and footer, or the light page. The menu links are above.
+const AI_TOOLS_COPY_LABELS = [
+  'Copy marketplace command',
+  'Copy plugin install command',
+  'Copy local server command',
+]
+const AI_TOOLS_SLUG = 'ai-tools'
+const helpFocusStops = [
+  {
+    name: 'the header Help link',
+    surface: 'headerBackground',
+    open: openStarterView,
+    find: (page) => page.getByRole('banner').getByRole('link', { name: 'Help', exact: true }),
+  },
+  ...helpPage('map').skills.map((skill) => ({
+    name: `the ${skill} header chip`,
+    surface: 'headerBackground',
+    open: openStarterView,
+    find: (page) =>
+      page
+        .getByRole('banner')
+        .getByRole('group', { name: 'Works with' })
+        .getByRole('link', { name: `Works with ${skill}: help`, exact: true }),
+  })),
+  ...["What's new", 'Help'].map((name) => ({
+    name: `the footer ${name} link`,
+    surface: 'headerBackground',
+    open: openStarterView,
+    find: (page) => page.locator('footer').getByRole('link', { name, exact: true }),
+  })),
+  ...['Skip to page', 'Go to the homepage'].map((name) => ({
+    name: `the ${name} link`,
+    surface: 'pageBackground',
+    open: (page) => openHelp(page, AI_TOOLS_SLUG),
+    find: (page) => page.getByRole('link', { name, exact: true }),
+  })),
+  ...HELP_PAGES.map(({ title }) => ({
+    name: `the ${title} link in the Help pages list`,
+    surface: 'pageBackground',
+    open: (page) => openHelp(page, AI_TOOLS_SLUG),
+    find: (page) => helpPagesNav(page).getByRole('link', { name: title, exact: true }),
+  })),
+  ...AI_TOOLS_COPY_LABELS.map((label) => ({
+    name: `the ${label} button`,
+    surface: 'pageBackground',
+    open: (page) => openHelp(page, AI_TOOLS_SLUG),
+    find: (page) => page.getByRole('button', { name: label, exact: true }),
+  })),
+]
+
+const SKIP_LINK_NAME = 'Skip to page'
+const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
+
+// Every shown link and button in document order, which is the order Tab visits them in while no
+// tabindex is positive. The skip link is clipped to 1px, so it counts as shown.
+const readTabStops = (page) =>
+  page.evaluate((selector) => {
+    const isShown = (element) =>
+      element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden'
+    const stops = [...document.querySelectorAll(selector)].filter(isShown)
+    const focused = stops.indexOf(document.activeElement)
+    const style = focused < 0 ? null : getComputedStyle(stops[focused])
+    return {
+      count: stops.length,
+      names: stops.map((stop) => stop.getAttribute('aria-label') ?? stop.textContent.trim()),
+      focused,
+      isFocusVisible: focused >= 0 && stops[focused].matches(':focus-visible'),
+      outlineWidth: style ? parseFloat(style.outlineWidth) : 0,
+    }
+  }, TAB_STOP_SELECTOR)
+
+// Tabs from the top of the page until every link and button has had focus, or the presses run out.
+// Returns the stops reached in the order they were reached; other tab stops, such as cards, are
+// passed over.
+const tabThroughLinksAndButtons = async (page) => {
+  await focusTop(page)
+  const { count } = await readTabStops(page)
+  const reached = []
+  for (let press = 0; press < MAX_PAGE_TAB_PRESSES && reached.length < count; press += 1) {
+    await page.keyboard.press('Tab')
+    const stops = await readTabStops(page)
+    if (stops.focused >= 0) reached.push({ ...stops, name: stops.names[stops.focused] })
+  }
+  return { count, reached }
+}
+
+const expectEveryLinkAndButtonInPageOrder = async (page) => {
+  const { count, reached } = await tabThroughLinksAndButtons(page)
+  expect(count).toBeGreaterThan(0)
+  expect(reached.map(({ focused }) => focused)).toEqual([...Array(count).keys()])
+  expect(
+    reached
+      .filter(({ isFocusVisible, outlineWidth }) => !isFocusVisible || outlineWidth <= 0)
+      .map(({ name }) => name),
+  ).toEqual([])
+  return reached
+}
+
+const focusedName = (page) => page.evaluate(() => document.activeElement.textContent.trim())
+
+test.describe('the keyboard reaches every link and button on help routes', () => {
+  test('the help index', async ({ page }) => {
+    await openHelp(page)
+    await expectEveryLinkAndButtonInPageOrder(page)
+  })
+
+  forEachHelpPage('a help page', async (page, { slug }) => {
+    await openHelp(page, slug)
+    await expectEveryLinkAndButtonInPageOrder(page)
+  })
+
+  test('AI tools and skills reaches its Copy buttons before the footer', async ({ page }) => {
+    await openHelp(page, AI_TOOLS_SLUG)
+    const reached = await expectEveryLinkAndButtonInPageOrder(page)
+    const names = reached.map(({ name }) => name)
+    const footerAt = names.lastIndexOf("What's new")
+    for (const label of AI_TOOLS_COPY_LABELS) {
+      expect(names.indexOf(label)).toBeGreaterThan(-1)
+      expect(names.indexOf(label)).toBeLessThan(footerAt)
+    }
+  })
+
+  test('the first Tab stop is Skip to page, and it moves focus to the body', async ({ page }) => {
+    await openHelp(page, AI_TOOLS_SLUG)
+    await focusTop(page)
+    await page.keyboard.press('Tab')
+    expect(await focusedName(page)).toBe(SKIP_LINK_NAME)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('main')).toBeFocused()
+  })
+})
+
+test.describe('the keyboard reaches every link and button on the project route', () => {
+  test('header, help menu, canvas controls and footer, in page order', async ({ page }) => {
+    await openStarterView(page)
+    const reached = await expectEveryLinkAndButtonInPageOrder(page)
+    const names = reached.map(({ name }) => name)
+    expect(names).toEqual(
+      expect.arrayContaining([
+        IMPORT_BUTTON_NAME,
+        EXPORT_BUTTON_NAME,
+        'Help',
+        'Works with aie-guide: help',
+        'Works with aie-review: help',
+        "What's new",
+      ]),
+    )
+  })
+})
+
 test.describe('every control shows a visible focus indicator', () => {
   for (const { name, surface, opensDialog, find } of focusStops) {
     test(`${name} has a solid 2px+ ring with 3:1 contrast on ${surface}`, async ({ page }) => {
       await openStarterView(page)
       if (opensDialog) await openConfirmation(page)
       await focusByKeyboard(page, find(page))
+      await expectVisibleFocusRing(page, surface, find)
+    })
+  }
 
-      const outline = await readOutline(find(page))
-      const surfaceBehind = await readSurfaceBehind(find(page))
-
-      expect(outline.isFocusVisible).toBe(true)
-      expect(outline.style).toBe('solid')
-      expect(outline.width).toBeGreaterThanOrEqual(MIN_FOCUS_OUTLINE_PX)
-      expect(outline.color).toBe(toRgbString(tokens.focusRing))
-      expect(surfaceBehind).toBe(toRgbString(tokens[surface]))
-      expect(contrastRatio(tokens.focusRing, tokens[surface])).toBeGreaterThanOrEqual(
-        MIN_NON_TEXT_CONTRAST,
-      )
+  for (const { name, surface, open, find } of helpFocusStops) {
+    test(`${name} has a solid 2px+ ring with 3:1 contrast on ${surface}`, async ({ page }) => {
+      await open(page)
+      await focusTop(page)
+      await focusByKeyboard(page, find(page))
+      await expectVisibleFocusRing(page, surface, find)
     })
   }
 
@@ -306,6 +483,32 @@ test.describe('the page reflows at 320 pixels', () => {
     const menu = await page.getByRole('navigation', { name: 'Help' }).boundingBox()
     const canvas = await page.getByRole('main').boundingBox()
     expect(menu.y + menu.height).toBeLessThanOrEqual(canvas.y)
+  })
+
+  // The project header and its chips are checked at 320, 640 and 800 pixels in works-with.spec.js.
+  test('the help index has no horizontal scroll', async ({ page }) => {
+    await openHelp(page)
+    await expectNoHorizontalScroll(page)
+  })
+
+  forEachHelpPage('a help page has no horizontal scroll', async (page, { slug }) => {
+    await openHelp(page, slug)
+    await expectNoHorizontalScroll(page)
+  })
+
+  test('the Help pages list sits above the body, and Skip to page moves focus to the body', async ({
+    page,
+  }) => {
+    await openHelp(page, AI_TOOLS_SLUG)
+    const list = await helpPagesNav(page).boundingBox()
+    const body = await page.getByRole('main').boundingBox()
+    expect(list.y + list.height).toBeLessThanOrEqual(body.y)
+    await focusTop(page)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: SKIP_LINK_NAME })).toBeFocused()
+    await expect(page.getByRole('link', { name: SKIP_LINK_NAME })).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('main')).toBeFocused()
   })
 
   test('the canvas is no wider than the viewport', async ({ page }) => {
