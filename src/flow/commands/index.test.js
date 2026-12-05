@@ -9,16 +9,12 @@ import {
   unknownCommand,
 } from './index.js'
 import { MAX_ECHOED_TEXT } from '../text.js'
-import { makeRun, onlyProblem } from './testHelpers.js'
+import { makeMemoryProject, makeRun, onlyProblem } from './testHelpers.js'
 
 const newId = () => 'project-1'
 const run = makeRun(newId)
 
-const existing = Object.freeze({
-  project: { id: 'p-0', name: 'Existing' },
-  nodes: [],
-  edges: [],
-})
+const existing = Object.freeze(makeMemoryProject({ project: { id: 'p-0', name: 'Existing' } }))
 
 describe('create_project', () => {
   it('succeeds with a named project, no steps and no connections', () => {
@@ -53,19 +49,23 @@ describe('create_project', () => {
 })
 
 describe('rename_project', () => {
-  const checkout = Object.freeze({
-    project: { id: 'p-1', name: 'Checkout' },
-    nodes: [
-      { id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } },
-      { id: 'b', type: 'step', position: { x: 200, y: 0 }, data: { label: 'Build' } },
-    ],
-    edges: [{ id: 'e1', source: 'a', target: 'b' }],
-  })
+  const checkout = Object.freeze(
+    makeMemoryProject({
+      nodes: [
+        { id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } },
+        { id: 'b', type: 'step', position: { x: 200, y: 0 }, data: { label: 'Build' } },
+      ],
+      edges: [{ id: 'e1', source: 'a', target: 'b' }],
+    }),
+  )
 
   it('changes only the name', () => {
     const result = run(checkout, 'rename_project', { name: 'Payments' })
     expect(result.ok).toBe(true)
-    expect(result.project).toEqual({ ...checkout, project: { id: 'p-1', name: 'Payments' } })
+    expect(result.project).toEqual({
+      ...checkout,
+      project: { ...checkout.project, name: 'Payments' },
+    })
     expect(result.summary).toBe('Renamed project to "Payments"')
   })
 
@@ -237,14 +237,15 @@ describe('applyCommand with no project open', () => {
 })
 
 describe('applyCommand with values that are not text', () => {
-  const open = Object.freeze({
-    project: { id: 'p-1', name: 'Checkout' },
-    nodes: [
-      { id: 'idea', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Idea' } },
-      { id: 'build', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Build' } },
-    ],
-    edges: [{ id: 'e1', source: 'idea', target: 'build' }],
-  })
+  const open = Object.freeze(
+    makeMemoryProject({
+      nodes: [
+        { id: 'idea', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Idea' } },
+        { id: 'build', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Build' } },
+      ],
+      edges: [{ id: 'e1', source: 'idea', target: 'build' }],
+    }),
+  )
 
   // JSON can carry these where an id, a name or a number belongs.
   const HOSTILE = [{ toString: 1 }, {}, [], [{ toString: 1 }]]
@@ -349,11 +350,13 @@ describe('applyCommands', () => {
   const build = { id: 'build', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Build' } }
   const test = { id: 'test', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Test' } }
   const edge = (source, target) => ({ id: `${source}-${target}`, source, target })
-  const line = Object.freeze({
-    project: { id: 'p-1', name: 'Delivery' },
-    nodes: [plan, build, test],
-    edges: [edge('plan', 'build'), edge('build', 'test')],
-  })
+  const line = Object.freeze(
+    makeMemoryProject({
+      project: { name: 'Delivery' },
+      nodes: [plan, build, test],
+      edges: [edge('plan', 'build'), edge('build', 'test')],
+    }),
+  )
   const counter = () => {
     let count = 0
     return () => `id-${++count}`

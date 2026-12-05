@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { makeMemoryProject } from './commands/testHelpers.js'
 import { parseImport } from './importFile.js'
 import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
 import { SORT, createProjectStore } from './projectStore.js'
@@ -6,15 +7,15 @@ import { SORT, createProjectStore } from './projectStore.js'
 const DAY = '2026-11-2'
 const at = (iso) => () => new Date(iso)
 
-const memoryProject = (id, name, stepCount = 0) => ({
-  project: { id, name },
-  nodes: Array.from({ length: stepCount }, (_, index) => ({
-    id: `s${index}`,
-    position: { x: index * 200, y: 0 },
-    data: { label: `Step ${index}` },
-  })),
-  edges: [],
-})
+const memoryProject = (id, name, stepCount = 0) =>
+  makeMemoryProject({
+    project: { id, name },
+    nodes: Array.from({ length: stepCount }, (_, index) => ({
+      id: `s${index}`,
+      position: { x: index * 200, y: 0 },
+      data: { label: `Step ${index}` },
+    })),
+  })
 
 // A clock that hands out the given times in order.
 const clock = (...isoTimes) => {
@@ -163,7 +164,7 @@ describe('project store', () => {
   it('reports a save whose file cannot be built as a failed write, and keeps working', async () => {
     const store = createProjectStore(createMemoryStoreAdapter())
     // A node with no position makes toProjectFile throw, as a missing crypto.subtle would.
-    const broken = { project: { id: 'p1', name: 'Checkout' }, nodes: [null], edges: [] }
+    const broken = makeMemoryProject({ project: { id: 'p1' }, nodes: [null] })
     const failed = await store.save(broken)
     expect(failed.problems.map(({ code }) => code)).toEqual(['STORE_WRITE_FAILED'])
     expect((await store.save(memoryProject('p1', 'Checkout'))).ok).toBe(true)

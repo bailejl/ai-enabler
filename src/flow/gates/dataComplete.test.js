@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validateProjectFile } from '../schema/validate.js'
 import { MAX_ECHOED_TEXT, shorten } from '../text.js'
 import { dataCompleteProblems, GATE_STEP_FIELDS } from './dataComplete.js'
+import { makeMemoryProject } from '../commands/testHelpers.js'
 
 const step = (id, label, data = {}) => ({
   id,
@@ -12,7 +13,7 @@ const step = (id, label, data = {}) => ({
 
 const FULL = { pt: 1, lt: 2, ca: 3, queue: 4 }
 
-const projectOf = (...nodes) => ({ project: { id: 'p-1', name: 'Checkout' }, nodes, edges: [] })
+const projectOf = (...nodes) => makeMemoryProject({ nodes })
 
 describe('GATE_STEP_FIELDS', () => {
   it('is pt, lt, ca and queue, in that order', () => {

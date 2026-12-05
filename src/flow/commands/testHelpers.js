@@ -14,3 +14,15 @@ export const onlyProblem = (result) => {
 /** A `run(project, name, args)` that applies a command with the given id generator. */
 export const makeRun = (newId) => (project, name, args) =>
   applyCommand(project, { name, args }, { newId })
+
+/**
+ * An in-memory project `{ project, nodes, edges }`: an empty software project "Checkout" by
+ * default. `overrides.project` is merged into the default project object; `nodes` and `edges`
+ * replace the empty lists.
+ */
+export const makeMemoryProject = ({ project, ...rest } = {}) => ({
+  project: { id: 'p-1', name: 'Checkout', type: 'software', ...project },
+  nodes: [],
+  edges: [],
+  ...rest,
+})

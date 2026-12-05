@@ -3,6 +3,7 @@ import { problem } from './diagnostics/problem.js'
 import { contentHash } from './contentHash.js'
 import { parseImport } from './importFile.js'
 import { layoutUnplacedSteps, STEP_ROW_HEIGHT, STEP_CARD_WIDTH } from './layout.js'
+import { makeMemoryProject } from './commands/testHelpers.js'
 import { toProjectFile, withContentHash } from './projectFile.js'
 import {
   EMPTY_SESSION,
@@ -36,11 +37,14 @@ const step = (id, label, x, y, data = {}) => ({
   data: { label, ...data },
 })
 
+// The `project` object of a test project, with the given fields changed.
+const projectWith = (patch) => makeMemoryProject({ project: { id: 'p1', ...patch } }).project
+
 // A file the app exported: steps dragged to where a person left them, a valid hash, no mark.
 const appExport = async (overrides = {}) =>
   withContentHash(
     toProjectFile({
-      project: { id: 'p1', name: 'Checkout' },
+      project: projectWith(),
       nodes: [
         step('a', 'Plan', 300, 40, { pt: 5, queue: 2 }),
         step('b', 'Build', 20, 90, { pt: 30, lt: 60, ca: 90, queue: 4, batch: 1 }),
@@ -117,7 +121,7 @@ describe('openInto', () => {
   })
 
   it('opens over a clean open project', async () => {
-    const other = await appExport({ project: { id: 'p2', name: 'Other' } })
+    const other = await appExport({ project: projectWith({ id: 'p2', name: 'Other' }) })
     const result = await openInto(await opened(), JSON.stringify(other), 'other.json')
     expect(result.ok).toBe(true)
     expect(result.session.name).toBe('other.json')
@@ -142,7 +146,9 @@ describe('openInto', () => {
 
   it('refuses to open while there are unsaved changes, before it parses the text', async () => {
     const session = await changed()
-    const other = JSON.stringify(await appExport({ project: { id: 'p2', name: 'Other' } }))
+    const other = JSON.stringify(
+      await appExport({ project: projectWith({ id: 'p2', name: 'Other' }) }),
+    )
     const result = await openInto(session, other, 'other.json')
     expect(result).toEqual({ ok: false, session, problems: [problem('CMD_UNSAVED_CHANGES')] })
     expect(result.session).toBe(session)
@@ -152,7 +158,9 @@ describe('openInto', () => {
   })
 
   it('opens again once the changes are discarded', async () => {
-    const other = JSON.stringify(await appExport({ project: { id: 'p2', name: 'Other' } }))
+    const other = JSON.stringify(
+      await appExport({ project: projectWith({ id: 'p2', name: 'Other' }) }),
+    )
     const result = await openInto(discard(await changed()).session, other, 'other.json')
     expect(result.ok).toBe(true)
   })

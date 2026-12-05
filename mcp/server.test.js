@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
+import { makeMemoryProject } from '../src/flow/commands/testHelpers.js'
 import { GUIDES_FOLDER } from '../src/flow/diagnostics/readGuides.js'
 import { parseImport } from '../src/flow/importFile.js'
 import { toProjectFile, withContentHash } from '../src/flow/projectFile.js'
@@ -32,9 +33,10 @@ const savedProjectText = async () =>
   JSON.stringify(
     await withContentHash(
       toProjectFile({
-        project: { id: 'p1', name: 'Saved' },
-        nodes: [{ id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } }],
-        edges: [],
+        ...makeMemoryProject({
+          project: { id: 'p1', name: 'Saved' },
+          nodes: [{ id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } }],
+        }),
         now: new Date('2026-11-14T12:00:00.000Z'),
       }),
     ),

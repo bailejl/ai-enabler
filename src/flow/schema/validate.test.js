@@ -4,6 +4,7 @@ import { isCatalogCode } from '../diagnostics/problem.js'
 import { initialNodes, initialEdges } from '../initialFlow.js'
 import { STEP_DATA_FIELDS } from '../step.js'
 import { validMarkWith, validMark } from './testHelpers.js'
+import { makeMemoryProject } from '../commands/testHelpers.js'
 
 const step = (id, label, index) => ({
   id,
@@ -16,12 +17,14 @@ const step = (id, label, index) => ({
 const validFile = () => ({
   schemaVersion: '0.0.0',
   exportedAt: '2026-11-14T00:00:00.000Z',
-  project: { id: 'project-1', name: 'Delivery' },
-  nodes: [step('idea', 'Idea', 0), step('plan', 'Plan', 1), step('build', 'Build', 2)],
-  edges: [
-    { id: 'idea->plan', source: 'idea', target: 'plan' },
-    { id: 'plan->build', source: 'plan', target: 'build' },
-  ],
+  ...makeMemoryProject({
+    project: { id: 'project-1', name: 'Delivery' },
+    nodes: [step('idea', 'Idea', 0), step('plan', 'Plan', 1), step('build', 'Build', 2)],
+    edges: [
+      { id: 'idea->plan', source: 'idea', target: 'plan' },
+      { id: 'plan->build', source: 'plan', target: 'build' },
+    ],
+  }),
 })
 
 // Replaces the step at the 1-based position with the result of change(step).
@@ -77,6 +80,13 @@ describe('validateProjectFile: whole file', () => {
 
   it('accepts a valid file with extra unknown top-level fields', () => {
     expect(validateProjectFile({ ...validFile(), extra: { anything: [1] } })).toEqual({
+      ok: true,
+      problems: [],
+    })
+  })
+
+  it('accepts a project with an extra type field, which this version ignores', () => {
+    expect(validateProjectFile(withProject({ type: 'office' }))).toEqual({
       ok: true,
       problems: [],
     })
@@ -440,7 +450,7 @@ describe('validateProjectFile: every problem is reported', () => {
   it('reports an empty name, a bad process time and a connection to a missing step', () => {
     const file = {
       ...withData(2, { pt: -1 }),
-      project: { id: 'p', name: '' },
+      project: { ...validFile().project, name: '' },
       edges: [{ id: 'to-ghost', source: 'plan', target: 'ghost' }],
     }
     const problems = problemsOf(file)

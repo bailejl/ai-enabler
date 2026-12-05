@@ -525,7 +525,7 @@ Plan tier: complex (3 waves, a complex step, a schema bump). Reviewers: Acceptan
 #### Wave 2
 
 - [ ] Slice 1: Project type in the save file, the command and MCP
-  - [ ] Step 1.1: Type module and one test-project builder
+  - [x] Step 1.1: Type module and one test-project builder
   - [ ] Step 1.2: Schema 0.2.0, project.type and the create_project argument
 
 #### Wave 3

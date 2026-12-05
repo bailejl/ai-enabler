@@ -12,6 +12,7 @@ import { validateProjectFile } from './schema/validate.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { createStarterProject } from '../testHelpers.js'
 import { initialNodes, initialEdges } from './initialFlow.js'
+import { makeMemoryProject } from './commands/testHelpers.js'
 
 const markedFixtureText = import.meta.glob('./schema/fixtures/0.1.0-marked.json', {
   eager: true,
@@ -236,11 +237,11 @@ describe('toMemoryProject', () => {
   })
 
   it('names every node a step, whatever type it carried', () => {
-    const [node] = toMemoryProject({
-      project: { id: 'p1', name: 'Delivery' },
-      nodes: [{ id: 'idea', type: 'note', position: { x: 0, y: 0 }, data: { label: 'Idea' } }],
-      edges: [],
-    }).nodes
+    const [node] = toMemoryProject(
+      makeMemoryProject({
+        nodes: [{ id: 'idea', type: 'note', position: { x: 0, y: 0 }, data: { label: 'Idea' } }],
+      }),
+    ).nodes
     expect(node.type).toBe('step')
   })
 })

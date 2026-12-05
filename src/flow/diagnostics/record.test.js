@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, applyCommand } from '../commands/index.js'
+import { makeMemoryProject } from '../commands/testHelpers.js'
 import { validateProjectFile } from '../schema/validate.js'
 import { STEP_DATA_FIELDS } from '../step.js'
 import { problem } from './problem.js'
@@ -124,12 +125,8 @@ describe('parseRecord', () => {
 
 describe('KNOWN_FIELDS', () => {
   const step = (id, data) => ({ id, type: 'step', position: { x: 0, y: 0 }, data })
-  const project = (overrides) => ({
-    project: { id: 'p', name: 'Delivery' },
-    nodes: [],
-    edges: [],
-    ...overrides,
-  })
+  const project = (overrides) =>
+    makeMemoryProject({ project: { id: 'p', name: 'Delivery' }, ...overrides })
 
   // Inputs that make the validator set every fixed `field` it knows. The step, edge and project
   // problems come from separate files so that one bad part does not mask the others.

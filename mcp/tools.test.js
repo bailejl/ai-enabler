@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, isToolEntry } from '../src/flow/commands/index.js'
+import { makeMemoryProject } from '../src/flow/commands/testHelpers.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { parseImport } from '../src/flow/importFile.js'
 import { toProjectFile, withContentHash } from '../src/flow/projectFile.js'
@@ -43,7 +44,10 @@ const COMPLETE = { pt: 30, lt: 60, ca: 90, queue: 4 }
 const fileText = async (nodes, { name = 'Checkout', edges = [] } = {}) =>
   JSON.stringify(
     await withContentHash(
-      toProjectFile({ project: { id: 'p1', name }, nodes, edges, now: EXPORTED }),
+      toProjectFile({
+        ...makeMemoryProject({ project: { id: 'p1', name }, nodes, edges }),
+        now: EXPORTED,
+      }),
     ),
   )
 

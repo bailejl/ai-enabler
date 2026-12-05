@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeRun, onlyProblem } from './testHelpers.js'
+import { makeMemoryProject, makeRun, onlyProblem } from './testHelpers.js'
 
 const newId = () => 'conn-new'
 
@@ -13,11 +13,7 @@ const node = (id, label) => ({
 const ideaToBuild = { id: 'conn-1', source: 'idea', target: 'build' }
 
 const projectWith = (edges = []) =>
-  Object.freeze({
-    project: { id: 'p-1', name: 'Checkout' },
-    nodes: [node('idea', 'Idea'), node('build', 'Build')],
-    edges,
-  })
+  Object.freeze(makeMemoryProject({ nodes: [node('idea', 'Idea'), node('build', 'Build')], edges }))
 
 const run = makeRun(newId)
 

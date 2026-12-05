@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { makeRun, onlyProblem } from './testHelpers.js'
+import { makeMemoryProject, makeRun, onlyProblem } from './testHelpers.js'
 
 const newId = () => 'step-1'
 
-const empty = Object.freeze({ project: { id: 'p-1', name: 'Checkout' }, nodes: [], edges: [] })
+const empty = Object.freeze(makeMemoryProject())
 
 const node = (id, label, data = {}) => ({
   id,
