@@ -8,8 +8,11 @@ export default function ConnectionsPage() {
           A connection is an arrow from one step to the next. It shows the direction the work flows.
         </p>
         <ol>
-          <li>Point at a step to show its connection points on the left and right edges.</li>
-          <li>Drag from the right edge of one step to another step.</li>
+          <li>
+            Each step has a connection point on its right edge, where work leaves, and one on its
+            left edge, where work arrives. A free point shows when you point at it.
+          </li>
+          <li>Drag from the right-edge point of one step to the left-edge point of the next.</li>
           <li>Release. The arrow points at the step you released on.</li>
         </ol>
       </section>

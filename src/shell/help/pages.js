@@ -43,6 +43,26 @@ export const HELP_PAGES = Object.freeze([
     group: 'Get started',
   }),
   toPage({
+    slug: 'map',
+    title: 'The map',
+    summary: 'Steps as cards, and how to move, pan and zoom around the map.',
+    group: 'Get started',
+    skills: ['aie-guide', 'aie-review'],
+  }),
+  toPage({
+    slug: 'connections',
+    title: 'Connect and delete',
+    summary: 'Connect steps, the rules for connections, and remove a step or connection.',
+    group: 'Get started',
+  }),
+  toPage({
+    slug: 'metrics',
+    title: 'Metrics',
+    summary: 'What each metrics tile shows and what On target, Watch and Needs attention mean.',
+    group: 'Get started',
+    skills: ['aie-review'],
+  }),
+  toPage({
     slug: 'glossary',
     title: 'Glossary',
     summary: 'What each term and rating means.',

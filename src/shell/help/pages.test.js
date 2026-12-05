@@ -86,6 +86,16 @@ describe('helpPage and helpTitle', () => {
   })
 })
 
+describe('the feature pages', () => {
+  test.each([
+    ['map', 'The map', ['aie-guide', 'aie-review']],
+    ['connections', 'Connect and delete', []],
+    ['metrics', 'Metrics', ['aie-review']],
+  ])('%s is "%s" under Get started and lists skills %j', (slug, title, skills) => {
+    expect(helpPage(slug)).toMatchObject({ title, group: 'Get started', skills })
+  })
+})
+
 describe('resolveHelpPath', () => {
   test('no segments is the index', () => {
     expect(resolveHelpPath([])).toEqual({ index: true })

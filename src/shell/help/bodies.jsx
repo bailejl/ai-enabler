@@ -1,5 +1,8 @@
 import changelog from '../../../CHANGELOG.md?raw'
+import ConnectionsPage from './ConnectionsPage.jsx'
 import GlossaryPage from './GlossaryPage.jsx'
+import MapPage from './MapPage.jsx'
+import MetricsPage from './MetricsPage.jsx'
 import { WHATS_NEW_SLUG } from './pages.js'
 import ProjectsPage from './ProjectsPage.jsx'
 import WhatsNewPage from './WhatsNewPage.jsx'
@@ -8,6 +11,9 @@ import WhatsNewPage from './WhatsNewPage.jsx'
 // hooks. It gets `announce` from its view, and renders no `h1`: the view owns the page heading.
 export const HELP_BODIES = Object.freeze({
   projects: ProjectsPage,
+  map: MapPage,
+  connections: ConnectionsPage,
+  metrics: MetricsPage,
   glossary: GlossaryPage,
   [WHATS_NEW_SLUG]: () => <WhatsNewPage changelog={changelog} />,
 })

@@ -1,3 +1,4 @@
+import { NO_VALUE_TEXT } from '../../flow/duration.js'
 import HelpLink from './HelpLink.jsx'
 
 /** The map help page: what a step card shows and how to move around the canvas. */
@@ -9,13 +10,12 @@ export default function MapPage() {
         <p>
           The map shows each step of your value stream as a card. A card shows the step's name and
           its PT (process time), LT (lead time) and %C&amp;A (percent complete and accurate). A
-          value that isn't set shows —. A step with items waiting shows a Q badge, and a step with a
-          batch size shows a B badge.
+          value that isn't set shows {NO_VALUE_TEXT}. A step with items waiting shows a Q badge, and
+          a step with a batch size shows a B badge.
         </p>
         <p>
-          To add steps or change their numbers, import a project file that has them. See{' '}
-          <HelpLink slug="import-export">Import and export</HelpLink>. A map with no steps shows a
-          hint to import a file.
+          To add steps or change their numbers, import a project file that has them (see Import and
+          export). A map with no steps shows a hint to import a file.
         </p>
       </section>
       <section>

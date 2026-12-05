@@ -12,6 +12,9 @@ const FEATURE_PHRASES = [
   ['Projects', 'New project', 'Import project'],
   ['Projects', 'Rename', 'Duplicate'],
   ['Projects', 'Delete', 'Export'],
+  ['The map', 'Drag a step', 'minimap'],
+  ['Connect and delete', "Connections can't form a loop", 'Backspace or Delete'],
+  ['Metrics', 'Flow efficiency', 'Total PT ÷ total LT'],
 ]
 
 const slugOf = (title) => HELP_PAGES.find((entry) => entry.title === title).slug
