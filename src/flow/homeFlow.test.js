@@ -276,36 +276,6 @@ describe('duplicateAsAnnouncement', () => {
   })
 })
 
-describe('reduceHome cards that cannot be opened', () => {
-  const fileInvalid = [{ code: 'STORE_FILE_INVALID' }]
-  const writeFailed = [{ code: 'STORE_WRITE_FAILED' }]
-  const loaded = { type: HOME_EVENT.listLoaded, projects: [] }
-
-  it('starts with no card known to be unopenable', () => {
-    expect(INITIAL_HOME_STATE.unopenableIds).toEqual([])
-  })
-
-  it('remembers a card whose action was refused because its file is invalid', () => {
-    const state = run({ type: HOME_EVENT.actionFailed, id: 'b', problems: fileInvalid })
-    expect(state.unopenableIds).toEqual(['b'])
-  })
-
-  it('does not mark a card twice', () => {
-    const failed = { type: HOME_EVENT.actionFailed, id: 'b', problems: fileInvalid }
-    expect(run(failed, failed).unopenableIds).toEqual(['b'])
-  })
-
-  it('does not mark a card whose action failed for another reason', () => {
-    const state = run({ type: HOME_EVENT.actionFailed, id: 'b', problems: writeFailed })
-    expect(state.unopenableIds).toEqual([])
-  })
-
-  it('forgets the marks when the list loads again, since a write may have repaired a card', () => {
-    const marked = run({ type: HOME_EVENT.actionFailed, id: 'b', problems: fileInvalid })
-    expect(reduceHome(marked, loaded).unopenableIds).toEqual([])
-  })
-})
-
 describe('reduceHome homepage import', () => {
   it('shows the outcome, focuses the new card and clears refused-action problems', () => {
     const state = run(

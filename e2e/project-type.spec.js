@@ -294,7 +294,7 @@ test.describe('duplicating as the other type', () => {
     await expect(cardFor(page, 'Checkout')).toContainText('Checkout, Software')
   })
 
-  test('a card that cannot be opened stops offering it once it has been refused', async ({
+  test('a card that cannot be opened offers it and refuses it, saving nothing', async ({
     page,
     diagnostics,
   }) => {
@@ -312,10 +312,10 @@ test.describe('duplicating as the other type', () => {
     await chooseAction(page, 'Broken', 'Duplicate as office')
     await expect(storageProblems(page)).toContainText(problem('STORE_FILE_INVALID').message)
     await expect(cardItems(page)).toHaveCount(1)
+    await page.reload()
+    await expect(cardItems(page)).toHaveCount(1)
     await menuButton(page, 'Broken').click()
-    await expect(menuItem(page, 'Broken', 'Duplicate')).toBeVisible()
-    await expect(menuItem(page, 'Broken', 'Duplicate as office')).toHaveCount(0)
-    await expect(menuItem(page, 'Broken', 'Duplicate as software')).toHaveCount(0)
+    await expect(menuItem(page, 'Broken', 'Duplicate as office')).toBeVisible()
   })
 })
 

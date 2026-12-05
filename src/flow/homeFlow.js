@@ -45,7 +45,6 @@ export const INITIAL_HOME_STATE = Object.freeze({
   sort: SORT.modified,
   dialog: null,
   actionProblems: [],
-  unopenableIds: Object.freeze([]),
   importStatus: null,
   focus: null,
 })
@@ -69,17 +68,10 @@ const closeAfterSuccess = (state, id, focus) => ({
   focus,
 })
 
-// The ids of cards known not to open: those with `id` added when the problems say its file is
-// invalid. The list reads only the index, so a refused action is how the page learns it.
-const withUnopenable = (ids, id, problems) =>
-  problems[0]?.code === 'STORE_FILE_INVALID' && !ids.includes(id) ? [...ids, id] : ids
-
 const HANDLERS = {
-  // A write may have repaired a card, so what was learned about unopenable cards is dropped.
   [HOME_EVENT.listLoaded]: (state, { projects, problems = [] }) => ({
     ...state,
     list: { status: LIST_STATUS.ready, projects, problems },
-    unopenableIds: [],
   }),
   // The cards shown stay until the list in the new order arrives.
   [HOME_EVENT.sortChanged]: (state, { sort }) => ({ ...state, sort }),
@@ -117,7 +109,6 @@ const HANDLERS = {
     ...state,
     dialog: dialogAfter(state, id),
     actionProblems: problems,
-    unopenableIds: withUnopenable(state.unopenableIds, id, problems),
     focus,
   }),
   // A card action with no dialog and no focus move (export, replace) that worked.
@@ -142,10 +133,9 @@ const HANDLERS = {
 
 /**
  * State: `{ list: { status: 'loading' | 'ready', projects, problems }, sort, dialog,
- * actionProblems, unopenableIds, focus }`, where `dialog` is null, `{ type: 'create', projectType, problems }`,
+ * actionProblems, focus }`, where `dialog` is null, `{ type: 'create', projectType, problems }`,
  * `{ type: 'rename', id, name, problems }` or `{ type: 'delete', id, name }`, and `focus` is null
  * or `{ target, id? }` (a new object each time, so the same target can take focus again).
- * `unopenableIds` are the cards whose action was refused for an invalid stored file.
  * Events: `{ type: 'listLoaded', projects, problems? }` (the index entries, in order, and the
  * problems of a list that could not be read), `{ type: 'sortChanged', sort }`,
  * `{ type: 'createOpened' }` (the chosen `projectType` starts at the default), `{ type:

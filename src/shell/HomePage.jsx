@@ -158,7 +158,6 @@ export default function HomePage({
                   onRename={onOpenRename}
                   onDuplicate={onDuplicate}
                   onDuplicateAs={onDuplicateAs}
-                  isUnopenable={state.unopenableIds.includes(item.id)}
                   onReplaceFromFile={chooseReplaceFile}
                   onExport={onExport}
                   onDelete={onOpenDelete}

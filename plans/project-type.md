@@ -53,7 +53,7 @@ Give every project a fixed type, `software` or `office`, chosen at creation. The
 - [ ] AC13 The group is keyboard operable, its legend is visible, and the dialog passes axe.
 - [ ] AC14 Cards and the header show the type; pre-E2 entries show Software.
 - [ ] AC15 "Duplicate as office/software" copies with a new id, the other type and "<name> (office copy)" / "<name> (software copy)".
-- [ ] AC16 Unopenable cards do not offer it.
+- [ ] AC16 On a card whose file cannot be opened, Duplicate as is offered and refused with `STORE_FILE_INVALID`, saving nothing (Q 2026-12-05).
 - [ ] AC17 Homepage import keeps the file's type; replace from a file of the other type is refused with `STORE_TYPE_MISMATCH`, pointing to "Import project".
 - [ ] AC18 (R1) `STORE_TYPE_MISMATCH` names both types, and its guide says pre-type files count as Software.
 - [ ] AC19 (R2) The create dialog says the type is fixed and how to switch.
@@ -363,11 +363,12 @@ Feature: Choosing and seeing a project type
     And focus returns to the card's actions button
     And after a reload the homepage shows only "Checkout", still Software
 
-  Scenario: An unopenable card does not offer Duplicate as
-    # Still passes if: Export were also hidden on that card
+  Scenario: Duplicate as on a card that cannot be opened is refused
+    # Still passes if: the problem were listed below the list instead of above
     Given a card whose stored file cannot be opened
-    When the user opens its menu
-    Then neither "Duplicate as office" nor "Duplicate as software" is offered
+    When the user chooses "Duplicate as office" on it
+    Then STORE_FILE_INVALID is listed and no copy is saved
+    And the card still offers "Duplicate as office"
 
   Scenario: Homepage import keeps the file's type
     # Still passes if: the import also kept the file's id when free
@@ -440,7 +441,7 @@ Feature: Choosing and seeing a project type
 #### Step 2.3: Duplicate as the other type
 
 **Complexity**: standard
-**IMPLEMENT**: E1's `library.duplicate(id)` takes `{ type }`; with it, the copy goes through `convertProjectType` and the type suffix, is validated, then saved. The source type comes from the opened stored file. `CardMenu.jsx` adds the one item for the other type, hidden on unopenable cards. `homeFlow.js` focuses the new card and announces "Duplicated <name> as <type>".
+**IMPLEMENT**: E1's `library.duplicate(id)` takes `{ type }`; with it, the copy goes through `convertProjectType` and the type suffix, is validated, then saved. The source type comes from the opened stored file. `ProjectCard.jsx` adds the one item for the other type on every card; on a file that cannot be opened it is refused with `STORE_FILE_INVALID` (Q 2026-12-05). `homeFlow.js` focuses the new card and announces "Duplicated <name> as <type>".
 **TEST**: Library tests (copy equals source apart from id, name, type and `modifiedAt`; source unchanged; copy of a copy; pre-E2 source; copy passes the validator; failed write leaves no copy); e2e: the seven duplicate scenarios.
 **REFACTOR**: No second copy path: plain Duplicate and Duplicate as share one function; the suffixes are constants.
 **Files**: `src/flow/projectLibrary.js`, `src/flow/projectLibrary.test.js`, `src/flow/homeFlow.js`, `src/flow/homeFlow.test.js`, `src/shell/CardMenu.jsx`, `src/shell/useHomepage.js`, `e2e/project-type.spec.js`
@@ -533,5 +534,5 @@ Plan tier: complex (3 waves, a complex step, a schema bump). Reviewers: Acceptan
 - [ ] Slice 2: Type in the app
   - [x] Step 2.1: Type choice in the create dialog
   - [x] Step 2.2: Type badge on cards and in the header
-  - [ ] Step 2.3: Duplicate as the other type
-  - [ ] Step 2.4: Refuse a replace from a file of the other type
+  - [x] Step 2.3: Duplicate as the other type
+  - [x] Step 2.4: Refuse a replace from a file of the other type

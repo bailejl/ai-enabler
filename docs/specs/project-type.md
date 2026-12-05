@@ -84,7 +84,7 @@ Citations: **I** = issue #28, **C** = E2 card or row 9, **P** = product plan, **
 **Duplicate as the other type**
 
 15. A software project's card menu has "Duplicate as office"; an office project's has "Duplicate as software". It saves a copy with a new id, the other type, the same steps, positions and connections, and the name "<name> (office copy)" or "<name> (software copy)". Focus and announcement follow E1's Duplicate (S AC16). The original does not change. Pass: unit test; e2e, including focus. (I; C; Q D-3)
-16. A card whose file cannot be opened does not offer it (S AC30). Pass: e2e. (S)
+16. A card whose file cannot be opened still offers it, as E1 offers every action (the list reads only the index). Choosing it is refused with `STORE_FILE_INVALID` and saves nothing, like plain Duplicate. Pass: unit test; e2e. (S; Q 2026-12-05, supersedes "does not offer it")
 
 **Import and replace**
 
