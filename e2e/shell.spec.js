@@ -134,7 +134,9 @@ test.describe('with every help section expanded', () => {
   test('How to use explains how projects are saved', async ({ page }) => {
     const section = helpSection(page, 'How to use')
     await expect(section).toContainText('Projects save automatically in this browser')
-    await expect(section).toContainText('With one project open in two tabs, the last change wins.')
+    await expect(section).toContainText(
+      'With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.',
+    )
     await expect(section).toContainText("Clearing this site's data deletes its projects.")
   })
 

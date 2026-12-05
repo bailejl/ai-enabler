@@ -712,7 +712,7 @@
     "severity": "error",
     "title": "Project deleted in another tab",
     "summary": "The project was deleted in another tab, so this tab's change was not saved and the project was not brought back.",
-    "message": "This project was deleted in another tab.",
+    "message": "This project was deleted in another tab. Export to keep this copy.",
     "fix": "Export the project to keep this tab's copy, then use Import project on the homepage to save it again.",
     "docs": "#store-deleted-elsewhere",
     "owner": "app",

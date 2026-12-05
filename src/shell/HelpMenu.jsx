@@ -7,7 +7,7 @@ const howToUse = [
   'A working day is 8 hours, and all durations use it.',
   'Ratings read On target, Watch, or Needs attention. The Glossary explains each.',
   'Projects save automatically in this browser after every change.',
-  'With one project open in two tabs, the last change wins.',
+  'With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.',
   "Clearing this site's data deletes its projects. Export to keep a copy.",
 ]
 

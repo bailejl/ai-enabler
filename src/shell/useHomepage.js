@@ -27,7 +27,7 @@ import { readImport, useImportFlow } from './useImportFlow.js'
  * @param {{ announce: (text: string) => void }} options
  */
 export const useHomepage = ({ announce }) => {
-  const { status, library } = useStore()
+  const { status, library, otherTabWrites } = useStore()
   const [state, setState] = useState(INITIAL_HOME_STATE)
   const latestState = useRef(state)
   const dispatch = useCallback((event) => {
@@ -57,6 +57,10 @@ export const useHomepage = ({ announce }) => {
     loadList(sort)
   }, [status, sort, loadList])
   const reload = useCallback(() => loadList(latestState.current.sort), [loadList])
+  // Another tab's write reloads the list, so a card never shows a project as it was.
+  useEffect(() => {
+    if (otherTabWrites > 0) reload()
+  }, [otherTabWrites, reload])
 
   const pending = useRef(false)
   // Runs one card action at a time; one asked for while another is pending is dropped.

@@ -38,6 +38,13 @@ export const STORE_OUTDATED_ERROR = 'StoreOutdatedError'
 const failFrom = (error, code, untrusted) =>
   failWith(error?.name === STORE_OUTDATED_ERROR ? 'STORE_TAB_OUTDATED' : code, untrusted)
 
+export const FRESHNESS = Object.freeze({
+  current: 'current',
+  changed: 'changed',
+  deleted: 'deleted',
+  unknown: 'unknown',
+})
+
 // A put refused because the stored project is not the one this tab last saw.
 const CONFLICT_CODES = {
   [PUT_CONFLICT.missing]: 'STORE_DELETED_ELSEWHERE',
@@ -169,7 +176,10 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
     return enqueue(id, async () => {
       const read = await readRecord(id)
       if (!read.ok) return read
-      const changed = await change(read.text)
+      // `change` must not call this store for `id`: it runs inside the project's queue.
+      const changed = await Promise.resolve()
+        .then(() => change(read.text))
+        .catch(() => failWith('STORE_WRITE_FAILED', { id }))
       if (!changed.ok) return changed
       const saved = await write(changed.project, changedAt, expectedFor(id))
       return saved.ok ? succeed({ project: changed.project }) : saved
@@ -198,5 +208,23 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       }
     })
 
-  return { save, list, read, update, remove }
+  /**
+   * Whether the stored project `id` is still the one this store last read or wrote, for a tab
+   * told that another tab wrote it: FRESHNESS.current, .changed or .deleted, or .unknown when this
+   * store never read it or the storage cannot be read. Writes nothing.
+   * @returns {Promise<string>}
+   */
+  const freshness = (id) =>
+    enqueue(id, async () => {
+      if (!seen.has(id)) return FRESHNESS.unknown
+      try {
+        const record = await adapter.getRecord(id)
+        if (record === undefined) return FRESHNESS.deleted
+        return record.revision === seen.get(id) ? FRESHNESS.current : FRESHNESS.changed
+      } catch {
+        return FRESHNESS.unknown
+      }
+    })
+
+  return { save, list, read, update, remove, freshness }
 }

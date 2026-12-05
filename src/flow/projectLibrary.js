@@ -180,7 +180,21 @@ export const createProjectLibrary = (
       return { ok: true, problems: [], project, isNewId: id !== file.project.id }
     })
 
-  return { open, save, list, create, rename, duplicate, remove, exportFile, importNew }
+  /** Whether stored project `id` is still the one this tab read; see projectStore's `freshness`. */
+  const freshness = (id) => store.freshness(id)
+
+  return {
+    open,
+    save,
+    list,
+    create,
+    rename,
+    duplicate,
+    remove,
+    exportFile,
+    importNew,
+    freshness,
+  }
 }
 
 export const OPEN_OUTCOME = Object.freeze({
@@ -233,5 +247,7 @@ export const observeLibrary = (library, { onProblems, onFirstSave }) => {
     remove: async (id) => observed(await library.remove(id)),
     exportFile: async (id) => observed(await library.exportFile(id)),
     importNew: async (file) => written(await library.importNew(file)),
+    // Never fails: there is nothing to report.
+    freshness: (id) => library.freshness(id),
   }
 }

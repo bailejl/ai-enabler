@@ -25,7 +25,7 @@ Approach stances:
 - [ ] AC3 (#54): the revision check and the write run in one IndexedDB transaction; the memory adapter and the shared store contract (`storeContract.js`) cover the same rules
 - [ ] AC4 (#54): rename reads, changes and writes in one queued store step; a save from another tab between the read and the write makes the rename fail with `STORE_CHANGED_ELSEWHERE`
 - [ ] AC5 (#54): after any write or delete, other tabs are told over `BroadcastChannel`; the homepage reloads its list, and a project view whose project changed or was deleted shows a lasting notice and stops saving
-- [ ] AC6 (#54): the help line "With one project open in two tabs, the last change wins." is replaced, with `e2e/shell.spec.js` updated
+- [ ] AC6 (#54): the help line "With one project open in two tabs, the last change wins." is replaced by "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.", with `e2e/shell.spec.js` asserting it
 - [ ] AC7 (#56): a card's "Replace from file" uses the card chosen for that file; a later card pick whose file is still being chosen or was cancelled does not change it
 - [ ] AC8 (#57): `STORE_LAYOUT.version` is 2, so opening the app closes the database in tabs from older builds and their saves fail
 - [ ] AC9 (#57): a unit test maps each save-file schema version to a database version and fails when `CURRENT_SCHEMA_VERSION` has no entry, so the next schema change forces a database bump
@@ -153,7 +153,7 @@ Scenario: Both adapters check and write in one step
 #### Step 3.2: The store refuses stale saves
 
 **Complexity**: complex
-**IMPLEMENT**: each store remembers the revision it last saw per id (from list, read, its own writes). `save` passes it; unseen ids expect "must not exist". Conflicts map to `STORE_CHANGED_ELSEWHERE` / `STORE_DELETED_ELSEWHERE` (catalog and guides). Replace from file and delete skip the revision check; replace still refuses a deleted project.
+**IMPLEMENT**: each store remembers the revision it last saw per id (from read and its own writes; a list does not count, so a homepage list never vouches for a save). `save` passes it; unseen ids expect "must not exist". Conflicts map to `STORE_CHANGED_ELSEWHERE` / `STORE_DELETED_ELSEWHERE` (catalog and guides). Replace from file and delete skip the revision check; replace still refuses a deleted project.
 **TEST**: red tests "does not bring back a project deleted in another tab" and "does not undo a rename made in another tab" pass; store unit tests for each code.
 **Files**: `src/flow/projectStore.js`, `src/flow/projectStore.test.js`, `src/flow/projectLibrary.js`, `src/flow/projectLibrary.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/STORE_CHANGED_ELSEWHERE.md`, `src/flow/diagnostics/guides/STORE_DELETED_ELSEWHERE.md`
 **Covers**: AC1, AC2, AC11
