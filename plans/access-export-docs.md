@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-05
 **Branch**: feat/d3-access-export-docs
-**Status**: draft
+**Status**: approved (2026-12-05, by the user: two PRs, summary on problem pages, settled UX trade-offs kept)
 **Examination**: not-applicable (standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR)
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/access-export-docs.md` (AC1–AC23, gate passed 2026-12-05, all ten decisions accepted as recommended). Row 12 of `plans/mvp-order.md`.
@@ -17,7 +17,7 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - Scope: the spec's ACs only. No `mcp/` source change, no save-file field, no command, no schema bump. Problems shown outside `ProblemsPanel` (the announcer line, the crash screen) get no link; the crash screen already shows the code.
 - Data change: none to the save file. `catalog.json` gains one entry, and every entry's `docs` value changes from `#<kebab-code>` to `#/help/problems/<CODE>` (accepted decision). Nothing reads `docs` today, so there is no reader to migrate.
 - Replace vs. merge: N17's reserved `problems` prefix is extended, not replaced. Its unknown-help rewrite stays for every other path; N17's own `#/help/problems/X → #/help` test rows change to the new target.
-- Integration: recommended **two PRs** from this branch, in order. PR A = Slices 1–3 (copy and download, the new code, help links into the page) plus its changelog line: useful alone. PR B = Slices 4–7 (problem pages, the `docs` rewrite, panel links, DevTools, usage). Each touches `catalog.json` and the plugin bundle, so each merges alone and one at a time with E3a. One PR is the fallback if you prefer it.
+- Integration: **two PRs** (approved) from this branch, in order. PR A = Slices 1–3 (copy and download, the new code, help links into the page) plus its changelog line: useful alone. PR B = Slices 4–7 (problem pages, the `docs` rewrite, panel links, DevTools, usage). Each touches `catalog.json` and the plugin bundle, so each merges alone and one at a time with E3a. One PR is the fallback if you prefer it.
 
 **Design decisions** (correct them at this gate):
 
@@ -683,7 +683,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
 - Step 0.1 seam checklist: (filled at build time).
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
 - Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
-- Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; confirm at this gate.
+- Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; approved 2026-12-05.
 - Copied text from a dev build can include `error.message` and `error.stack` on `APP_` records (D1). Production copies hold `error.name` only.
 - Clipboard e2e with real reads runs in Chromium only. The refused and absent paths are stubbed and run in every browser project.
 - `catalog.json` and the plugin bundle: PR A (new code) and PR B (`docs` rewrite) each rebuild and merge alone, one at a time with E3a.
