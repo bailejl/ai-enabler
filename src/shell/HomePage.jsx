@@ -52,6 +52,7 @@ export default function HomePage({
   onCreate,
   onRename,
   onDuplicate,
+  onDuplicateAs,
   onConfirmDelete,
   onExport,
   onImportNew,
@@ -65,8 +66,8 @@ export default function HomePage({
   const replaceInputRef = useRef(null)
   const importInputRef = useRef(null)
   const importButtonRef = useRef(null)
-  const chooseReplaceFile = (id, name) => {
-    replace.chooseTarget(id, name)
+  const chooseReplaceFile = (id, name, type) => {
+    replace.chooseTarget(id, name, type)
     replaceInputRef.current.click()
   }
   const sortId = useId()
@@ -156,6 +157,8 @@ export default function HomePage({
                   item={item}
                   onRename={onOpenRename}
                   onDuplicate={onDuplicate}
+                  onDuplicateAs={onDuplicateAs}
+                  isUnopenable={state.unopenableIds.includes(item.id)}
                   onReplaceFromFile={chooseReplaceFile}
                   onExport={onExport}
                   onDelete={onOpenDelete}

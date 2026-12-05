@@ -205,6 +205,7 @@ function HomeRoute() {
       onCreate={home.create}
       onRename={home.rename}
       onDuplicate={home.duplicate}
+      onDuplicateAs={home.duplicateAs}
       onConfirmDelete={home.confirmDelete}
       onExport={home.exportProject}
       onImportNew={home.importNew}

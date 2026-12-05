@@ -329,7 +329,14 @@ test.describe('card actions', () => {
     await expect(button).toHaveAttribute('aria-expanded', 'false')
     await expect(button).toBeFocused()
     await page.keyboard.press('Enter')
-    for (const label of ['Rename', 'Duplicate', 'Replace from file', 'Export', 'Delete']) {
+    for (const label of [
+      'Rename',
+      'Duplicate',
+      'Duplicate as office',
+      'Replace from file',
+      'Export',
+      'Delete',
+    ]) {
       await page.keyboard.press('Tab')
       await expect(page.getByRole('button', { name: label, exact: true })).toBeFocused()
     }
@@ -512,6 +519,7 @@ test.describe('card actions', () => {
     await expect(cardFor(page, 'Broken').getByRole('listitem')).toHaveText([
       'Rename',
       'Duplicate',
+      'Duplicate as office',
       'Replace from file',
       'Export',
       'Delete',

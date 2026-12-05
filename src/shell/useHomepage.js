@@ -5,6 +5,7 @@ import {
   FOCUS,
   actionAnnouncement,
   describeHomeImport,
+  duplicateAsAnnouncement,
   focusAfterRemove,
   reduceHome,
 } from '../flow/homeFlow.js'
@@ -128,13 +129,14 @@ export const useHomepage = ({ announce }) => {
     [library, reload, dispatch],
   )
 
+  // Duplicate, or Duplicate as `type` when one is given; `announcement` is what a copy announces.
   const duplicate = useCallback(
-    async (id, name) => {
-      const copied = await library.duplicate(id)
+    async (id, announcement, type) => {
+      const copied = await library.duplicate(id, { type })
       if (!copied.ok) return notSaved(id, copied.problems)
       await reload()
       dispatch({ type: HOME_EVENT.duplicated, id, copyId: copied.project.project.id })
-      announce(actionAnnouncement('Duplicated', name))
+      announce(announcement)
     },
     [library, reload, dispatch, notSaved, announce],
   )
@@ -187,8 +189,8 @@ export const useHomepage = ({ announce }) => {
     returnFocusRef: replaceFocusRef,
   })
   // Called as the card's menu hands focus back to its button, so focus returns there afterwards.
-  const chooseReplaceTarget = useCallback((id, name) => {
-    replaceTarget.current = { id, name }
+  const chooseReplaceTarget = useCallback((id, name, type) => {
+    replaceTarget.current = { id, name, type }
     replaceFocusRef.current = document.activeElement
   }, [])
 
@@ -258,7 +260,10 @@ export const useHomepage = ({ announce }) => {
     chooseType,
     create,
     rename: (name) => runExclusive(() => rename(name)),
-    duplicate: (id, name) => runExclusive(() => duplicate(id, name)),
+    duplicate: (id, name) =>
+      runExclusive(() => duplicate(id, actionAnnouncement('Duplicated', name))),
+    duplicateAs: (id, name, type) =>
+      runExclusive(() => duplicate(id, duplicateAsAnnouncement(name, type), type)),
     confirmDelete: () => runExclusive(confirmDelete),
     exportProject: (id) => runExclusive(() => exportProject(id)),
     replace: { ...replaceFlow, importFile: replaceFromFile, chooseTarget: chooseReplaceTarget },

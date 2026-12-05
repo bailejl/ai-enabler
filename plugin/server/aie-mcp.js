@@ -15933,6 +15933,7 @@ var GUIDES = {
 	"STEP_TYPE_UNKNOWN": "# STEP_TYPE_UNKNOWN: Step type is unknown\n\n## What it means\n\nA step in the file has a `type` other than `step`, the only type this version supports. Commands only ever set that type, so this comes from a saved file that was changed outside AI Enabler.\n\n## Repair with the tools\n\n1. Tell the user a step has an unknown type, and to remove `type` from it, or set it to `step`, in their own copy of the file.\n2. Once they have, call `open_project` again with the file name.\n3. If they would rather start over, call `create_project` with a `name`, then rebuild the steps with `add_step` and `connect`.\n\n## Ask the user first\n\nWhether to fix the file or start a new project with `create_project`.\n",
 	"STORE_FILE_INVALID": "# STORE_FILE_INVALID: Saved project can't be opened\n\n## What it means\n\nThe copy of a project saved in this browser fails validation, so the web app cannot open it. The problems listed after this one say what is wrong with the saved text. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export the card from the homepage to keep the saved text as a file.\n\nTell the user to replace the card from a good project file, or delete the card if they no longer need it.\n\n## Ask the user first\n\nNone.\n",
 	"STORE_PROJECT_NOT_FOUND": "# STORE_PROJECT_NOT_FOUND: Project not found\n\n## What it means\n\nThe link names a project id that is not saved in this browser. The project may have been deleted, saved in another browser, or the link may be mistyped. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to go to the AI Enabler homepage and open the project from its card.\n\nTell the user that if the project was made in another browser, they can export it there and import the file on this homepage.\n\n## Ask the user first\n\nNone.\n",
+	"STORE_TYPE_MISMATCH": "# STORE_TYPE_MISMATCH: File is a different project type\n\n## What it means\n\nA project file was chosen to replace a saved project, but the file's project type (`project.type`) is not the type of the project it would replace: one is software and the other is office. A project's type is fixed when it is created, so the replace is refused and nothing changes. Files saved before project types existed count as Software, so they can replace a Software project but not an Office one. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to choose Import project on the homepage to add the file as a new project. The new project keeps the file's own type.\n\nTell the user that to replace this project instead, they need a file of the same type as the project.\n\n## Ask the user first\n\nNone.\n",
 	"STORE_UNAVAILABLE": "# STORE_UNAVAILABLE: Browser storage is not available\n\n## What it means\n\nThe AI Enabler web app could not open or read the browser's project storage. Private browsing, a site-data block or a browser policy can cause it. The app keeps working, but projects live only in that browser tab and are gone when it closes. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export each project they want to keep before closing the tab.\n\nTell the user to allow site storage for the AI Enabler page in their browser's settings, then reload the page.\n\n## Ask the user first\n\nNone.\n",
 	"STORE_WRITE_FAILED": "# STORE_WRITE_FAILED: Change could not be saved in the browser\n\n## What it means\n\nThe AI Enabler web app could not write a change to the browser's project storage. A full storage quota or a browser error can cause it. The change stays in the open tab, and the next save that works stores the latest state. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export the project now so the change is kept in a file.\n\nTell the user to free some browser storage, for example by deleting projects they no longer need, and then make a change again so the app saves.\n\n## Ask the user first\n\nNone.\n"
 };
@@ -16608,6 +16609,18 @@ var catalog_default = {
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
+	},
+	STORE_TYPE_MISMATCH: {
+		"code": "STORE_TYPE_MISMATCH",
+		"severity": "error",
+		"title": "File is a different project type",
+		"summary": "A project file was chosen to replace a project of the other type, software or office. A project's type is fixed, so nothing was changed.",
+		"message": "This file is {fileType}, and this project is {projectType}, so it can't replace it. To use this file, choose Import project on the homepage.",
+		"fix": "Choose Import project on the homepage to add the file as a new project, or choose a file of the same type to replace this one.",
+		"docs": "#store-type-mismatch",
+		"owner": "app",
+		"status": "active",
+		"since": "0.2.0"
 	}
 };
 Object.keys(catalog_default);

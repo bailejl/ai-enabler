@@ -1,4 +1,6 @@
+import { problem } from './diagnostics/problem.js'
 import { toMemoryProject } from './projectFile.js'
+import { projectTypeLabel, typeOf } from './projectType.js'
 import { toRejection } from './problemsView.js'
 import { formatCount } from './text.js'
 
@@ -92,8 +94,37 @@ const acceptFile = (state, { result: { file, edited, changedBy }, project }) => 
   )
 }
 
-const receiveFile = (state, event) =>
-  event.result.ok ? acceptFile(state, event) : rejectFile(event.result.problems)
+// "an Office project", "a Software project": the type as a noun phrase for the refusal message.
+const describeProjectType = (type) => {
+  const label = projectTypeLabel(type)
+  return `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label} project`
+}
+
+/**
+ * The problems of replacing a project of `targetType` with the parsed `file` (parseImport's
+ * `file`, already upgraded, so a file saved before project types is software): none when the types
+ * match or when `targetType` is undefined (an import with no target), else one STORE_TYPE_MISMATCH.
+ */
+export const checkReplaceType = (targetType, file) => {
+  const fileType = typeOf(file.project)
+  if (targetType === undefined || targetType === fileType) return []
+  return [
+    problem('STORE_TYPE_MISMATCH', {
+      params: {
+        fileType: describeProjectType(fileType),
+        projectType: describeProjectType(targetType),
+      },
+    }),
+  ]
+}
+
+// A file that fails to parse, or whose type differs from the project's, is refused before any
+// confirmation, as a list of import errors.
+const receiveFile = (state, event) => {
+  if (!event.result.ok) return rejectFile(event.result.problems)
+  const mismatch = checkReplaceType(event.project.type, event.result.file)
+  return mismatch.length > 0 ? rejectFile(mismatch) : acceptFile(state, event)
+}
 
 // The replacement keeps the open project's id and takes the file's name and type. The open project
 // is the one the confirm event brings, so a rename or edit while the dialog was open is not undone.
@@ -148,7 +179,8 @@ export const describeImportStatus = (state) => {
  * State: { type: 'idle', status } | { type: 'confirming', status, file, notices, currentName,
  *   incomingName, message, project } | { type: 'error', problems: object[] }.
  * `notices` is the notice texts for the file, the edited notice first, then the AI notice.
- * Events: { type: 'fileParsed', result: parseImport's result, project: { id, name, type } },
+ * Events: { type: 'fileParsed', result: parseImport's result, project: { id, name, type } } (a file
+ *   of another type than `project.type` is an error, see checkReplaceType),
  *   { type: 'confirm', project?: { id, name, type } } (the open project now; the one read with the file
  *   when absent), { type: 'cancel' }, { type: 'dismiss' }, { type: 'reset' } (from any state).
  * @returns {{ state: object, announcement: string | null,

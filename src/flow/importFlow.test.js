@@ -4,6 +4,7 @@ import {
   EDITED_NOTICE,
   IMPORT_EVENT,
   INITIAL_IMPORT_STATE,
+  checkReplaceType,
   describeImportStatus,
   importNotices,
   reduceImport,
@@ -153,7 +154,11 @@ describe('reduceImport outcomes', () => {
 
   it('takes the type from the file also when the confirm event brings no project', () => {
     const file = projectFile({ id: 'file-id', name: 'Payroll', type: 'office' })
-    const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
+    const openOffice = { ...OPEN_PROJECT, type: 'office' }
+    const { replacement } = reduceAll([
+      { ...parsed(file), project: openOffice },
+      { type: IMPORT_EVENT.confirm },
+    ])
     expect(replacement.project.type).toBe('office')
   })
 
@@ -258,6 +263,96 @@ describe('reduceImport from a card', () => {
     expect(state.message).toBe('Replace Checkout with Payments?')
     const { replacement } = reduceImport(state, { type: IMPORT_EVENT.confirm, project: card })
     expect(replacement.project).toEqual({ id: 'p1', name: 'Payments', type: 'software' })
+  })
+})
+
+describe('checkReplaceType', () => {
+  const officeFile = projectFile({ id: 'f', name: 'Payroll', type: 'office' })
+  const softwareFile = projectFile({ id: 'f', name: 'Checkout', type: 'software' })
+
+  it('refuses an office file for a software project with one STORE_TYPE_MISMATCH naming both types', () => {
+    const [only, ...rest] = checkReplaceType('software', officeFile)
+    expect(rest).toEqual([])
+    expect(only.code).toBe('STORE_TYPE_MISMATCH')
+    expect(only.message).toBe(
+      "This file is an Office project, and this project is a Software project, so it can't replace it. To use this file, choose Import project on the homepage.",
+    )
+  })
+
+  it('refuses a software file for an office project, naming both types', () => {
+    const [only] = checkReplaceType('office', softwareFile)
+    expect(only.message).toContain('This file is a Software project, and this project is an Office')
+  })
+
+  it.each([
+    ['software', softwareFile],
+    ['office', officeFile],
+  ])('accepts a %s file for a project of the same type', (type, file) => {
+    expect(checkReplaceType(type, file)).toEqual([])
+  })
+
+  it('skips the check when there is no target type', () => {
+    expect(checkReplaceType(undefined, officeFile)).toEqual([])
+  })
+})
+
+describe('reduceImport type check', () => {
+  const office = { id: 'p1', name: 'Invoices', type: 'office' }
+  const software = { id: 'p2', name: 'Checkout', type: 'software' }
+  const fileOf = (type) => projectFile({ id: 'file-id', name: 'Payments', type })
+  const parsedFor = (project, file) => ({ ...parsed(file), project })
+
+  it.each([
+    ['an office file over a software project', software, fileOf('office')],
+    ['a software file over an office project', office, fileOf('software')],
+  ])('refuses %s with no confirmation', (_case, target, file) => {
+    const { state, announcement, replacement } = reduceImport(
+      INITIAL_IMPORT_STATE,
+      parsedFor(target, file),
+    )
+    expect(state.type).toBe('error')
+    expect(state.problems.map(({ code }) => code)).toEqual(['STORE_TYPE_MISMATCH'])
+    expect(announcement).toContain('Import rejected: 1 problem.')
+    expect(replacement).toBeNull()
+  })
+
+  it('shows the refusal as an import error that dismisses', () => {
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, parsedFor(software, fileOf('office')))
+    expect(describeImportStatus(state)).toMatchObject({ isError: true })
+    expect(reduceImport(state, { type: IMPORT_EVENT.dismiss }).state).toEqual(INITIAL_IMPORT_STATE)
+  })
+
+  it.each([
+    ['software', software],
+    ['office', office],
+  ])('asks to confirm a %s file over a project of the same type', (type, target) => {
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, parsedFor(target, fileOf(type)))
+    expect(state.type).toBe('confirming')
+  })
+
+  it('counts an older file, upgraded to software, as software in both directions', () => {
+    const upgraded = fileOf('software')
+    expect(reduceImport(INITIAL_IMPORT_STATE, parsedFor(software, upgraded)).state.type).toBe(
+      'confirming',
+    )
+    const refused = reduceImport(INITIAL_IMPORT_STATE, parsedFor(office, upgraded)).state
+    expect(refused.problems.map(({ code }) => code)).toEqual(['STORE_TYPE_MISMATCH'])
+  })
+
+  it('skips the check when the project has no type', () => {
+    const { state } = reduceImport(
+      INITIAL_IMPORT_STATE,
+      parsedFor({ id: 'p3', name: 'Untyped' }, fileOf('office')),
+    )
+    expect(state.type).toBe('confirming')
+  })
+
+  it('reports a file that failed to parse, not a type mismatch', () => {
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, {
+      ...failed('Bad type.'),
+      project: office,
+    })
+    expect(state.problems.map(({ code }) => code)).toEqual(['TEST_PROBLEM'])
   })
 })
 

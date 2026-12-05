@@ -209,6 +209,99 @@ describe('project library rename', () => {
   })
 })
 
+describe('project library duplicate as the other type', () => {
+  const twoStepProject = (type) =>
+    makeMemoryProject({
+      project: { id: 'p1', name: 'Checkout', type },
+      nodes: [
+        { id: 'a', type: 'step', position: { x: 10, y: 20 }, data: { label: 'Plan' } },
+        { id: 'b', type: 'step', position: { x: 30, y: 40 }, data: { label: 'Ship' } },
+      ],
+      edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+    })
+  const savedLibrary = async (source) => {
+    const made = libraryOver(createMemoryStoreAdapter())
+    await made.library.save(source)
+    return made
+  }
+
+  it('copies a software project as office with a new id, the office suffix and the same map', async () => {
+    const source = twoStepProject('software')
+    const { library } = await savedLibrary(source)
+    const copied = await library.duplicate('p1', { type: 'office' })
+    expect(copied.ok).toBe(true)
+    expect(copied.project).toEqual({
+      ...source,
+      project: { id: 'id-1', name: 'Checkout (office copy)', type: 'office' },
+    })
+    expect((await library.open('id-1')).project).toEqual(copied.project)
+  })
+
+  it('copies an office project as software with the software suffix', async () => {
+    const { library } = await savedLibrary(twoStepProject('office'))
+    const copied = await library.duplicate('p1', { type: 'software' })
+    expect(copied.project.project).toEqual({
+      id: 'id-1',
+      name: 'Checkout (software copy)',
+      type: 'software',
+    })
+  })
+
+  it('leaves the source project and its index entry unchanged', async () => {
+    const source = twoStepProject('software')
+    const { library } = await savedLibrary(source)
+    const before = (await library.list()).projects.find(({ id }) => id === 'p1')
+    await library.duplicate('p1', { type: 'office' })
+    expect((await library.open('p1')).project).toEqual(source)
+    expect((await library.list()).projects.find(({ id }) => id === 'p1')).toEqual(before)
+  })
+
+  it('lists the copy with its own type in the index entry', async () => {
+    const { library } = await savedLibrary(twoStepProject('software'))
+    await library.duplicate('p1', { type: 'office' })
+    const entry = (await library.list()).projects.find(({ id }) => id === 'id-1')
+    expect(entry).toMatchObject({ name: 'Checkout (office copy)', type: 'office' })
+  })
+
+  it('appends again for a copy of a copy', async () => {
+    const { library } = await savedLibrary(twoStepProject('software'))
+    await library.duplicate('p1', { type: 'office' })
+    const copied = await library.duplicate('id-1', { type: 'software' })
+    expect(copied.project.project.name).toBe('Checkout (office copy) (software copy)')
+  })
+
+  it('copies a project saved before project types as office', async () => {
+    const { library } = await libraryWith([['old', 'Legacy', oldFile]])
+    const copied = await library.duplicate('old', { type: 'office' })
+    expect(copied.project.project).toMatchObject({
+      name: 'Fixture 0.0.0 (office copy)',
+      type: 'office',
+    })
+    expect((await library.open('old')).project.project.type).toBe('software')
+  })
+
+  it('refuses a type that makes the copy fail the validator and saves nothing', async () => {
+    const { library } = await savedLibrary(twoStepProject('software'))
+    const copied = await library.duplicate('p1', { type: 'hardware' })
+    expect(codes(copied)).toEqual(['FILE_PROJECT_TYPE_INVALID'])
+    expect((await library.list()).projects.map(({ id }) => id)).toEqual(['p1'])
+  })
+
+  it('leaves no copy after a failed write', async () => {
+    const adapter = createMemoryStoreAdapter()
+    await createProjectStore(adapter).save(twoStepProject('software'))
+    const { library } = libraryOver(refusingPut(adapter))
+    expect(codes(await library.duplicate('p1', { type: 'office' }))).toEqual(['STORE_WRITE_FAILED'])
+    expect((await library.list()).projects.map(({ id }) => id)).toEqual(['p1'])
+  })
+
+  it('refuses a file that cannot be opened', async () => {
+    const { library } = await libraryWith([['b', 'Broken', BROKEN]])
+    expect(codes(await library.duplicate('b', { type: 'office' }))[0]).toBe('STORE_FILE_INVALID')
+    expect((await library.list()).projects).toHaveLength(1)
+  })
+})
+
 describe('project library duplicate', () => {
   it('saves a copy named "<name> (copy)" with a new id and the same map', async () => {
     const { library } = libraryOver(createMemoryStoreAdapter())
@@ -493,6 +586,12 @@ describe('observeLibrary on each call', () => {
     const { library, observed, seen } = await seededLibrary()
     expect((await call(observed, library)).ok).toBe(true)
     expect(seen).toEqual({ problems: [], firstSaves: 1 })
+  })
+
+  it('passes the duplicate options through', async () => {
+    const { observed } = await seededLibrary()
+    const copied = await observed.duplicate('p1', { type: 'office' })
+    expect(copied.project.project.type).toBe('office')
   })
 
   it.each([
