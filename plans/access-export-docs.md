@@ -3,7 +3,8 @@
 **Created**: 2026-12-05
 **Branch**: feat/d3-access-export-docs
 **Status**: approved (2026-12-05, by the user: two PRs, summary on problem pages, settled UX trade-offs kept)
-**Examination**: not-applicable (standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR)
+**Examination**: not-applicable
+**Examination reason**: standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/access-export-docs.md` (AC1–AC23, gate passed 2026-12-05, all ten decisions accepted as recommended). Row 12 of `plans/mvp-order.md`.
 **Build waits for**: N17 help frame (`feat/help-frame`) to merge. Step 0.1 is a hard gate: it checks N17's seams, and if more than names differ, plan review re-runs before Slice 1.
