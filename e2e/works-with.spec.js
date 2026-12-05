@@ -25,7 +25,9 @@ const PAGES_WITH_SKILLS = [
   ['Metrics', 'metrics', ['aie-review']],
   ['Import and export', 'import-export', ['aie-guide']],
 ]
-const PAGES_WITHOUT_SKILLS = ['projects', 'connections', 'links', 'glossary', 'ai-tools']
+const PAGES_WITHOUT_SKILLS = HELP_PAGES.filter(({ skills }) => skills.length === 0).map(
+  ({ slug }) => slug,
+)
 
 for (const [title, slug, skills] of PAGES_WITH_SKILLS) {
   test(`${title} help page says which skills work with it`, async ({ page }) => {

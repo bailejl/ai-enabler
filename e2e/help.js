@@ -21,8 +21,12 @@ export const openHelp = async (page, slug) => {
  * Registers one test, `<name>: every registry page`, that runs `run` for each registry page as its
  * own step. `run` gets the test's page and the registry entry, and opens the page itself.
  */
+// Each page gets the default per-test budget, so a longer registry never runs out of time.
+const PER_PAGE_TIMEOUT_MS = 30_000
+
 export const forEachHelpPage = (name, run) => {
   test(`${name}: every registry page`, async ({ page }) => {
+    test.setTimeout(HELP_PAGES.length * PER_PAGE_TIMEOUT_MS)
     for (const entry of HELP_PAGES) {
       await test.step(entry.title, () => run(page, entry))
     }

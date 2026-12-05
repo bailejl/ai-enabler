@@ -3,6 +3,7 @@ import { MAX_LISTED_PROBLEMS } from '../../flow/problemsView.js'
 import { APP_RENDER_FAILED } from '../crashCodes.js'
 import { STORE_NOTICE_TEXT } from '../StoreNotice.jsx'
 import HelpLink from './HelpLink.jsx'
+import { HELP_SLUG } from './pages.js'
 
 /** The troubleshooting help page: the crash screen, the console records and the problems panel. */
 export default function TroubleshootingPage() {
@@ -58,8 +59,8 @@ export default function TroubleshootingPage() {
           <dt>Import rejected</dt>
           <dd>
             The file you chose can't be used, so nothing changed. See{' '}
-            <HelpLink slug="import-export">Import and export</HelpLink>. Select Dismiss to close the
-            list.
+            <HelpLink slug={HELP_SLUG.IMPORT_EXPORT}>Import and export</HelpLink>. Select Dismiss to
+            close the list.
           </dd>
           <dt>Edit rejected</dt>
           <dd>The app refused a change to the map and left the map as it was. Select Dismiss.</dd>
@@ -74,7 +75,7 @@ export default function TroubleshootingPage() {
           <dd>
             The link names a project this browser doesn't hold, or a saved project that can't be
             opened. The page lists the problems and links to the homepage. See{' '}
-            <HelpLink slug="links">Links</HelpLink>.
+            <HelpLink slug={HELP_SLUG.LINKS}>Links</HelpLink>.
           </dd>
         </dl>
       </section>

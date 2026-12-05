@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import '@xyflow/react/dist/style.css'
 import Footer from './shell/Footer.jsx'
 import { APP_NAME } from './shell/documentTitle.js'
+import RoutePage from './shell/RoutePage.jsx'
 import Header from './shell/Header.jsx'
 import HelpView from './shell/help/HelpView.jsx'
 import HomePage from './shell/HomePage.jsx'
@@ -171,11 +172,11 @@ function Loading({ text, routeName }) {
     document.title = APP_NAME
   }, [])
   return (
-    <div className="page" style={themeProperties} data-route={routeName}>
+    <RoutePage routeName={routeName}>
       <main className="page__body" aria-busy="true">
         <p role="status">{text}</p>
       </main>
-    </div>
+    </RoutePage>
   )
 }
 

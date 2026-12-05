@@ -29,84 +29,92 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
 // The first path segment D3 will serve as `problems/<code>`; it never names a registry page.
 const PROBLEMS_SEGMENT = 'problems'
 
-/** The What's new page's slug: the footer links to it. */
-export const WHATS_NEW_SLUG = 'whats-new'
-/** The map page's slug: the header's Works with chips link to it. */
-export const MAP_SLUG = 'map'
-/** The AI tools and skills page's slug: each Works with section links to its install steps. */
-export const AI_TOOLS_SLUG = 'ai-tools'
+/** Every registry page's slug. Code names a help page through these, never a bare string. */
+export const HELP_SLUG = Object.freeze({
+  PROJECTS: 'projects',
+  MAP: 'map',
+  CONNECTIONS: 'connections',
+  METRICS: 'metrics',
+  IMPORT_EXPORT: 'import-export',
+  LINKS: 'links',
+  AI_TOOLS: 'ai-tools',
+  VSM_PRIMER: 'vsm-primer',
+  GLOSSARY: 'glossary',
+  TROUBLESHOOTING: 'troubleshooting',
+  WHATS_NEW: 'whats-new',
+})
 
 const toPage = ({ slug, title, summary, group, skills = [] }) =>
   Object.freeze({ slug, title, summary, group, skills: Object.freeze([...skills]) })
 
 export const HELP_PAGES = Object.freeze([
   toPage({
-    slug: 'projects',
+    slug: HELP_SLUG.PROJECTS,
     title: 'Projects',
     summary: 'Create, open, rename, duplicate, export and delete projects.',
     group: 'Get started',
   }),
   toPage({
-    slug: MAP_SLUG,
+    slug: HELP_SLUG.MAP,
     title: 'The map',
     summary: 'Steps as cards, and how to move, pan and zoom around the map.',
     group: 'Get started',
     skills: ['aie-guide', 'aie-review'],
   }),
   toPage({
-    slug: 'connections',
+    slug: HELP_SLUG.CONNECTIONS,
     title: 'Connect and delete',
     summary: 'Connect steps, the rules for connections, and remove a step or connection.',
     group: 'Get started',
   }),
   toPage({
-    slug: 'metrics',
+    slug: HELP_SLUG.METRICS,
     title: 'Metrics',
     summary: 'What each metrics tile shows and what On target, Watch and Needs attention mean.',
     group: 'Get started',
     skills: ['aie-review'],
   }),
   toPage({
-    slug: 'import-export',
+    slug: HELP_SLUG.IMPORT_EXPORT,
     title: 'Import and export',
     summary: 'The file format in brief, the question before a replace, and what the notices mean.',
     group: 'Files and links',
     skills: ['aie-guide'],
   }),
   toPage({
-    slug: 'links',
+    slug: HELP_SLUG.LINKS,
     title: 'Links',
     summary: 'The address of each page, and what a link can and cannot do.',
     group: 'Files and links',
   }),
   toPage({
-    slug: AI_TOOLS_SLUG,
+    slug: HELP_SLUG.AI_TOOLS,
     title: 'AI tools and skills',
     summary:
       'Install the aie plugin, what aie-guide and aie-review do with an example prompt each, the MCP server, ./projects/, llms.txt and AGENTS.md.',
     group: 'AI tools',
   }),
   toPage({
-    slug: 'vsm-primer',
+    slug: HELP_SLUG.VSM_PRIMER,
     title: 'VSM primer',
     summary:
       'Value stream and process flow, why each step needs wait, queue and %C&A, working-time units and ranges.',
     group: 'Learn VSM',
   }),
   toPage({
-    slug: 'glossary',
+    slug: HELP_SLUG.GLOSSARY,
     title: 'Glossary',
     summary: 'What each term and rating means.',
     group: 'Learn VSM',
   }),
   toPage({
-    slug: 'troubleshooting',
+    slug: HELP_SLUG.TROUBLESHOOTING,
     title: 'When something goes wrong',
     summary: 'The crash screen and Reload, the console records, and the problems panel.',
     group: 'About',
   }),
   toPage({
-    slug: WHATS_NEW_SLUG,
+    slug: HELP_SLUG.WHATS_NEW,
     title: "What's new",
     summary: 'What changed in each version of AI Enabler.',
     group: 'About',

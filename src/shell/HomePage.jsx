@@ -91,7 +91,7 @@ export default function HomePage({
     [list.problems, actionProblems],
   )
   return (
-    <RoutePage route={ROUTE.HOME}>
+    <RoutePage routeName={ROUTE.HOME}>
       <main ref={bodyRef} className="page__body">
         <h1 ref={headingRef} tabIndex={-1} className="page__heading">
           {APP_NAME}

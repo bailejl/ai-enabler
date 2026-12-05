@@ -1,5 +1,6 @@
 import { NO_VALUE_TEXT } from '../../flow/duration.js'
 import HelpLink from './HelpLink.jsx'
+import { HELP_SLUG } from './pages.js'
 
 /** The VSM primer help page: the conventions the app relies on, in four sections. */
 export default function PrimerPage() {
@@ -43,8 +44,8 @@ export default function PrimerPage() {
         <p>
           One step's %C&amp;A is not the whole story. Multiplying every step's %C&amp;A gives the
           First pass yield, the share of items that pass the whole stream without rework. See{' '}
-          <HelpLink slug="metrics">Metrics</HelpLink> for the tiles, and the{' '}
-          <HelpLink slug="glossary">Glossary</HelpLink> for each term.
+          <HelpLink slug={HELP_SLUG.METRICS}>Metrics</HelpLink> for the tiles, and the{' '}
+          <HelpLink slug={HELP_SLUG.GLOSSARY}>Glossary</HelpLink> for each term.
         </p>
       </section>
       <section>

@@ -5,7 +5,7 @@ import { scan } from './axe.js'
 import { PACKAGE_VERSION } from './console.js'
 import { glossary } from '../src/shell/glossary.js'
 import { parseChangelog } from '../src/shell/help/changelog.js'
-import { HELP_GROUPS, HELP_PAGES, WHATS_NEW_SLUG } from '../src/shell/help/pages.js'
+import { HELP_GROUPS, HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
 import { cardByTitle, cards } from './canvas.js'
 import {
   forEachHelpPage,
@@ -329,18 +329,20 @@ test("What's new lists every CHANGELOG.md version, newest first", async ({ page 
 test("What's new shows the newest version's sections and items from CHANGELOG.md", async ({
   page,
 }) => {
-  await openHelp(page, WHATS_NEW_SLUG)
+  await openHelp(page, HELP_SLUG.WHATS_NEW)
   const version = page
     .getByRole('main')
     .locator('section.whats-new__version')
     .filter({
       has: page.getByRole('heading', { level: 2, name: newestVersion.version, exact: true }),
     })
+  // The page shows only sections with items.
+  const shownSections = newestVersion.sections.filter(({ items }) => items.length > 0)
   await expect(version.getByRole('heading', { level: 3 })).toHaveText(
-    newestVersion.sections.map(({ heading }) => heading),
+    shownSections.map(({ heading }) => heading),
   )
   await expect(version.getByRole('listitem')).toHaveCount(
-    newestVersion.sections.flatMap(({ items }) => items).length,
+    shownSections.flatMap(({ items }) => items).length,
   )
 })
 

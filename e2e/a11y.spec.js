@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.js'
 import { contrastRatio } from '../src/shell/contrast.js'
 import { tokens } from '../src/shell/tokens.js'
-import { HELP_PAGES, helpPage, AI_TOOLS_SLUG } from '../src/shell/help/pages.js'
+import { HELP_PAGES, HELP_SLUG, helpPage } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
 import { cardByTitle, edgeBetween, selectEdge } from './canvas.js'
 import { forEachHelpPage, helpPagesNav, openHelp } from './help.js'
@@ -273,7 +273,7 @@ const AI_TOOLS_COPY_LABELS = [
   'Copy plugin install command',
   'Copy local server command',
 ]
-const openAiTools = (page) => openHelp(page, AI_TOOLS_SLUG)
+const openAiTools = (page) => openHelp(page, HELP_SLUG.AI_TOOLS)
 const helpFocusStops = [
   {
     name: 'the header Help link',
@@ -390,7 +390,7 @@ test.describe('the keyboard reaches every link and button on help routes', () =>
   })
 
   test('AI tools and skills reaches its Copy buttons before the footer', async ({ page }) => {
-    await openHelp(page, AI_TOOLS_SLUG)
+    await openHelp(page, HELP_SLUG.AI_TOOLS)
     const reached = await expectEveryLinkAndButtonInPageOrder(page)
     const names = reached.map(({ name }) => name)
     const footerAt = names.lastIndexOf("What's new")
@@ -401,7 +401,7 @@ test.describe('the keyboard reaches every link and button on help routes', () =>
   })
 
   test('the first Tab stop is Skip to page, and it moves focus to the body', async ({ page }) => {
-    await openHelp(page, AI_TOOLS_SLUG)
+    await openHelp(page, HELP_SLUG.AI_TOOLS)
     await focusTop(page)
     await page.keyboard.press('Tab')
     expect(await focusedName(page)).toBe(SKIP_LINK_NAME)
@@ -518,7 +518,7 @@ test.describe('the page reflows at 320 pixels', () => {
   test('the Help pages list sits above the body, and Skip to page moves focus to the body', async ({
     page,
   }) => {
-    await openHelp(page, AI_TOOLS_SLUG)
+    await openHelp(page, HELP_SLUG.AI_TOOLS)
     const list = await helpPagesNav(page).boundingBox()
     const body = await page.getByRole('main').boundingBox()
     expect(list.y + list.height).toBeLessThanOrEqual(body.y)

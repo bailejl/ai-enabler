@@ -31,8 +31,8 @@ const decodeSegment = (segment) => {
 
 // The segments after `#/help/`, with one trailing slash dropped; null when one cannot be decoded.
 const helpSegments = (rest) => {
-  const segments = rest.split('/')
-  if (segments.at(-1) === '') segments.pop()
+  const split = rest.split('/')
+  const segments = split.at(-1) === '' ? split.slice(0, -1) : split
   const decoded = segments.map(decodeSegment)
   return decoded.includes(null) ? null : decoded
 }

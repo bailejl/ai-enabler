@@ -23,7 +23,7 @@ export default function ProjectMissing({ outcome }) {
   const heading = headingFor(outcome)
   const headingRef = useRouteHeading(toDocumentTitle(heading))
   return (
-    <RoutePage route={ROUTE.PROJECT}>
+    <RoutePage routeName={ROUTE.PROJECT}>
       <main className="page__body">
         <h1 ref={headingRef} tabIndex={-1} className="page__heading">
           {heading}

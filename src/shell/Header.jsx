@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react'
 import { projectTypeLabel } from '../flow/projectType.js'
 import FileInput from './FileInput.jsx'
 import HelpLink from './help/HelpLink.jsx'
-import { MAP_SLUG, helpPage } from './help/pages.js'
+import { HELP_SLUG, helpPage } from './help/pages.js'
 import WorksWith, { WORKS_WITH_VARIANT } from './help/WorksWith.jsx'
 import { APP_NAME, toDocumentTitle } from './documentTitle.js'
 
-const MAP_SKILLS = helpPage(MAP_SLUG).skills
+const MAP_SKILLS = helpPage(HELP_SLUG.MAP).skills
 
 export default function Header({
   projectName,

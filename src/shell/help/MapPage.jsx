@@ -1,5 +1,6 @@
 import { NO_VALUE_TEXT } from '../../flow/duration.js'
 import HelpLink from './HelpLink.jsx'
+import { HELP_SLUG } from './pages.js'
 
 /** The map help page: what a step card shows and how to move around the canvas. */
 export default function MapPage() {
@@ -15,8 +16,8 @@ export default function MapPage() {
         </p>
         <p>
           To add steps or change their numbers, import a project file that has them (see{' '}
-          <HelpLink slug="import-export">Import and export</HelpLink>). A map with no steps shows a
-          hint to import a file.
+          <HelpLink slug={HELP_SLUG.IMPORT_EXPORT}>Import and export</HelpLink>). A map with no
+          steps shows a hint to import a file.
         </p>
       </section>
       <section>
@@ -34,8 +35,8 @@ export default function MapPage() {
         <h2>Related pages</h2>
         <p>
           To join steps and remove them, see{' '}
-          <HelpLink slug="connections">Connect and delete</HelpLink>. To read the numbers above the
-          map, see <HelpLink slug="metrics">Metrics</HelpLink>.
+          <HelpLink slug={HELP_SLUG.CONNECTIONS}>Connect and delete</HelpLink>. To read the numbers
+          above the map, see <HelpLink slug={HELP_SLUG.METRICS}>Metrics</HelpLink>.
         </p>
       </section>
     </>

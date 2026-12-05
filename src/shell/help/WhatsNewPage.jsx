@@ -13,12 +13,12 @@ function Item({ parts }) {
 }
 
 // A version's sections with items; a version with none says so.
-function Version({ entry }) {
-  const sections = entry.sections.filter(({ items }) => items.length > 0)
+function Version({ release }) {
+  const sections = release.sections.filter(({ items }) => items.length > 0)
   return (
     <section className="whats-new__version">
-      <h2>{entry.version}</h2>
-      {entry.date && <p className="whats-new__date">Released {entry.date}</p>}
+      <h2>{release.version}</h2>
+      {release.date && <p className="whats-new__date">Released {release.date}</p>}
       {sections.length === 0 && <p>{NO_CHANGES}</p>}
       {sections.map((section) => (
         <section key={section.heading}>
@@ -39,5 +39,7 @@ function Version({ entry }) {
  * @param {{ changelog: string }} props The text of CHANGELOG.md.
  */
 export default function WhatsNewPage({ changelog }) {
-  return parseChangelog(changelog).map((entry) => <Version key={entry.version} entry={entry} />)
+  return parseChangelog(changelog).map((release) => (
+    <Version key={release.version} release={release} />
+  ))
 }

@@ -4,7 +4,7 @@ import {
   MARKETPLACE_COMMAND,
   PLUGIN_INSTALL_COMMAND,
 } from '../src/shell/help/commands.js'
-import { AI_TOOLS_SLUG, HELP_PAGES } from '../src/shell/help/pages.js'
+import { HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
 import { SKILLS } from '../src/shell/help/skills.js'
 import { expectPagePhrases, openHelp } from './help.js'
 import { seedProjects } from './store.js'
@@ -31,10 +31,12 @@ const phrasesByTitle = Map.groupBy(FEATURE_PHRASES, ([title]) => title)
 
 test('each feature help page shows its key phrases', async ({ page }) => {
   for (const [title, rows] of phrasesByTitle) {
-    await expectPagePhrases(
-      page,
-      slugOf(title),
-      rows.flatMap(([, first, second]) => [first, second]),
+    await test.step(title, () =>
+      expectPagePhrases(
+        page,
+        slugOf(title),
+        rows.flatMap(([, first, second]) => [first, second]),
+      ),
     )
   }
 })
@@ -105,7 +107,7 @@ test.describe('Copy buttons', () => {
 
   for (const [button, command] of COPY_CASES) {
     test(`${button} copies exactly "${command}"`, async ({ page }) => {
-      await openHelp(page, AI_TOOLS_SLUG)
+      await openHelp(page, HELP_SLUG.AI_TOOLS)
       await expect(page.locator('code', { hasText: command })).toHaveText(command)
       await copyButton(page, button).click()
       await expect(copyBlock(page, button)).toContainText(COPIED_TEXT)
@@ -134,7 +136,7 @@ const FAILING_CLIPBOARDS = [
 for (const [clipboardFault, breakClipboard] of FAILING_CLIPBOARDS) {
   test(`a failed copy selects the command when the browser ${clipboardFault}`, async ({ page }) => {
     await page.addInitScript(breakClipboard)
-    await openHelp(page, AI_TOOLS_SLUG)
+    await openHelp(page, HELP_SLUG.AI_TOOLS)
     expect(await selectedText(page)).toBe('')
     await copyButton(page, 'Copy plugin install command').click()
     await expect(copyBlock(page, 'Copy plugin install command')).toContainText(FAILED_TEXT)
@@ -147,21 +149,20 @@ for (const [clipboardFault, breakClipboard] of FAILING_CLIPBOARDS) {
 test('a slow failed copy never replaces the outcome of a later press that worked', async ({
   page,
 }) => {
-  // The first write is rejected only after the second one has answered.
+  // The first write stays pending until the second one has answered, then is rejected, however far
+  // apart the two presses are.
   await page.addInitScript(() => {
-    const calls = { count: 0 }
+    const first = {}
     navigator.clipboard.writeText = () => {
-      calls.count += 1
-      if (calls.count > 1) return Promise.resolve()
-      return new Promise((resolve, reject) => {
-        setTimeout(() => {
-          reject(new Error('slow'))
-          window.slowWriteRejected = true
-        }, 300)
+      if (!first.reject) return new Promise((resolve, reject) => Object.assign(first, { reject }))
+      setTimeout(() => {
+        first.reject(new Error('slow'))
+        window.slowWriteRejected = true
       })
+      return Promise.resolve()
     }
   })
-  await openHelp(page, AI_TOOLS_SLUG)
+  await openHelp(page, HELP_SLUG.AI_TOOLS)
   const button = copyButton(page, 'Copy plugin install command')
   await button.click()
   await button.click()
@@ -176,7 +177,7 @@ test('a slow failed copy never replaces the outcome of a later press that worked
 })
 
 test('AI tools and skills shows each skill, the install steps and the files', async ({ page }) => {
-  await expectPagePhrases(page, AI_TOOLS_SLUG, [
+  await expectPagePhrases(page, HELP_SLUG.AI_TOOLS, [
     './projects/',
     'llms.txt',
     'AGENTS.md',
@@ -189,7 +190,7 @@ test('AI tools and skills shows each skill, the install steps and the files', as
 
 // AC12: D2's repair guides are on main, so the page names the tool.
 test('AI tools and skills names the repair guide', async ({ page }) => {
-  await expectPagePhrases(page, AI_TOOLS_SLUG, [
+  await expectPagePhrases(page, HELP_SLUG.AI_TOOLS, [
     'get_repair_guide',
     'repair guide for any problem code',
   ])

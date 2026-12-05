@@ -1,6 +1,7 @@
 import { LOCAL_SERVER_COMMAND, MARKETPLACE_COMMAND, PLUGIN_INSTALL_COMMAND } from './commands.js'
 import CopyCommand from './CopyCommand.jsx'
 import HelpLink from './HelpLink.jsx'
+import { HELP_SLUG } from './pages.js'
 import { SKILLS } from './skills.js'
 
 /**
@@ -54,7 +55,7 @@ export default function AiToolsPage({ announce }) {
         <p>
           The server reads and writes project files in the <code>./projects/</code> folder, inside
           the folder it starts in. To see one of those files on the map, import it; see{' '}
-          <HelpLink slug="import-export">Import and export</HelpLink>.
+          <HelpLink slug={HELP_SLUG.IMPORT_EXPORT}>Import and export</HelpLink>.
         </p>
         <dl>
           <dt>

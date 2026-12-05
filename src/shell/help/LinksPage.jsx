@@ -1,4 +1,5 @@
 import HelpLink from './HelpLink.jsx'
+import { HELP_SLUG } from './pages.js'
 
 /** The Links help page: the address of each page, and what a link can and can't do. */
 export default function LinksPage() {
@@ -46,7 +47,7 @@ export default function LinksPage() {
         </p>
         <p>
           To share a project, export it and send the file. The other person imports the file; see{' '}
-          <HelpLink slug="import-export">Import and export</HelpLink>.
+          <HelpLink slug={HELP_SLUG.IMPORT_EXPORT}>Import and export</HelpLink>.
         </p>
       </section>
       <section>

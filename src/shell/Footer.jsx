@@ -1,6 +1,6 @@
 import { APP_NAME } from './documentTitle.js'
 import HelpLink from './help/HelpLink.jsx'
-import { WHATS_NEW_SLUG } from './help/pages.js'
+import { HELP_SLUG } from './help/pages.js'
 import { APP_VERSION } from './version.js'
 
 const VERSION_TEXT = `${APP_NAME} ${APP_VERSION}`
@@ -14,7 +14,7 @@ export default function Footer({ onLinkClick }) {
   return (
     <footer className="footer">
       <span>{VERSION_TEXT}</span>
-      <HelpLink slug={WHATS_NEW_SLUG} onClick={onLinkClick}>
+      <HelpLink slug={HELP_SLUG.WHATS_NEW} onClick={onLinkClick}>
         What&apos;s new
       </HelpLink>
       <HelpLink onClick={onLinkClick}>Help</HelpLink>

@@ -51,7 +51,7 @@ export default function HelpView({ slug }) {
     bodyRef.current?.focus()
   }
   return (
-    <RoutePage route={ROUTE.HELP}>
+    <RoutePage routeName={ROUTE.HELP}>
       <div className="page__body help">
         <p className="help__wide">
           <HelpLink slug={entry?.slug} className="help__skip" onClick={skipToPage}>

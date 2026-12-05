@@ -1,5 +1,5 @@
 import HelpLink from './HelpLink.jsx'
-import { AI_TOOLS_SLUG, MAP_SLUG } from './pages.js'
+import { HELP_SLUG } from './pages.js'
 import { skillByName } from './skills.js'
 
 const GROUP_LABEL = 'Works with'
@@ -22,7 +22,7 @@ function Section({ skills }) {
       </ul>
       <p>
         To use {skills.length === 1 ? 'it' : 'them'}, follow the{' '}
-        <HelpLink slug={AI_TOOLS_SLUG}>install steps</HelpLink>.
+        <HelpLink slug={HELP_SLUG.AI_TOOLS}>install steps</HelpLink>.
       </p>
     </section>
   )
@@ -39,7 +39,7 @@ function HeaderGroup({ skills, onLinkClick }) {
       {skills.map((name) => (
         <HelpLink
           key={name}
-          slug={MAP_SLUG}
+          slug={HELP_SLUG.MAP}
           className="works-with__chip"
           aria-label={`${GROUP_LABEL} ${name}: help`}
           onClick={onLinkClick}
