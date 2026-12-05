@@ -7,7 +7,7 @@
 ## Repair with the tools
 
 1. Call `create_project` again with `type` set to `software` or `office`, or leave `type` out for software.
-2. The type is fixed once the project exists. If a project has the wrong type, ask the user, then call `create_project` again with the right `type`.
+2. The type is fixed once a project exists, and no tool changes it. To get the other type, ask the user, then call `create_project` with the right `type`. This starts a new project and leaves the existing one unchanged.
 
 ## Ask the user first
 
