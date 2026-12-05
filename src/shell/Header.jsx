@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
 import FileInput from './FileInput.jsx'
+import { ROUTE, toHash } from './routes.js'
 
 export const APP_NAME = 'AI Enabler'
+
+const HELP_HASH = toHash({ name: ROUTE.HELP })
 
 export const toDocumentTitle = (projectName) => `${projectName} · ${APP_NAME}`
 
@@ -10,7 +13,7 @@ export default function Header({
   onExport,
   onImportFile,
   importButtonRef,
-  onHomeClick,
+  onLinkClick,
 }) {
   const fileInputRef = useRef(null)
 
@@ -25,7 +28,7 @@ export default function Header({
         <circle cx="19" cy="12" r="3" />
         <path d="M8 12h8" />
       </svg>
-      <a className="header__brand" href="#/" onClick={onHomeClick}>
+      <a className="header__brand" href="#/" onClick={onLinkClick}>
         {APP_NAME}
       </a>
       <span className="header__divider" role="separator" aria-orientation="vertical" />
@@ -33,6 +36,9 @@ export default function Header({
         {projectName}
       </span>
       <div className="header__actions">
+        <a className="header__link" href={HELP_HASH} onClick={onLinkClick}>
+          Help
+        </a>
         <button
           ref={importButtonRef}
           type="button"

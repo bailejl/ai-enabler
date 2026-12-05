@@ -2,8 +2,9 @@ import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { glossary } from '../src/shell/glossary.js'
 import { HELP_GROUPS, HELP_PAGES } from '../src/shell/help/pages.js'
+import { cardByTitle, cards } from './canvas.js'
 import { forEachHelpPage, helpHeading, helpPagesNav, openHelp } from './help.js'
-import { expectHash } from './views.js'
+import { STARTER_STEP_COUNT, expectHash, openStarterView } from './views.js'
 
 const setHash = (page, hash) =>
   page.evaluate((next) => {
@@ -148,4 +149,47 @@ test('every help route links home', async ({ page }) => {
   await page.getByRole('link', { name: 'Go to the homepage' }).click()
   await expect(homeHeading(page)).toBeVisible()
   await expectHash(page, '#/')
+})
+
+// The project view's header, which is the only header; help and the homepage have none.
+const headerHelpLink = (page) => page.getByRole('banner').getByRole('link', { name: 'Help' })
+const deleteStep = async (page, title) => {
+  await cardByTitle(page, title).click()
+  await page.keyboard.press('Backspace')
+}
+
+test('the project header has a Help link to the help index', async ({ page }) => {
+  await openStarterView(page)
+  await expect(headerHelpLink(page)).toHaveAttribute('href', '#/help')
+})
+
+test('help from a project has a way home and no project header', async ({ page }) => {
+  await openStarterView(page)
+  await headerHelpLink(page).click()
+  await expect(helpHeading(page, 'Help')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Go to the homepage' })).toBeVisible()
+  await expect(page.getByRole('banner')).toHaveCount(0)
+  await expect(page.getByText('Untitled Project')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Import|Export/ })).toHaveCount(0)
+})
+
+test('focus moves to the heading from a project, to a page and back', async ({ page }) => {
+  await openStarterView(page)
+  await headerHelpLink(page).click()
+  await expect(helpHeading(page, 'Help')).toBeFocused()
+  await helpPagesNav(page).getByRole('link', { name: 'Glossary' }).click()
+  await expect(helpHeading(page, 'Glossary')).toBeFocused()
+  await page.goBack()
+  await expect(helpHeading(page, 'Help')).toBeFocused()
+})
+
+test('opening help from a project loses no change', async ({ page }) => {
+  await openStarterView(page)
+  await deleteStep(page, 'Idea')
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await headerHelpLink(page).click()
+  await expect(helpHeading(page, 'Help')).toBeVisible()
+  await page.goBack()
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
 })

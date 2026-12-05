@@ -259,6 +259,11 @@ body,
   margin-left: auto;
 }
 
+.header__link {
+  align-self: center;
+  color: inherit;
+}
+
 .dialog {
   max-width: 28rem;
   padding: 0;

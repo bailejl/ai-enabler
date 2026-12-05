@@ -634,6 +634,8 @@ Serial by design: every slice writes the help registry.
 
 - **Step 1.1 record (2026-12-05).** E1 merged (PR #55); R4 (#53) and D2 (#52) are both on `main`, so AC12's positive cases apply (`HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` true; D2's tool is `get_repair_guide`). `useLeaveGuard` exists in `src/shell/useLeaveGuard.js`: it holds any hash change through `addRouteGuard` and offers `guardLink` for links. E1's shape differs from the first plan in three ways, decided 2026-12-05 (see Design rules): the homepage and project-not-found pages have no app header (each is a `page` with its own `h1`), so a header Help link reaches only the project view; every view focuses its `h1` on mount, first load included; and each view owns its announcer and sets its own title, so no hoist is needed.
 
+- **AC22 blocked (2026-12-05).** After a failed save, following the header Help link, choosing Leave and going Back shows the project from its last stored file: the deleted step is back (6 cards, not 5) while the lasting "Not saved in this browser" notice and the storage problem still show. Cause: `ProjectRoute` unmounts on the help route, and `useStoredProject` reopens the project from the store on remount (`library.open(id)`); `StoreProvider` keeps only `storeStatus` (the failed-save flag), not the in-memory project. The passing round trip (saved project, no failed save) holds. Needs a decision: E1 keeps the failed-save project in memory across in-app routes, or AC22 and its scenario narrow.
+
 ## Plan Review Summary
 
 Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Design, UX, Strategic, Parallelization.
@@ -657,10 +659,10 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 #### Wave 1
 
 - [ ] Slice 1: Help routes, view and glossary
-  - [ ] Step 1.1: Start from E1 (hard stop)
-  - [ ] Step 1.2: Help registry and help routes
-  - [ ] Step 1.3: Help view, index and glossary page
-  - [ ] Step 1.4: Header Help link
+  - [x] Step 1.1: Start from E1 (hard stop)
+  - [x] Step 1.2: Help registry and help routes
+  - [ ] Step 1.3: Help view, index and glossary page (blocked on AC22: the failed-save round trip, see Risks)
+  - [x] Step 1.4: Header Help link
 
 #### Wave 2
 

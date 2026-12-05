@@ -95,7 +95,7 @@ function Shell({ routeName, initial }) {
         onExport={handleExport}
         onImportFile={importFile}
         importButtonRef={importButtonRef}
-        onHomeClick={leaveGuard.guardLink}
+        onLinkClick={leaveGuard.guardLink}
       />
       <StoreNotice openId={openId} className="shell__notice" />
       <ImportStatus
