@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { HELP_PAGES } from '../src/shell/help/pages.js'
-import { openHelp, pagePhrases } from './help.js'
+import { HAS_PROBLEMS_PANEL, openHelp, pagePhrases } from './help.js'
 import { seedProjects } from './store.js'
 import { STARTER_FIXTURE, fixtureRecord } from './views.js'
 
@@ -15,6 +15,9 @@ const FEATURE_PHRASES = [
   ['The map', 'Drag a step', 'minimap'],
   ['Connect and delete', "Connections can't form a loop", 'Backspace or Delete'],
   ['Metrics', 'Flow efficiency', 'Total PT ÷ total LT'],
+  ['Import and export', 'asks before replacing a map', 'changed outside AI Enabler'],
+  ['Links', 'survive a refresh', 'opens only in the browser that holds it'],
+  ['When something goes wrong', 'Something went wrong', 'no map or project content'],
 ]
 
 const slugOf = (title) => HELP_PAGES.find((entry) => entry.title === title).slug
@@ -24,6 +27,18 @@ for (const [title, first, second] of FEATURE_PHRASES) {
     await pagePhrases(page, slugOf(title), [first, second])
   })
 }
+
+// AC12: the page covers R4's problems panel exactly when R4 was merged at the Step 1.1 snapshot.
+const PROBLEMS_PANEL_LINE = 'Problems are listed with what to do about each'
+
+test(`Troubleshooting ${HAS_PROBLEMS_PANEL ? 'covers' : 'leaves out'} the problems panel`, async ({
+  page,
+}) => {
+  await openHelp(page, slugOf('When something goes wrong'))
+  const body = page.getByRole('main')
+  if (HAS_PROBLEMS_PANEL) await expect(body).toContainText(PROBLEMS_PANEL_LINE)
+  else await expect(body).not.toContainText(PROBLEMS_PANEL_LINE)
+})
 
 test('Projects help says how saving works', async ({ page }) => {
   await openHelp(page, 'projects')

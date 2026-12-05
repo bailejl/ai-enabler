@@ -96,6 +96,16 @@ describe('the feature pages', () => {
   })
 })
 
+describe('the files, links and troubleshooting pages', () => {
+  test.each([
+    ['import-export', 'Import and export', 'Files and links', ['aie-guide']],
+    ['links', 'Links', 'Files and links', []],
+    ['troubleshooting', 'When something goes wrong', 'About', []],
+  ])('%s is "%s" under %s and lists skills %j', (slug, title, group, skills) => {
+    expect(helpPage(slug)).toMatchObject({ title, group, skills })
+  })
+})
+
 describe('resolveHelpPath', () => {
   test('no segments is the index', () => {
     expect(resolveHelpPath([])).toEqual({ index: true })

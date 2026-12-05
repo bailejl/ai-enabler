@@ -14,8 +14,9 @@ export default function MapPage() {
           a step with a batch size shows a B badge.
         </p>
         <p>
-          To add steps or change their numbers, import a project file that has them (see Import and
-          export). A map with no steps shows a hint to import a file.
+          To add steps or change their numbers, import a project file that has them (see{' '}
+          <HelpLink slug="import-export">Import and export</HelpLink>). A map with no steps shows a
+          hint to import a file.
         </p>
       </section>
       <section>

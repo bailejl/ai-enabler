@@ -63,10 +63,29 @@ export const HELP_PAGES = Object.freeze([
     skills: ['aie-review'],
   }),
   toPage({
+    slug: 'import-export',
+    title: 'Import and export',
+    summary: 'The file format in brief, the question before a replace, and what the notices mean.',
+    group: 'Files and links',
+    skills: ['aie-guide'],
+  }),
+  toPage({
+    slug: 'links',
+    title: 'Links',
+    summary: 'The address of each page, and what a link can and cannot do.',
+    group: 'Files and links',
+  }),
+  toPage({
     slug: 'glossary',
     title: 'Glossary',
     summary: 'What each term and rating means.',
     group: 'Learn VSM',
+  }),
+  toPage({
+    slug: 'troubleshooting',
+    title: 'When something goes wrong',
+    summary: 'The crash screen and Reload, the console records, and the problems panel.',
+    group: 'About',
   }),
   toPage({
     slug: WHATS_NEW_SLUG,
