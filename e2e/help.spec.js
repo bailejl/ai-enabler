@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { glossary } from '../src/shell/glossary.js'
@@ -246,4 +247,101 @@ test('Leave after a failed save opens help and discards the change', async ({
   await page.goBack()
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
   await expect(cardByTitle(page, 'Idea')).toHaveCount(1)
+})
+
+// The version footer.
+const APP_VERSION = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+).version
+const footerOf = (page) => page.locator('footer')
+const brokenRecord = {
+  id: 'broken',
+  name: 'Broken',
+  modifiedAt: '2026-11-22T10:00:00.000Z',
+  text: JSON.stringify({
+    schemaVersion: '0.1.0',
+    exportedAt: '2026-11-22T10:00:00.000Z',
+    project: { id: 'broken', name: 'Broken' },
+    nodes: [{ id: 's1', type: 'step', data: { label: 'Plan' } }],
+    edges: [],
+  }),
+}
+const FOOTER_ROUTES = [
+  ['the homepage', [], (page) => page.goto('/#/')],
+  ['a project', [], openStarterView],
+  ['a missing project', ['STORE_PROJECT_NOT_FOUND'], (page) => page.goto('/#/projects/nope')],
+  [
+    "a project that can't be opened",
+    ['STORE_FILE_INVALID', 'STEP_POSITION_MISSING'],
+    async (page) => {
+      await page.goto('/#/')
+      await seedProjects(page, [brokenRecord])
+      await page.goto('/#/projects/broken')
+    },
+  ],
+  ['the help index', [], (page) => openHelp(page)],
+]
+
+for (const [route, codes, open] of FOOTER_ROUTES) {
+  test(`${route} shows the version footer with What's new and Help links`, async ({
+    page,
+    diagnostics,
+  }) => {
+    diagnostics.expect(codes)
+    await open(page)
+    const footer = footerOf(page)
+    await expect(footer).toHaveCount(1)
+    await expect(footer).toContainText(`AI Enabler ${APP_VERSION}`)
+    await expect(footer.getByRole('link', { name: "What's new" })).toHaveAttribute(
+      'href',
+      '#/help/whats-new',
+    )
+    await expect(footer.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '#/help')
+  })
+}
+
+test('the project footer sits below the canvas and does not cover it', async ({ page }) => {
+  await openStarterView(page)
+  const canvas = await page.getByRole('main', { name: 'Value stream map' }).boundingBox()
+  const footer = await footerOf(page).boundingBox()
+  expect(canvas.y + canvas.height).toBeLessThanOrEqual(footer.y + 1)
+  expect(footer.y + footer.height).toBeLessThanOrEqual(page.viewportSize().height + 1)
+})
+
+test("the footer's links open What's new and Help from the homepage", async ({ page }) => {
+  await page.goto('/#/')
+  await footerOf(page).getByRole('link', { name: "What's new" }).click()
+  await expect(helpHeading(page, "What's new")).toBeFocused()
+  await expectHash(page, '#/help/whats-new')
+  await footerOf(page).getByRole('link', { name: 'Help' }).click()
+  await expect(helpHeading(page, 'Help')).toBeFocused()
+  await expectHash(page, '#/help')
+})
+
+test("What's new lists Unreleased first, then 0.1.0 with its entries", async ({ page }) => {
+  await openStarterView(page)
+  await footerOf(page).getByRole('link', { name: "What's new" }).click()
+  await expect(helpHeading(page, "What's new")).toBeFocused()
+  await expect(page).toHaveTitle("What's new · Help · AI Enabler")
+  const versions = page.getByRole('main').getByRole('heading', { level: 2 })
+  await expect(versions.nth(0)).toHaveText('Unreleased')
+  await expect(versions.nth(1)).toHaveText('0.1.0')
+  const released = page.locator('.whats-new__version').nth(1)
+  await expect(released.getByText('GitHub Pages deploy of the app.')).toBeVisible()
+  await expect(released.getByText('AI contract with the MCP server')).toBeVisible()
+  await expect(released.getByText('Coded console diagnostics')).toBeVisible()
+})
+
+test('the project footer links ask before leaving after a failed save', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await deleteStepWithWritesRefused(page)
+  await footerOf(page).getByRole('link', { name: "What's new" }).click()
+  await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
+  await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await footerOf(page).getByRole('link', { name: 'Help' }).click()
+  await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
 })

@@ -39,6 +39,12 @@ export const HELP_PAGES = Object.freeze([
     summary: 'What each term and rating means.',
     group: 'Learn VSM',
   }),
+  toPage({
+    slug: 'whats-new',
+    title: "What's new",
+    summary: 'What changed in each version of AI Enabler.',
+    group: 'About',
+  }),
 ])
 
 /** The registry page for `slug`, or null. */

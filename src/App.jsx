@@ -8,6 +8,7 @@ import {
 } from '@xyflow/react'
 import { useCallback, useEffect, useRef } from 'react'
 import '@xyflow/react/dist/style.css'
+import Footer from './shell/Footer.jsx'
 import Header, { APP_NAME } from './shell/Header.jsx'
 import HelpView from './shell/help/HelpView.jsx'
 import HomePage from './shell/HomePage.jsx'
@@ -156,6 +157,7 @@ function Shell({ routeName, initial }) {
           <MiniMap />
         </ReactFlow>
       </main>
+      <Footer onLinkClick={leaveGuard.guardLink} />
     </div>
   )
 }
@@ -174,13 +176,32 @@ function Loading({ text, routeName }) {
   )
 }
 
+// A page with no map, with the version footer below it.
+function PageFrame({ children }) {
+  return (
+    <div className="frame" style={themeProperties}>
+      {children}
+      <Footer />
+    </div>
+  )
+}
+
 // The page at a project link, keyed by id by its caller, so moving between projects never reuses
 // a canvas.
 function ProjectRoute({ id }) {
   const outcome = useStoredProject(id)
   if (outcome.type === OPENING.type)
-    return <Loading text="Opening project…" routeName={ROUTE.PROJECT} />
-  if (outcome.type !== OPEN_OUTCOME.found) return <ProjectMissing outcome={outcome} />
+    return (
+      <PageFrame>
+        <Loading text="Opening project…" routeName={ROUTE.PROJECT} />
+      </PageFrame>
+    )
+  if (outcome.type !== OPEN_OUTCOME.found)
+    return (
+      <PageFrame>
+        <ProjectMissing outcome={outcome} />
+      </PageFrame>
+    )
   return (
     <ReactFlowProvider>
       <Shell routeName={ROUTE.PROJECT} initial={outcome.project} />
@@ -192,30 +213,37 @@ function HomeRoute() {
   const { message, announce } = useAnnouncer()
   const home = useHomepage({ announce })
   return (
-    <HomePage
-      state={home.state}
-      message={message}
-      onSortChange={home.setSort}
-      onOpenCreate={home.openCreate}
-      onOpenRename={home.openRename}
-      onOpenDelete={home.openDelete}
-      onCancelDialog={home.cancelDialog}
-      onCreate={home.create}
-      onRename={home.rename}
-      onDuplicate={home.duplicate}
-      onConfirmDelete={home.confirmDelete}
-      onExport={home.exportProject}
-      onImportNew={home.importNew}
-      onDismissImport={home.dismissImport}
-      replace={home.replace}
-      isStoreReady={home.isStoreReady}
-    />
+    <PageFrame>
+      <HomePage
+        state={home.state}
+        message={message}
+        onSortChange={home.setSort}
+        onOpenCreate={home.openCreate}
+        onOpenRename={home.openRename}
+        onOpenDelete={home.openDelete}
+        onCancelDialog={home.cancelDialog}
+        onCreate={home.create}
+        onRename={home.rename}
+        onDuplicate={home.duplicate}
+        onConfirmDelete={home.confirmDelete}
+        onExport={home.exportProject}
+        onImportNew={home.importNew}
+        onDismissImport={home.dismissImport}
+        replace={home.replace}
+        isStoreReady={home.isStoreReady}
+      />
+    </PageFrame>
   )
 }
 
 function RouteView({ route }) {
   if (route.name === ROUTE.PROJECT) return <ProjectRoute key={route.id} id={route.id} />
-  if (route.name === ROUTE.HELP) return <HelpView slug={route.slug} />
+  if (route.name === ROUTE.HELP)
+    return (
+      <PageFrame>
+        <HelpView slug={route.slug} />
+      </PageFrame>
+    )
   return <HomeRoute />
 }
 

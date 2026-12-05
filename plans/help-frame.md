@@ -676,9 +676,9 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 
 #### Wave 2
 
-- [ ] Slice 2: Footer and What's new
+- [x] Slice 2: Footer and What's new
   - [x] Step 2.1: Changelog parser
-  - [ ] Step 2.2: What's new page and footer
+  - [x] Step 2.2: What's new page and footer
 
 #### Wave 3
 

@@ -42,7 +42,7 @@ body,
 .shell {
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
-  grid-template-rows: var(--header-height) auto auto auto auto auto minmax(0, 1fr);
+  grid-template-rows: var(--header-height) auto auto auto auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'header header'
     'notice notice'
@@ -50,10 +50,43 @@ body,
     'status status'
     'edits edits'
     'menu metrics'
-    'menu canvas';
+    'menu canvas'
+    'footer footer';
   height: 100%;
   background: var(--page-background);
   font-family: system-ui, sans-serif;
+}
+
+/* A page with no map, then the version footer below it. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.frame > .page {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+/* The version footer: one line, the last row of the shell or of a page. */
+.footer {
+  grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--header-gap);
+  padding: var(--status-padding);
+  background: var(--header-background);
+  color: var(--header-text);
+  font-family: system-ui, sans-serif;
+}
+
+.footer a {
+  color: inherit;
+}
+
+.whats-new__date {
+  margin: 0;
 }
 
 /* A page with no map: a project link that shows none, or the homepage. */
@@ -463,10 +496,9 @@ body,
 @media (max-width: 639px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--header-height) auto auto auto auto auto auto minmax(
-        var(--canvas-min-height),
-        1fr
-      );
+    grid-template-rows:
+      var(--header-height) auto auto auto auto auto auto minmax(var(--canvas-min-height), 1fr)
+      auto;
     grid-template-areas:
       'header'
       'notice'
@@ -475,7 +507,8 @@ body,
       'edits'
       'menu'
       'metrics'
-      'canvas';
+      'canvas'
+      'footer';
     height: auto;
     min-height: 100%;
   }

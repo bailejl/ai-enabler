@@ -79,6 +79,11 @@ describe('helpPage and helpTitle', () => {
     expect(helpTitle(null)).toBe('Help')
     expect(helpTitle(helpPage('glossary'))).toBe('Glossary · Help')
   })
+
+  test("What's new is registered under About", () => {
+    expect(helpPage('whats-new')).toMatchObject({ title: "What's new", group: 'About' })
+    expect(helpTitle(helpPage('whats-new'))).toBe("What's new · Help")
+  })
 })
 
 describe('resolveHelpPath', () => {
