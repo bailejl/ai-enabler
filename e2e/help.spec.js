@@ -4,7 +4,16 @@ import { glossary } from '../src/shell/glossary.js'
 import { HELP_GROUPS, HELP_PAGES } from '../src/shell/help/pages.js'
 import { cardByTitle, cards } from './canvas.js'
 import { forEachHelpPage, helpHeading, helpPagesNav, openHelp } from './help.js'
-import { STARTER_STEP_COUNT, expectHash, openStarterView } from './views.js'
+import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
+import {
+  STARTER_FIXTURE,
+  STARTER_ID,
+  STARTER_STEP_COUNT,
+  confirmDialog,
+  expectHash,
+  fixtureRecord,
+  openStarterView,
+} from './views.js'
 
 const setHash = (page, hash) =>
   page.evaluate((next) => {
@@ -192,4 +201,50 @@ test('opening help from a project loses no change', async ({ page }) => {
   await page.goBack()
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
   await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
+})
+
+// Opens the starter project with file writes refused, then deletes Idea, so its last save fails.
+const deleteAfterFailedSave = async (page) => {
+  await page.addInitScript(abortFileWrites, FILES_STORE)
+  await page.goto('/#/')
+  await page.evaluate(() => {
+    window.allowFileWrites = true
+  })
+  await seedProjects(page, [fixtureRecord(STARTER_FIXTURE)])
+  await page.evaluate(() => {
+    window.allowFileWrites = false
+  })
+  await page.goto(`/#/projects/${STARTER_ID}`)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
+  await deleteStep(page, 'Idea')
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+}
+
+test('help after a failed save asks first, and Stay keeps the change', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await deleteAfterFailedSave(page)
+  await headerHelpLink(page).click()
+  await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
+  await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(confirmDialog(page)).toHaveCount(0)
+  await expect(helpHeading(page, 'Help')).toHaveCount(0)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
+})
+
+test('Leave after a failed save opens help and discards the change', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await deleteAfterFailedSave(page)
+  await headerHelpLink(page).click()
+  await confirmDialog(page).getByRole('button', { name: 'Leave' }).click()
+  await expect(helpHeading(page, 'Help')).toBeVisible()
+  await page.goBack()
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
+  await expect(cardByTitle(page, 'Idea')).toHaveCount(1)
 })

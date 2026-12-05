@@ -46,7 +46,7 @@ Add a help section inside the app at `#/help` and `#/help/<page>`: one page per 
 - [ ] AC19 `public/llms.txt` links `https://bailejl.github.io/ai-enabler/#/help/vsm-primer` and `…/#/help/glossary` as pages for people that need a browser; `mcp/docs.test.js` and `npm run check:plugin` pass.
 - [ ] AC20 Every help route, the footer and the chips pass axe from Slice 1 on; tabbing through the help index, a help page with a Copy button, the footer and the project header reaches every link and button in page order, each with a visible focus outline; at 320 px, `ai-tools`, `whats-new` and the project header have no horizontal scroll, the "Help pages" list sits above the body, and a "Skip to page" link moves focus to the body.
 - [ ] AC21 `CHANGELOG.md` Unreleased has an Added item mentioning the help section, and What's new shows it.
-- [ ] AC22 Following a help link from a project and going Back shows the project with its latest change, including after a failed save (E1's lasting notice still shows).
+- [ ] AC22 Following a help link from a project and going Back shows the project with its latest saved change. After a failed save, the Help link asks "Leave without saving?": Stay keeps the change on the map; Leave opens help and discards the unsaved change, as E1 designed (decided 2026-12-05).
 - [ ] AC23 Every registry slug has a body and every body key is a registry slug.
 - [ ] AC24 The registry's group order and slug order equal the spec's list.
 
@@ -129,11 +129,21 @@ Feature: Help routes
     When the user follows the header Help link and then goes back
     Then the project shows without that step
 
-  Scenario: Opening help after a failed save keeps the unsaved change
-    # Still passes if: the notice text is reworded
+  Scenario: Opening help after a failed save asks first, and Stay keeps the change
+    # Still passes if: the question's body text is reworded
     Given a project is open, the browser refuses the next save, and the user deletes a step
-    When the user follows the header Help link and then goes back
-    Then the project shows without that step and the "Not saved in this browser" notice still shows
+    When the user follows the header Help link
+    Then "Leave without saving?" is asked
+    When the user chooses Stay
+    Then the project still shows without that step and help is not open
+
+  Scenario: Leave after a failed save opens help and discards the change
+    # Still passes if: the help index takes longer to render
+    Given a project is open, the browser refuses the next save, and the user deletes a step
+    When the user follows the header Help link and chooses Leave
+    Then the help index shows
+    When the user goes back
+    Then the project shows its last saved map, with that step
 
   Scenario: Help works offline
     # Still passes if: a help page is rendered by a different component
@@ -623,7 +633,7 @@ Serial by design: every slice writes the help registry.
 ## Risks & Open Questions
 
 - E1 is not merged. Step 1.1 stops the build until it is, and records E1's real file names, labels and focus code.
-- Failed-save round trip (AC22): E1 owns the fix through its `useLeaveGuard` hook (E1 AC32). Every N17 link that leaves a project calls it; Step 1.1 confirms the hook and stops if it is missing.
+- Failed-save round trip (AC22): E1's `useLeaveGuard` asks before leaving; Leave discards the unsaved change by E1's design. Every N17 link that leaves a project calls it.
 - R4 and D2: Step 1.1's record decides AC12; a later merge before the PR means rebase and re-run Step 1.1.
 - Help copy is the bulk of the work. Content tests check literal key phrases per page, so other wording can change freely.
 - `?raw` imports of `CHANGELOG.md` put its text in the bundle. It holds no secrets. Help bodies ship in the main bundle; a lazy chunk can come later if size matters (still same-origin, so AC5 holds).
@@ -634,7 +644,7 @@ Serial by design: every slice writes the help registry.
 
 - **Step 1.1 record (2026-12-05).** E1 merged (PR #55); R4 (#53) and D2 (#52) are both on `main`, so AC12's positive cases apply (`HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` true; D2's tool is `get_repair_guide`). `useLeaveGuard` exists in `src/shell/useLeaveGuard.js`: it holds any hash change through `addRouteGuard` and offers `guardLink` for links. E1's shape differs from the first plan in three ways, decided 2026-12-05 (see Design rules): the homepage and project-not-found pages have no app header (each is a `page` with its own `h1`), so a header Help link reaches only the project view; every view focuses its `h1` on mount, first load included; and each view owns its announcer and sets its own title, so no hoist is needed.
 
-- **AC22 blocked (2026-12-05).** After a failed save, following the header Help link, choosing Leave and going Back shows the project from its last stored file: the deleted step is back (6 cards, not 5) while the lasting "Not saved in this browser" notice and the storage problem still show. Cause: `ProjectRoute` unmounts on the help route, and `useStoredProject` reopens the project from the store on remount (`library.open(id)`); `StoreProvider` keeps only `storeStatus` (the failed-save flag), not the in-memory project. The passing round trip (saved project, no failed save) holds. Needs a decision: E1 keeps the failed-save project in memory across in-app routes, or AC22 and its scenario narrow.
+- **AC22 narrowed (2026-12-05, user chose "match E1").** After a failed save, following the header Help link, choosing Leave and going Back shows the project from its last stored file: the deleted step is back (6 cards, not 5) while the lasting "Not saved in this browser" notice and the storage problem still show. Cause: `ProjectRoute` unmounts on the help route, and `useStoredProject` reopens the project from the store on remount (`library.open(id)`); `StoreProvider` keeps only `storeStatus` (the failed-save flag), not the in-memory project. The passing round trip (saved project, no failed save) holds. AC22 now matches E1: the leave guard asks first; Stay keeps the change, Leave discards it. E1 is unchanged.
 
 ## Plan Review Summary
 
@@ -658,10 +668,10 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 
 #### Wave 1
 
-- [ ] Slice 1: Help routes, view and glossary
+- [x] Slice 1: Help routes, view and glossary
   - [x] Step 1.1: Start from E1 (hard stop)
   - [x] Step 1.2: Help registry and help routes
-  - [ ] Step 1.3: Help view, index and glossary page (blocked on AC22: the failed-save round trip, see Risks)
+  - [x] Step 1.3: Help view, index and glossary page
   - [x] Step 1.4: Header Help link
 
 #### Wave 2
