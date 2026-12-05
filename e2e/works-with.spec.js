@@ -112,6 +112,7 @@ test('a header chip after a failed save asks first, and Stay keeps the project',
   await chipOf(page, 'aie-guide').click()
   await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
   await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(confirmDialog(page)).toHaveCount(0)
   await expect(helpHeading(page, titleOf('map'))).toHaveCount(0)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
 })
@@ -130,21 +131,28 @@ test('the project route with chips has no axe violations', async ({ page }) => {
   expect(await scan(page)).toEqual([])
 })
 
-test.describe('the header chips at 320 pixels', () => {
-  test.use({ viewport: NARROW_VIEWPORT })
+// 320 is the narrowest supported width; 640 is the first with the menu beside the map; 800 is the
+// first where the header's actions share the name's row.
+for (const width of [NARROW_VIEWPORT.width, 640, 800]) {
+  test.describe(`the header chips at ${width} pixels`, () => {
+    test.use({ viewport: { ...NARROW_VIEWPORT, width } })
 
-  test('wrap inside the viewport with no horizontal scroll', async ({ page }) => {
-    await openStarterView(page)
-    for (const skill of helpPage('map').skills) {
-      await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
-    }
-    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }))
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+    test('wrap inside the viewport with no horizontal scroll', async ({ page }) => {
+      await openStarterView(page)
+      for (const skill of helpPage('map').skills) {
+        await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
+      }
+      const overflow = await page.evaluate(() => {
+        const header = document.querySelector('header')
+        return {
+          page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          header: header.scrollWidth - header.clientWidth,
+        }
+      })
+      expect(overflow).toEqual({ page: 0, header: 0 })
+    })
   })
-})
+}
 
 test('every skill a help page names is a plugin skill folder, and every folder is named', async ({
   page,

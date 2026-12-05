@@ -14,11 +14,13 @@ function Section({ skills }) {
     <section className="works-with" aria-labelledby="works-with-heading">
       <h2 id="works-with-heading">{GROUP_LABEL}</h2>
       <ul>
-        {skills.map(skillByName).map(({ name, purpose }) => (
-          <li key={name}>
-            <strong>{name}</strong> {purpose}
-          </li>
-        ))}
+        {skills
+          .map((name) => skillByName(name))
+          .map(({ name, purpose }) => (
+            <li key={name}>
+              <strong>{name}</strong> {purpose}
+            </li>
+          ))}
       </ul>
       <p>
         To use {skills.length === 1 ? 'it' : 'them'}, follow the{' '}

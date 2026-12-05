@@ -694,15 +694,15 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 
 #### Wave 3
 
-- [ ] Slice 3: Feature pages
+- [x] Slice 3: Feature pages
   - [x] Step 3.1: Projects page with E1's lines
   - [x] Step 3.2: Map, Connect and delete, and Metrics pages
   - [x] Step 3.3: Import and export, Links, and troubleshooting pages
-  - [ ] Step 3.4: Project types on the Projects page
+  - [x] Step 3.4: Project types on the Projects page
 
 #### Wave 4
 
-- [ ] Slice 4: AI tools page and Works with
+- [x] Slice 4: AI tools page and Works with
   - [x] Step 4.1: Skills, commands and the skill-folder check
   - [x] Step 4.2: AI tools page with copy buttons
   - [x] Step 4.3: Works-with sections and header chips

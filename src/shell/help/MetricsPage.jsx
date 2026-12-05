@@ -3,11 +3,11 @@ import { STATUS_LABELS, toMetricTiles } from '../../flow/metrics.js'
 import { glossary } from '../glossary.js'
 
 // The tiles the glossary has no entry for, by tile key.
-const OWN_DEFINITIONS = {
+const OWN_DEFINITIONS = Object.freeze({
   totalLeadTime: 'Sum of the LT of all steps',
   totalProcessTime: 'Sum of the PT of all steps',
   steps: 'Number of steps on the map',
-}
+})
 
 const definitionOfTerm = (term) => glossary.find((entry) => entry.term === term)?.definition
 

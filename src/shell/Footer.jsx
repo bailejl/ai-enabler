@@ -1,6 +1,6 @@
 import { APP_NAME } from './Header.jsx'
 import { WHATS_NEW_SLUG } from './help/pages.js'
-import { HELP_HASH, ROUTE, toHash } from './routes.js'
+import { ROUTE, toHash } from './routes.js'
 import { APP_VERSION } from './version.js'
 
 const VERSION_TEXT = `${APP_NAME} ${APP_VERSION}`
@@ -18,7 +18,7 @@ export default function Footer({ onLinkClick }) {
       <a href={WHATS_NEW_HASH} onClick={onLinkClick}>
         What&apos;s new
       </a>
-      <a href={HELP_HASH} onClick={onLinkClick}>
+      <a href={toHash({ name: ROUTE.HELP })} onClick={onLinkClick}>
         Help
       </a>
     </footer>

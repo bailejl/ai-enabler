@@ -32,9 +32,11 @@ export default function CopyCommand({ command, label, announce }) {
     return () => clearTimeout(timer)
   }, [outcome])
   const copy = async () => {
-    const result = await copyOutcome(navigator.clipboard, command)
-    const text = result === COPIED ? COPIED_TEXT : FAILED_TEXT
-    if (result !== COPIED) selectContents(codeRef.current)
+    const isCopied = (await copyOutcome(navigator.clipboard, command)) === COPIED
+    // The page may have closed while the clipboard answered.
+    if (!codeRef.current) return
+    const text = isCopied ? COPIED_TEXT : FAILED_TEXT
+    if (!isCopied) selectContents(codeRef.current)
     setOutcome({ text })
     announce(text)
   }

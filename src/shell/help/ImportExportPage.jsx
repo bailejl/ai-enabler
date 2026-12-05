@@ -54,8 +54,8 @@ export default function ImportExportPage() {
           </li>
           <li>Select Replace map to replace the open project's steps and connections.</li>
           <li>
-            Select Cancel, press Esc or click outside the question to change nothing. The app says "
-            {IMPORT_CANCELLED}".
+            Select Cancel, press <kbd>Esc</kbd> or click outside the question to change nothing. The
+            app says "{IMPORT_CANCELLED}".
           </li>
         </ul>
         <p>

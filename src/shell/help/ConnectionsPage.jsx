@@ -28,8 +28,8 @@ export default function ConnectionsPage() {
       <section>
         <h2>Delete a step or a connection</h2>
         <p>
-          Select a step or a connection, then press Backspace or Delete. Deleting a step also
-          deletes the connections to and from it.
+          Select a step or a connection, then press <kbd>Backspace</kbd> or <kbd>Delete</kbd>.
+          Deleting a step also deletes the connections to and from it.
         </p>
       </section>
     </>

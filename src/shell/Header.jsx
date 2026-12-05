@@ -3,7 +3,7 @@ import { projectTypeLabel } from '../flow/projectType.js'
 import FileInput from './FileInput.jsx'
 import { helpPage } from './help/pages.js'
 import WorksWith, { WORKS_WITH_VARIANT } from './help/WorksWith.jsx'
-import { HELP_HASH } from './routes.js'
+import { ROUTE, toHash } from './routes.js'
 
 export const APP_NAME = 'AI Enabler'
 
@@ -41,7 +41,7 @@ export default function Header({
       </span>
       <span className="header__type">{projectTypeLabel(projectType)}</span>
       <div className="header__actions">
-        <a className="header__link" href={HELP_HASH} onClick={onLinkClick}>
+        <a className="header__link" href={toHash({ name: ROUTE.HELP })} onClick={onLinkClick}>
           Help
         </a>
         <button

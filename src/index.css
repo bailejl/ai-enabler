@@ -42,7 +42,9 @@ body,
 .shell {
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
-  grid-template-rows: var(--header-height) auto auto auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows:
+    minmax(var(--header-height), auto) auto auto auto auto auto minmax(0, 1fr)
+    auto;
   grid-template-areas:
     'header header'
     'notice notice'
@@ -171,16 +173,13 @@ body,
   min-width: 0;
 }
 
-.help__term {
-  margin-bottom: 0.5rem;
-}
-
-.help__term dt {
+/* Every term list on a help page looks the same: a bold term, its definition below it. */
+.help dt {
   font-weight: 600;
 }
 
-.help__term dd {
-  margin: 0;
+.help dd {
+  margin: 0 0 0.5rem;
 }
 
 @media (max-width: 639px) {
@@ -369,7 +368,7 @@ body,
   border: 1px solid currentcolor;
   border-radius: 999px;
   color: inherit;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .dialog {
@@ -587,8 +586,11 @@ body,
     height: auto;
     min-height: 100%;
   }
+}
 
-  /* Import and Export take a row of their own, so the first row holds only the mark, brand, name and
+@media (max-width: 799px) {
+  /* Below this width the header's actions and Works-with chips no longer fit beside a short name.
+     Import and Export take a row of their own, so the first row holds only the mark, brand, name and
      type label. The name fills that row and shrinks first, then the brand, so a wide fallback font can
      no longer push the type label, Import or Export out of a 320px viewport. */
   .header {

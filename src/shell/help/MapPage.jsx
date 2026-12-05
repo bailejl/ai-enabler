@@ -31,7 +31,7 @@ export default function MapPage() {
         </ul>
       </section>
       <section>
-        <h2>Next</h2>
+        <h2>Related pages</h2>
         <p>
           To join steps and remove them, see{' '}
           <HelpLink slug="connections">Connect and delete</HelpLink>. To read the numbers above the
