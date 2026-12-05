@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-05
 **Branch**: fix/store-safety
-**Status**: approved
+**Status**: implemented
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/homepage.md`, `docs/specs/project-type.md`
 **Examination**: not-applicable
@@ -20,17 +20,17 @@ Approach stances:
 
 ## Acceptance Criteria
 
-- [ ] AC1 (#54): a save from a tab whose last-seen revision of a project differs from the stored one is refused with `STORE_CHANGED_ELSEWHERE` and stores nothing
-- [ ] AC2 (#54): a save of a project deleted in another tab is refused with `STORE_DELETED_ELSEWHERE` and does not bring it back
-- [ ] AC3 (#54): the revision check and the write run in one IndexedDB transaction; the memory adapter and the shared store contract (`storeContract.js`) cover the same rules
-- [ ] AC4 (#54): rename reads, changes and writes in one queued store step; a save from another tab between the read and the write makes the rename fail with `STORE_CHANGED_ELSEWHERE`
-- [ ] AC5 (#54): after any write or delete, other tabs are told over `BroadcastChannel`; the homepage reloads its list, and a project view whose project changed or was deleted shows a lasting notice and stops saving
-- [ ] AC6 (#54): the help line "With one project open in two tabs, the last change wins." is replaced by "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.", with `e2e/shell.spec.js` asserting it
-- [ ] AC7 (#56): a card's "Replace from file" uses the card chosen for that file; a later card pick whose file is still being chosen or was cancelled does not change it
-- [ ] AC8 (#57): `STORE_LAYOUT.version` is 2, so opening the app closes the database in tabs from older builds and their saves fail
-- [ ] AC9 (#57): a unit test maps each save-file schema version to a database version and fails when `CURRENT_SCHEMA_VERSION` has no entry, so the next schema change forces a database bump
-- [ ] AC10 (#57): when this build's connection is closed by a newer version, it shows a lasting "This tab is out of date. Reload the page to keep saving." notice, and saves report `STORE_TAB_OUTDATED`
-- [ ] AC11: each new catalog code has a repair guide (the D2 guide gate)
+- [x] AC1 (#54): a save from a tab whose last-seen revision of a project differs from the stored one is refused with `STORE_CHANGED_ELSEWHERE` and stores nothing
+- [x] AC2 (#54): a save of a project deleted in another tab is refused with `STORE_DELETED_ELSEWHERE` and does not bring it back
+- [x] AC3 (#54): the revision check and the write run in one IndexedDB transaction; the memory adapter and the shared store contract (`storeContract.js`) cover the same rules
+- [x] AC4 (#54): rename reads, changes and writes in one queued store step; a save from another tab between the read and the write makes the rename fail with `STORE_CHANGED_ELSEWHERE`
+- [x] AC5 (#54): after any write or delete, other tabs are told over `BroadcastChannel`; the homepage reloads its list, and a project view whose project changed or was deleted shows a lasting notice and stops saving
+- [x] AC6 (#54): the help line "With one project open in two tabs, the last change wins." is replaced by "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.", with `e2e/shell.spec.js` asserting it
+- [x] AC7 (#56): a card's "Replace from file" uses the card chosen for that file; a later card pick whose file is still being chosen or was cancelled does not change it
+- [x] AC8 (#57): `STORE_LAYOUT.version` is 2, so opening the app closes the database in tabs from older builds and their saves fail
+- [x] AC9 (#57): a unit test maps each save-file schema version to a database version and fails when `CURRENT_SCHEMA_VERSION` has no entry, so the next schema change forces a database bump
+- [x] AC10 (#57): when this build's connection is closed by a newer version, it shows a lasting "This tab is out of date. Reload the page to keep saving." notice, and saves report `STORE_TAB_OUTDATED`
+- [x] AC11: each new catalog code has a repair guide (the D2 guide gate)
 
 ## Slices
 
@@ -267,15 +267,15 @@ Decisions, all approved by the user on 2026-12-05 as recommended:
 
 ## Build Progress
 
-- [ ] Slice 1: Replace from file keeps its card (#56)
-  - [ ] Step 1.1: Bind the replace target when the file is chosen
-- [ ] Slice 2: Older tabs stop writing (#57)
-  - [ ] Step 2.1: Database version 2, tied to the schema version
-  - [ ] Step 2.2: Out-of-date tab notice
-- [ ] Slice 3: Conditional writes (#54 core)
-  - [ ] Step 3.1: Revision and conditional put in both adapters
-  - [ ] Step 3.2: The store refuses stale saves
-  - [ ] Step 3.3: Rename as one queued step
-- [ ] Slice 4: Tell the other tabs (#54 UX)
-  - [ ] Step 4.1: Broadcast writes and refresh the homepage
-  - [ ] Step 4.2: Project view notice, help line and spec
+- [x] Slice 1: Replace from file keeps its card (#56)
+  - [x] Step 1.1: Bind the replace target when the file is chosen
+- [x] Slice 2: Older tabs stop writing (#57)
+  - [x] Step 2.1: Database version 2, tied to the schema version
+  - [x] Step 2.2: Out-of-date tab notice
+- [x] Slice 3: Conditional writes (#54 core)
+  - [x] Step 3.1: Revision and conditional put in both adapters
+  - [x] Step 3.2: The store refuses stale saves
+  - [x] Step 3.3: Rename as one queued step
+- [x] Slice 4: Tell the other tabs (#54 UX)
+  - [x] Step 4.1: Broadcast writes and refresh the homepage
+  - [x] Step 4.2: Project view notice, help line and spec
