@@ -638,6 +638,8 @@ Serial by design: every slice writes the help registry.
 - E2 (row 9) may merge first; if so, its help page lands in this branch (card rule).
 - Help routes exist from this plan; N14 adds their usage route templates and the Privacy page; D3 extends `resolveHelpPath` for `problems/<code>`.
 
+- **Step 1.1 record (2026-12-05).** E1 merged (PR #55); R4 (#53) and D2 (#52) are both on `main`, so AC12's positive cases apply (`HAS_PROBLEMS_PANEL` and `HAS_REPAIR_GUIDES` true; D2's tool is `get_repair_guide`). `useLeaveGuard` exists in `src/shell/useLeaveGuard.js`: it holds any hash change through `addRouteGuard` and offers `guardLink` for links. E1's shape differs from this plan in three ways, pending a decision: the homepage and project-not-found pages have no app header (each is a `page` with its own `h1`), so a header Help link reaches only the project view; every view focuses its `h1` on mount, first load included (AC4 says first load does not); and each view owns its announcer and sets its own title, so no hoist is needed.
+
 ## Plan Review Summary
 
 Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Design, UX, Strategic, Parallelization.
