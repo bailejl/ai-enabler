@@ -38,14 +38,14 @@ Give every project a fixed type, `software` or `office`, chosen at creation. The
 
 ## Acceptance Criteria
 
-- [ ] AC1 Exports, MCP saves and stored files are 0.2.0 with `project.type` `software` or `office`.
+- [ ] AC1 Every file E2 writes (export, MCP save, store write after an accepted change) is 0.2.0 with `project.type` `software` or `office`.
 - [ ] AC2 0.0.0 and 0.1.0 files open as software with every other field kept.
 - [ ] AC3 A missing or unknown `project.type` is rejected with `FILE_PROJECT_TYPE_INVALID`; the raw value stays out of the message.
 - [ ] AC4 The 0.2.0 JSON Schema lists `project.type`; parity maps it to `create_project.type`.
 - [ ] AC5 The bump follows `docs/schema-versioning.md`; `npm run check:plugin` passes; the 0.1.0 schema is unchanged.
 - [ ] AC6 `create_project` defaults to software and accepts office.
 - [ ] AC7 A bad `type` argument changes nothing and reports exactly `CMD_PROJECT_TYPE_INVALID`, also through the MCP server.
-- [ ] AC8 No command or MCP tool changes `project.type`.
+- [ ] AC8 No command or MCP tool that acts on the open project changes `project.type`; `open_project`, `create_project` and replace are covered by their own criteria.
 - [ ] AC9 The tool and `llms.txt` list `type`, its values, the default and that it is fixed.
 - [ ] AC10 The three new codes have catalog entries and guides; D2's guide tests pass.
 - [ ] AC11 The create dialog has a "Project type" group with exactly one of Software and Office selected, Software on every open; both types can be created.
@@ -146,7 +146,7 @@ Feature: Project type in the save file and the command layer
   Scenario: No command or tool changes the type
     # Still passes if: a command changed the project name as well
     Given an open office project with two connected steps
-    When every command in the registry that takes an open project, and every MCP tool, runs on it with valid arguments
+    When every command and MCP tool that acts on the open project, other than open_project, create_project and replace, runs on it with its fixed valid arguments
     Then the project's type is still office after each one
 
   Scenario: An export carries the type at schema 0.2.0
@@ -227,7 +227,7 @@ Feature: Project type in the save file and the command layer
 
 **Complexity**: complex
 **IMPLEMENT**: Follow `docs/schema-versioning.md` steps 1–7. Add `type` to `PROJECT_FIELDS`; carry it in `createStarterProject` (`src/testHelpers.js`), in `importFlow.js`'s `fileParsed` project and replacement, and in `projectLibrary.js`'s `importNew` and `duplicate`. Add `0.2.0` to `version.js` as current; add the hop with `PRE_0_2_0_PROJECT_TYPE`; add fixtures `0.2.0.json` (software, the export shape) and `0.2.0-marked.json`, each with a valid `contentHash`; regenerate snapshots with `npm test -- -u src/flow/schema/upgrades.test.js` and read the diff. Add the `FILE_PROJECT_TYPE_INVALID` rule, catalog entry and guide. `create_project` accepts `type` (default `software`) and returns only `CMD_PROJECT_TYPE_INVALID` for a bad one; add its catalog entry and guide. Add `ARGUMENT_SCHEMAS.type` and the tool description. Publish `public/schema/project-0.2.0.json` with `project.type` required and an enum, and repoint every path the doc lists. Map `project.type` to `create_project.type` in parity. Update `llms.txt` (version, field, values, default, fixed) and `AGENTS.md`, the 0.1.0 references in `session.js` and its tests, and the 0.1.0 shapes in `e2e/export-import.spec.js` and `e2e/gate.spec.js`. Rebuild with `npm run build:plugin`.
-**TEST**: Every Slice 1 scenario: command unit tests; MCP server tests for the bad type and the unsaved-changes order; the registry-driven AC8 test over `COMMANDS` and the MCP tool list; upgrade snapshots for all five fixtures; validator tests for every example; same-type replace in the import reducer; shape, parity and JSON Schema tests; session round trip; a test that `public/schema/project-0.1.0.json` matches `main`; D2's guide tests; `npm run check:plugin`.
+**TEST**: Every Slice 1 scenario: command unit tests; MCP server tests for the bad type and the unsaved-changes order; the registry-driven AC8 test over `COMMANDS` and the MCP tool list, excluding `open_project`, `create_project` and replace, each with a fixed valid-argument fixture; upgrade snapshots for all five fixtures; validator tests for every example; same-type replace in the import reducer; shape, parity and JSON Schema tests; session round trip; a test that `public/schema/project-0.1.0.json` matches `main`; D2's guide tests; `npm run check:plugin`.
 **REFACTOR**: The hop is a small named pure function next to `dropModifiedBy`. Outside the hop, no literal `'software'` or `'office'` appears outside `projectType.js`.
 **Files**: `src/flow/projectFile.js`, `src/flow/projectFile.test.js`, `src/testHelpers.js`, `src/testHelpers.test.js`, `src/flow/projectLibrary.js`, `src/flow/projectLibrary.test.js`, `src/flow/importFlow.js`, `src/flow/importFlow.test.js`, `src/flow/importFile.test.js`, `src/flow/commands/index.js`, `src/flow/commands/index.test.js`, `src/flow/schema/version.js`, `src/flow/schema/version.test.js`, `src/flow/schema/upgrades.js`, `src/flow/schema/upgrades.test.js`, `src/flow/schema/validate.js`, `src/flow/schema/validate.test.js`, `src/flow/schema/fixtures/0.2.0.json`, `src/flow/schema/fixtures/0.2.0-marked.json`, `src/flow/schema/fixtures/expected/*.json`, `src/flow/schema/shape.test.js`, `src/flow/schema/parity.test.js`, `src/flow/schema/jsonSchema.test.js`, `src/flow/schema/testHelpers.js`, `src/flow/session.js`, `src/flow/session.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/FILE_PROJECT_TYPE_INVALID.md`, `src/flow/diagnostics/guides/CMD_PROJECT_TYPE_INVALID.md`, `public/schema/project-0.2.0.json`, `public/llms.txt`, `AGENTS.md`, `vite.mcp.config.js`, `scripts/plugin-bundle-check.test.js`, `mcp/tools.js`, `mcp/tools.test.js`, `mcp/server.test.js`, `mcp/docs.test.js`, `mcp/plugin-manifest.test.js`, `e2e/export-import.spec.js`, `e2e/gate.spec.js`, `plugin/server/aie-mcp.js`, `plugin/schema/project-0.2.0.json`
 **Covers**: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10

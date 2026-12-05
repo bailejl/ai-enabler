@@ -27,7 +27,7 @@ The type cannot change later (issue #28 default). To get the other type, the use
 
 1. **Type values.** One pure module in `src/flow/` holds the values `software` and `office`, their labels "Software" and "Office", and the default `software`. Every other component reads them from it.
 2. **Save file.** `project.type` joins `PROJECT_FIELDS` in `projectFile.js`, so the in-memory project, the export and the stored file carry it.
-3. **Schema 0.2.0.** `version.js` adds `0.2.0` and makes it current. A hop `0.1.0 → 0.2.0` in `upgrades.js` sets `project.type` to `software`, and keeps every other field. New fixtures `0.2.0.json` and `0.2.0-marked.json`, their expected snapshots, and regenerated snapshots for 0.0.0 and 0.1.0. `public/schema/project-0.2.0.json` replaces `project-0.1.0.json` at every path `docs/schema-versioning.md` step 5 lists.
+3. **Schema 0.2.0.** `version.js` adds `0.2.0` and makes it current. A hop `0.1.0 → 0.2.0` in `upgrades.js` sets `project.type` to `software`, and keeps every other field. New fixtures `0.2.0.json` and `0.2.0-marked.json`, their expected snapshots, and regenerated snapshots for 0.0.0 and 0.1.0. `public/schema/project-0.2.0.json` is added alongside `project-0.1.0.json`, which stays published unchanged at its URL; every hard-coded schema path `docs/schema-versioning.md` step 5 lists points at 0.2.0.
 4. **Validator.** A project rule in `validate.js` rejects a `project.type` that is missing or not one of the two values, with a new `FILE_` code (name chosen in `/plan`). **Q D-1**
 5. **Command.** `create_project` accepts `type`, optional, default `software`. A `type` that is not one of the two values rejects the command with a new `CMD_` code, and the call reports one problem for the one mistake.
 6. **MCP and docs.** The `create_project` tool lists `type`; its description and `public/llms.txt` give the field, its two values, the default, and that no tool changes it. `llms.txt` and `AGENTS.md` name schema 0.2.0. `npm run build:plugin` regenerates `plugin/`. The skills' "Supported schema major: 0" stays.
@@ -57,7 +57,7 @@ Citations: **I** = issue #28, **C** = E2 card or row 9, **P** = product plan, **
 
 **Save file and schema**
 
-1. An exported or stored project file has `schemaVersion` `0.2.0` and a `project.type` of `software` or `office`. Pass: unit test on `toProjectFile`; shape test against `0.2.0.json`. (C; P data model "type (software, office)")
+1. Every file E2 writes (an export, an MCP save, and a store write after an accepted change) has `schemaVersion` `0.2.0` and a `project.type` of `software` or `office`. Pass: unit test on `toProjectFile`; shape test against `0.2.0.json`. (C; P data model "type (software, office)")
 2. A 0.0.0 or 0.1.0 file opens as a software project and keeps every other field. Pass: upgrade snapshots for every released fixture. (C **accepted**)
 3. A file whose `project.type` is missing or is not `software` or `office` is rejected with the new `FILE_` code, which names the field and the two values. Pass: validator unit tests for missing, unknown and non-string. (C "unknown project type (validator)"; Q D-1)
 4. `public/schema/project-0.2.0.json` lists `project.type` with the two values, the parity test maps `project.type` to `create_project.type`, and `jsonSchema.test.js` passes. Pass: `npm test`. (C; V step 5)
@@ -67,7 +67,7 @@ Citations: **I** = issue #28, **C** = E2 card or row 9, **P** = product plan, **
 
 6. `create_project` with no `type` makes a software project. With `type` `office` it makes an office project. Pass: command unit tests. (C default)
 7. `create_project` with any other `type` changes nothing and reports exactly one problem, the new `CMD_` code. Pass: command unit test. (C "invalid type argument (command)"; inference for "exactly one")
-8. No command or MCP tool changes `project.type`. Pass: unit test that every command keeps the type of the project it is given. (I; C)
+8. No command or MCP tool that acts on the open project changes `project.type`. `open_project`, `create_project` and replace load or start a different project and are covered by their own criteria. Pass: unit test over the command registry and MCP tool list, each tool with a fixed set of valid arguments. (I; C; Q 2026-12-05)
 9. The `create_project` tool and `llms.txt` list `type`, its values, the default `software`, and that it cannot change. Pass: `mcp/tools.test.js`, `mcp/docs.test.js`. (C)
 10. The three new codes are in `catalog.json` with a guide each, and D2's guide tests pass. Pass: D2's `guides.test.js`. (C)
 
