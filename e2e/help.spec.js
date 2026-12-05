@@ -311,23 +311,20 @@ test("the footer's links open What's new and Help from the homepage", async ({ p
   await expectHash(page, '#/help')
 })
 
-test("What's new lists Unreleased first, then 0.1.0 with its entries", async ({ page }) => {
+const CHANGELOG_PATH = path.join(import.meta.dirname, '..', 'CHANGELOG.md')
+// Read from CHANGELOG.md itself, so cutting a release never breaks these tests.
+const CHANGELOG_VERSIONS = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
+const [newestVersion] = CHANGELOG_VERSIONS
+
+test("What's new lists every CHANGELOG.md version, newest first", async ({ page }) => {
   await openStarterView(page)
   await footerOf(page).getByRole('link', { name: "What's new" }).click()
   await expect(helpHeading(page, "What's new")).toBeFocused()
   await expect(page).toHaveTitle("What's new · Help · AI Enabler")
-  const versions = page.getByRole('main').getByRole('heading', { level: 2 })
-  await expect(versions.nth(0)).toHaveText('Unreleased')
-  await expect(versions.filter({ hasText: '0.1.0' })).toHaveCount(1)
-  const entries = page.getByRole('main').getByRole('listitem')
-  await expect(entries.filter({ hasText: 'GitHub Pages deploy of the app.' })).toBeVisible()
-  await expect(entries.filter({ hasText: 'AI contract with the MCP server' })).toBeVisible()
-  await expect(entries.filter({ hasText: 'Coded console diagnostics' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
+    CHANGELOG_VERSIONS.map(({ version }) => version),
+  )
 })
-
-const CHANGELOG_PATH = path.join(import.meta.dirname, '..', 'CHANGELOG.md')
-// Read from CHANGELOG.md itself, so cutting a release never breaks this test.
-const [newestVersion] = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
 
 test("What's new shows the newest version's sections and items from CHANGELOG.md", async ({
   page,

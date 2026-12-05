@@ -3,9 +3,6 @@ import CopyCommand from './CopyCommand.jsx'
 import HelpLink from './HelpLink.jsx'
 import { SKILLS } from './skills.js'
 
-// Step 1.1's record in plans/help-frame.md: D2 (repair guides) is merged. Set it false and the
-// repair-guide line goes; e2e/help.js holds the same fact for the tests.
-
 /**
  * The AI tools and skills help page: installing the `aie` plugin, the local server, where project
  * files live, the files that brief an AI tool, and each skill's purpose and example prompt.

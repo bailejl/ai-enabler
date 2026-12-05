@@ -3,12 +3,11 @@ import { toProblemsView } from '../flow/problemsView.js'
 import { formatCount } from '../flow/text.js'
 import { toDocumentTitle } from './documentTitle.js'
 import ProblemsPanel from './ProblemsPanel.jsx'
+import RoutePage from './RoutePage.jsx'
 import { ROUTE } from './routes.js'
 import StoreNotice from './StoreNotice.jsx'
-import { themeStyle } from './tokens.js'
 import { useRouteHeading } from './useRouteHeading.js'
 
-const themeProperties = themeStyle()
 const NOT_FOUND = 'Project not found'
 const UNNAMED = 'this project'
 
@@ -24,7 +23,7 @@ export default function ProjectMissing({ outcome }) {
   const heading = headingFor(outcome)
   const headingRef = useRouteHeading(toDocumentTitle(heading))
   return (
-    <div className="page" style={themeProperties} data-route={ROUTE.PROJECT}>
+    <RoutePage route={ROUTE.PROJECT}>
       <main className="page__body">
         <h1 ref={headingRef} tabIndex={-1} className="page__heading">
           {heading}
@@ -38,6 +37,6 @@ export default function ProjectMissing({ outcome }) {
           label="Project problems"
         />
       </main>
-    </div>
+    </RoutePage>
   )
 }

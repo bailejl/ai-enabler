@@ -18,12 +18,14 @@ export const openHelp = async (page, slug) => {
 }
 
 /**
- * Registers one test per registry page, named `<name>: <title>`. `run` gets the test's page and
- * the registry entry.
+ * Registers one test, `<name>: every registry page`, that runs `run` for each registry page as its
+ * own step. `run` gets the test's page and the registry entry, and opens the page itself.
  */
 export const forEachHelpPage = (name, run) => {
-  HELP_PAGES.forEach((entry) => {
-    test(`${name}: ${entry.title}`, ({ page }) => run(page, entry))
+  test(`${name}: every registry page`, async ({ page }) => {
+    for (const entry of HELP_PAGES) {
+      await test.step(entry.title, () => run(page, entry))
+    }
   })
 }
 

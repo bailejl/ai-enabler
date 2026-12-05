@@ -17,13 +17,12 @@ import ImportConfirm from './ImportConfirm.jsx'
 import ImportStatus from './ImportStatus.jsx'
 import ProjectCard from './ProjectCard.jsx'
 import ProjectNameDialog from './ProjectNameDialog.jsx'
+import RoutePage from './RoutePage.jsx'
 import { ROUTE } from './routes.js'
 import StoreNotice from './StoreNotice.jsx'
 import StoreProblems from './StoreProblems.jsx'
-import { themeStyle } from './tokens.js'
 import { useRouteHeading } from './useRouteHeading.js'
 
-const themeProperties = themeStyle()
 export const EMPTY_LIST_TEXT = 'No projects yet. Create one or import a project file.'
 const SORT_OPTIONS = [
   { value: SORT.modified, label: 'Last modified' },
@@ -92,7 +91,7 @@ export default function HomePage({
     [list.problems, actionProblems],
   )
   return (
-    <div className="page" style={themeProperties} data-route={ROUTE.HOME}>
+    <RoutePage route={ROUTE.HOME}>
       <main ref={bodyRef} className="page__body">
         <h1 ref={headingRef} tabIndex={-1} className="page__heading">
           {APP_NAME}
@@ -200,6 +199,6 @@ export default function HomePage({
           onCancel={onCancelDialog}
         />
       )}
-    </div>
+    </RoutePage>
   )
 }

@@ -1,9 +1,8 @@
 import HelpLink from './HelpLink.jsx'
+import { AI_TOOLS_SLUG, MAP_SLUG } from './pages.js'
 import { skillByName } from './skills.js'
 
 const GROUP_LABEL = 'Works with'
-const AI_TOOLS_SLUG = 'ai-tools'
-const MAP_SLUG = 'map'
 
 export const WORKS_WITH_VARIANT = Object.freeze({ SECTION: 'section', HEADER: 'header' })
 

@@ -1,9 +1,9 @@
 import { useRef } from 'react'
 import Announcer from '../Announcer.jsx'
 import { toDocumentTitle } from '../documentTitle.js'
+import RoutePage from '../RoutePage.jsx'
 import { ROUTE, toHash } from '../routes.js'
 import StoreNotice from '../StoreNotice.jsx'
-import { themeStyle } from '../tokens.js'
 import { useAnnouncer } from '../useAnnouncer.js'
 import { useRouteHeading } from '../useRouteHeading.js'
 import { HELP_BODIES } from './bodies.jsx'
@@ -11,7 +11,6 @@ import HelpLink from './HelpLink.jsx'
 import { HELP_GROUPS, HELP_PAGES, INDEX_TITLE, helpPage, helpTitle } from './pages.js'
 import WorksWith, { WORKS_WITH_VARIANT } from './WorksWith.jsx'
 
-const themeProperties = themeStyle()
 const homeHash = toHash({ name: ROUTE.HOME })
 
 // The registry's pages under their groups. A group with no page yet is left out.
@@ -52,7 +51,7 @@ export default function HelpView({ slug }) {
     bodyRef.current?.focus()
   }
   return (
-    <div className="page" style={themeProperties} data-route={ROUTE.HELP}>
+    <RoutePage route={ROUTE.HELP}>
       <div className="page__body help">
         <p className="help__wide">
           <HelpLink slug={entry?.slug} className="help__skip" onClick={skipToPage}>
@@ -86,6 +85,6 @@ export default function HelpView({ slug }) {
         </main>
         <Announcer message={message} />
       </div>
-    </div>
+    </RoutePage>
   )
 }

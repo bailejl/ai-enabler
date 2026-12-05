@@ -1,10 +1,9 @@
 import { APP_NAME } from './documentTitle.js'
+import HelpLink from './help/HelpLink.jsx'
 import { WHATS_NEW_SLUG } from './help/pages.js'
-import { ROUTE, toHash } from './routes.js'
 import { APP_VERSION } from './version.js'
 
 const VERSION_TEXT = `${APP_NAME} ${APP_VERSION}`
-const WHATS_NEW_HASH = toHash({ name: ROUTE.HELP, slug: WHATS_NEW_SLUG })
 
 /**
  * The version footer, one line on every app route: the app's name and version and links to What's
@@ -15,12 +14,10 @@ export default function Footer({ onLinkClick }) {
   return (
     <footer className="footer">
       <span>{VERSION_TEXT}</span>
-      <a href={WHATS_NEW_HASH} onClick={onLinkClick}>
+      <HelpLink slug={WHATS_NEW_SLUG} onClick={onLinkClick}>
         What&apos;s new
-      </a>
-      <a href={toHash({ name: ROUTE.HELP })} onClick={onLinkClick}>
-        Help
-      </a>
+      </HelpLink>
+      <HelpLink onClick={onLinkClick}>Help</HelpLink>
     </footer>
   )
 }

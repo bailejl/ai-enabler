@@ -177,19 +177,29 @@ const namesByPage = (page) =>
     return { ...done, [slug]: [...new Set(text.match(SKILL_NAME_PATTERN) ?? [])] }
   }, Promise.resolve({}))
 
-test('every skill a help page names is a plugin skill folder or MCP server', async ({ page }) => {
-  const allowed = new Set([...SKILL_FOLDERS, ...MCP_SERVERS])
-  const unknownByPage = Object.fromEntries(
-    Object.entries(await namesByPage(page)).map(([slug, names]) => [
-      slug,
-      names.filter((name) => !allowed.has(name)),
-    ]),
-  )
-  expect(Object.values(unknownByPage).flat()).toEqual([])
-})
+test.describe('skill names on the help pages', () => {
+  // The help pages are walked once, in one browser page, for both checks.
+  const walked = { names: {} }
+  test.beforeAll(async ({ browser }) => {
+    const page = await browser.newPage()
+    walked.names = await namesByPage(page)
+    await page.close()
+  })
 
-test('every plugin skill folder is named on some help page', async ({ page }) => {
-  const named = new Set(Object.values(await namesByPage(page)).flat())
-  expect(SKILL_FOLDERS.length).toBeGreaterThan(0)
-  expect(SKILL_FOLDERS.filter((folder) => !named.has(folder))).toEqual([])
+  test('every skill a help page names is a plugin skill folder or MCP server', () => {
+    const allowed = new Set([...SKILL_FOLDERS, ...MCP_SERVERS])
+    const unknownByPage = Object.fromEntries(
+      Object.entries(walked.names).map(([slug, names]) => [
+        slug,
+        names.filter((name) => !allowed.has(name)),
+      ]),
+    )
+    expect(Object.values(unknownByPage).flat()).toEqual([])
+  })
+
+  test('every plugin skill folder is named on some help page', () => {
+    const named = new Set(Object.values(walked.names).flat())
+    expect(SKILL_FOLDERS.length).toBeGreaterThan(0)
+    expect(SKILL_FOLDERS.filter((folder) => !named.has(folder))).toEqual([])
+  })
 })

@@ -4,7 +4,7 @@ import {
   MARKETPLACE_COMMAND,
   PLUGIN_INSTALL_COMMAND,
 } from '../src/shell/help/commands.js'
-import { HELP_PAGES } from '../src/shell/help/pages.js'
+import { AI_TOOLS_SLUG, HELP_PAGES } from '../src/shell/help/pages.js'
 import { SKILLS } from '../src/shell/help/skills.js'
 import { expectPagePhrases, openHelp } from './help.js'
 import { seedProjects } from './store.js'
@@ -84,7 +84,6 @@ test('the Projects page names the actions the homepage shows', async ({ page }) 
   ])
 })
 
-const AI_TOOLS_SLUG = 'ai-tools'
 const COPIED_TEXT = 'Copied'
 const FAILED_TEXT = 'Copy failed. Select the command and copy it.'
 
@@ -168,6 +167,10 @@ test('a slow failed copy never replaces the outcome of a later press that worked
   await button.click()
   await expect(copyBlock(page, 'Copy plugin install command')).toContainText(COPIED_TEXT)
   await page.waitForFunction(() => window.slowWriteRejected === true)
+  // Two frames: the app's handler for the rejection has run and React has rendered.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
   await expect(copyBlock(page, 'Copy plugin install command')).toContainText(COPIED_TEXT)
   await expect(announced(page, FAILED_TEXT)).toHaveCount(0)
 })

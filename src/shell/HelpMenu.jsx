@@ -1,8 +1,8 @@
 import HelpLink from './help/HelpLink.jsx'
-import { helpPage, INDEX_TITLE } from './help/pages.js'
+import { AI_TOOLS_SLUG, INDEX_TITLE, MAP_SLUG, helpPage } from './help/pages.js'
 
 // The index first, then the pages a project's reader needs most, in the order the menu shows them.
-const MENU_PAGES = ['map', 'vsm-primer', 'glossary', 'ai-tools']
+const MENU_PAGES = [MAP_SLUG, 'vsm-primer', 'glossary', AI_TOOLS_SLUG]
 
 const MENU_LINKS = Object.freeze([
   { text: INDEX_TITLE, slug: undefined },

@@ -31,6 +31,10 @@ const PROBLEMS_SEGMENT = 'problems'
 
 /** The What's new page's slug: the footer links to it. */
 export const WHATS_NEW_SLUG = 'whats-new'
+/** The map page's slug: the header's Works with chips link to it. */
+export const MAP_SLUG = 'map'
+/** The AI tools and skills page's slug: each Works with section links to its install steps. */
+export const AI_TOOLS_SLUG = 'ai-tools'
 
 const toPage = ({ slug, title, summary, group, skills = [] }) =>
   Object.freeze({ slug, title, summary, group, skills: Object.freeze([...skills]) })
@@ -43,7 +47,7 @@ export const HELP_PAGES = Object.freeze([
     group: 'Get started',
   }),
   toPage({
-    slug: 'map',
+    slug: MAP_SLUG,
     title: 'The map',
     summary: 'Steps as cards, and how to move, pan and zoom around the map.',
     group: 'Get started',
@@ -76,7 +80,7 @@ export const HELP_PAGES = Object.freeze([
     group: 'Files and links',
   }),
   toPage({
-    slug: 'ai-tools',
+    slug: AI_TOOLS_SLUG,
     title: 'AI tools and skills',
     summary:
       'Install the aie plugin, what aie-guide and aie-review do with an example prompt each, the MCP server, ./projects/, llms.txt and AGENTS.md.',

@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.js'
 import { contrastRatio } from '../src/shell/contrast.js'
 import { tokens } from '../src/shell/tokens.js'
-import { HELP_PAGES, helpPage } from '../src/shell/help/pages.js'
+import { HELP_PAGES, helpPage, AI_TOOLS_SLUG } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
 import { cardByTitle, edgeBetween, selectEdge } from './canvas.js'
 import { forEachHelpPage, helpPagesNav, openHelp } from './help.js'
@@ -273,7 +273,6 @@ const AI_TOOLS_COPY_LABELS = [
   'Copy plugin install command',
   'Copy local server command',
 ]
-const AI_TOOLS_SLUG = 'ai-tools'
 const openAiTools = (page) => openHelp(page, AI_TOOLS_SLUG)
 const helpFocusStops = [
   {
