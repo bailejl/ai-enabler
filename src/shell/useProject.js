@@ -58,7 +58,11 @@ export const useProject = ({
   useEffect(() => {
     if (fitRequestCount > 0) fitView()
   }, [fitRequestCount, fitView])
-  const getCurrentProject = useCallback(() => latestProject.current.project, [])
+  // The replace check compares types, so an untyped project reads as software here too.
+  const getCurrentProject = useCallback(() => {
+    const current = latestProject.current.project
+    return { ...current, type: typeOf(current) }
+  }, [])
   const importFlow = useImportFlow({
     getCurrentProject,
     onReplace: applyReplacement,

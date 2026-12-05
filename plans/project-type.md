@@ -2,7 +2,7 @@
 
 **Created**: 2026-11-22
 **Branch**: feat/project-type
-**Status**: approved (2026-11-22, by the user, with AC18, AC19 and Duplicate as on cards only)
+**Status**: in-progress (approved 2026-11-22, by the user, with AC18, AC19 and Duplicate as on cards only)
 **Examination**: not-applicable (standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR)
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/project-type.md` (AC1–AC17, gate passed 2026-11-22). Issue #28, row 9 of `plans/mvp-order.md`.
@@ -236,7 +236,7 @@ Feature: Project type in the save file and the command layer
 ### Slice 2: Type in the app
 
 **Depends-on:** 1
-**Files:** `src/flow/projectStore.js`, `src/flow/projectStore.test.js`, `src/flow/projectLibrary.js`, `src/flow/projectLibrary.test.js`, `src/flow/homepageView.js`, `src/flow/homepageView.test.js`, `src/flow/homeFlow.js`, `src/flow/homeFlow.test.js`, `src/flow/importFlow.js`, `src/flow/importFlow.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/STORE_TYPE_MISMATCH.md`, `src/flow/diagnostics/guides.test.js`, `src/shell/ProjectNameDialog.jsx`, `src/shell/ProjectCard.jsx`, `src/shell/CardMenu.jsx`, `src/shell/Header.jsx`, `src/shell/useHomepage.js`, `src/shell/useImportFlow.js`, `src/App.jsx`, `src/index.css`, `e2e/store.js`, `e2e/homepage.spec.js`, `e2e/project-type.spec.js`, `e2e/a11y.spec.js`, `plugin/server/aie-mcp.js`
+**Files:** `src/flow/projectStore.js`, `src/flow/projectStore.test.js`, `src/flow/projectLibrary.js`, `src/flow/projectLibrary.test.js`, `src/flow/homepageView.js`, `src/flow/homepageView.test.js`, `src/flow/homeFlow.js`, `src/flow/homeFlow.test.js`, `src/flow/importFlow.js`, `src/flow/importFlow.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/STORE_TYPE_MISMATCH.md`, `src/flow/diagnostics/guides.test.js`, `src/shell/ProjectNameDialog.jsx`, `src/shell/ProjectCard.jsx`, `src/shell/CardMenu.jsx`, `src/shell/HomePage.jsx`, `src/shell/useProject.js`, `e2e/views.js`, `src/shell/Header.jsx`, `src/shell/useHomepage.js`, `src/shell/useImportFlow.js`, `src/App.jsx`, `src/index.css`, `e2e/store.js`, `e2e/homepage.spec.js`, `e2e/project-type.spec.js`, `e2e/a11y.spec.js`, `plugin/server/aie-mcp.js`
 **Invariants:** `npm test`, `npm run test:e2e`, `npm run check:plugin`
 
 **Behavior:**
@@ -531,7 +531,7 @@ Plan tier: complex (3 waves, a complex step, a schema bump). Reviewers: Acceptan
 
 #### Wave 3
 
-- [ ] Slice 2: Type in the app
+- [x] Slice 2: Type in the app
   - [x] Step 2.1: Type choice in the create dialog
   - [x] Step 2.2: Type badge on cards and in the header
   - [x] Step 2.3: Duplicate as the other type
