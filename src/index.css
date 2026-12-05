@@ -3,7 +3,6 @@
   --menu-width: 16rem;
   --canvas-min-height: 24rem;
   --menu-padding: 0.75rem;
-  --menu-body-padding: 0.5rem 0 0.5rem 0.75rem;
   --header-gap: 0.75rem;
   --header-padding: 1rem;
   --mark-size: 1.5rem;
@@ -490,22 +489,14 @@ body,
   padding: var(--menu-padding);
 }
 
-.menu__summary {
-  cursor: pointer;
-  font-weight: 600;
+.menu__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.menu__body {
-  padding: var(--menu-body-padding);
-}
-
-.menu__body p,
-.menu__body dd {
-  margin: 0 0 0.5rem;
-}
-
-.menu__body dt {
-  font-weight: 600;
+.menu__links li {
+  padding-block: 0.25rem;
 }
 
 .metrics {

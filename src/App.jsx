@@ -132,7 +132,7 @@ function Shell({ routeName, initial }) {
         </ConfirmDialog>
       )}
       {import.meta.env.DEV && <DevCommandTrigger onCommands={applyEdit} />}
-      <HelpMenu />
+      <HelpMenu onLinkClick={leaveGuard.guardLink} />
       <MetricsBar steps={steps} />
       <main ref={canvasElementRef} tabIndex={-1} aria-label="Value stream map" className="canvas">
         <h1 ref={headingRef} tabIndex={-1} className="visually-hidden">

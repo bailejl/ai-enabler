@@ -9,7 +9,6 @@ import { seedProjects } from './store.js'
 import { serializeProjectFile, withContentHash } from '../src/flow/projectFile.js'
 
 const FIXTURES_DIR = path.join(import.meta.dirname, 'fixtures')
-const HELP_SECTION_COUNT = 3
 
 export const STARTER_STEP_COUNT = 6
 export const EMPTY_MAP_MESSAGE = 'This map has no steps yet. Import a project file to fill it.'
@@ -78,16 +77,6 @@ export const openStarterProject = async (page, { base = '/', id = STARTER_ID } =
 export const openStarterView = async (page) => {
   await openStarterProject(page)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
-}
-
-export const openAllHelpSections = async (page) => {
-  const nav = page.getByRole('navigation', { name: 'Help' })
-  const sections = nav.locator('details')
-  await expect(sections).toHaveCount(HELP_SECTION_COUNT)
-  for (const section of await sections.all()) {
-    await section.locator('summary').click()
-  }
-  await expect(nav.locator('details[open]')).toHaveCount(HELP_SECTION_COUNT)
 }
 
 export const chooseFile = (page, file) => page.locator('input[type="file"]').setInputFiles(file)

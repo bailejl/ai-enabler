@@ -1,11 +1,11 @@
 import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { cards } from './canvas.js'
-import { openAllHelpSections, openStarterProject, STARTER_STEP_COUNT } from './views.js'
+import { helpHeading, openHelp } from './help.js'
+import { expectHash, openStarterProject, STARTER_STEP_COUNT } from './views.js'
 
 const PROJECT_NAME = 'Untitled Project'
 const LONG_PROJECT_NAME_LENGTH = 100
-const HOW_TO_USE_LINES = 8
 
 const expectStarterViewAccessible = async (page) => {
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
@@ -52,8 +52,6 @@ test('the default view has no accessibility violations', async ({ page }) => {
   await expectStarterViewAccessible(page)
 })
 
-const HELP_SECTIONS = ['How to use', 'Glossary', 'Help']
-
 const REQUIRED_TERMS = [
   ['Step', 'A stage of the value stream, shown as a card on the canvas'],
   ['PT (process time)', 'Actual work time spent on an item at a step'],
@@ -83,59 +81,46 @@ const REQUIRED_TERMS = [
 
 const helpNav = (page) => page.getByRole('navigation', { name: 'Help' })
 
-const helpSection = (page, title) =>
-  helpNav(page)
-    .locator('details')
-    .filter({ has: page.locator('summary', { hasText: title }) })
+const MENU_LINKS = [
+  { link: 'Help', heading: 'Help', hash: '#/help' },
+  { link: 'The map', heading: 'The map', hash: '#/help/map' },
+  { link: 'VSM primer', heading: 'VSM primer', hash: '#/help/vsm-primer' },
+  { link: 'Glossary', heading: 'Glossary', hash: '#/help/glossary' },
+  { link: 'AI tools and skills', heading: 'AI tools and skills', hash: '#/help/ai-tools' },
+]
 
-test('the three help sections start collapsed', async ({ page }) => {
+test('the help menu has exactly five links and no collapsible sections', async ({ page }) => {
   await openStarterProject(page)
   const nav = helpNav(page)
-  await expect(nav.locator('details')).toHaveCount(HELP_SECTIONS.length)
-  await expect(nav.locator('details summary')).toHaveText(HELP_SECTIONS)
-  await expect(nav.locator('details[open]')).toHaveCount(0)
+  await expect(nav.getByRole('link')).toHaveText(MENU_LINKS.map(({ link }) => link))
+  await expect(nav.locator('button, details, summary')).toHaveCount(0)
 })
 
-test.describe('with every help section expanded', () => {
-  test.beforeEach(async ({ page }) => {
+for (const { link, heading, hash } of MENU_LINKS) {
+  test(`the help menu link ${link} opens its help page with focus on its heading`, async ({
+    page,
+  }) => {
     await openStarterProject(page)
-    await openAllHelpSections(page)
+    await helpNav(page).getByRole('link', { name: link, exact: true }).click()
+    await expect(helpHeading(page, heading)).toBeFocused()
+    await expectHash(page, hash)
+  })
+}
+
+test.describe('the glossary page', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHelp(page, 'glossary')
   })
 
-  test('the glossary has exactly the required entries', async ({ page }) => {
-    await expect(helpNav(page).locator('dl > div')).toHaveCount(REQUIRED_TERMS.length)
+  test('has exactly the required entries', async ({ page }) => {
+    await expect(page.locator('dt')).toHaveCount(REQUIRED_TERMS.length)
   })
 
   for (const [term, definition] of REQUIRED_TERMS) {
-    test(`the glossary defines ${term}`, async ({ page }) => {
-      const entry = helpNav(page)
-        .locator('dl > div')
-        .filter({ has: page.getByText(term, { exact: true }) })
+    test(`defines ${term}`, async ({ page }) => {
+      const entry = page.locator('dl > div').filter({ has: page.getByText(term, { exact: true }) })
       await expect(entry.locator('dd')).toBeVisible()
       await expect(entry.locator('dd')).toHaveText(definition)
     })
   }
-
-  for (const title of ['How to use', 'Help']) {
-    test(`${title} has text`, async ({ page }) => {
-      const firstLine = helpSection(page, title).locator('p').first()
-      await expect(firstLine).toBeVisible()
-      await expect(firstLine).toHaveText(/\S/)
-    })
-  }
-
-  test('How to use lists eight lines', async ({ page }) => {
-    const lines = helpSection(page, 'How to use').locator('p')
-    await expect(lines).toHaveCount(HOW_TO_USE_LINES)
-    await expect(lines.first()).toBeVisible()
-    await expect(lines.last()).toBeVisible()
-  })
-
-  test('the help menu has no buttons or links', async ({ page }) => {
-    await expect(helpNav(page).locator('button, a')).toHaveCount(0)
-  })
-
-  test('the view has no accessibility violations', async ({ page }) => {
-    await expectStarterViewAccessible(page)
-  })
 })
