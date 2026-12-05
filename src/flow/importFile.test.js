@@ -3,7 +3,7 @@ import { contentHash } from './contentHash.js'
 import { isCatalogCode } from './diagnostics/problem.js'
 import { parseImport, unreadableImport } from './importFile.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const step = (id, label, extra = {}) => ({
   id,

@@ -201,8 +201,9 @@ body,
 }
 
 /* The project name shrinks a thousand times faster than the brand, so the brand gives up width
-   only after the name is fully truncated. The type label and the actions never shrink, so a wide
-   fallback font can never push the label, Import or Export out of view. */
+   only after the name is down to its minimum, a short stub that stays visible. The type label and
+   the actions never shrink, so a wide fallback font can never push the label, Import or Export out
+   of view. */
 .header__brand {
   flex: 0 1 auto;
   min-width: 0;
@@ -221,7 +222,7 @@ body,
 
 .header__project {
   flex: 0 1000 auto;
-  min-width: 0;
+  min-width: 4ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

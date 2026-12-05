@@ -12,7 +12,7 @@ import { toExportDownload } from './projectFile.js'
 import { createProjectStore } from './projectStore.js'
 import oldFile from './schema/fixtures/0.0.0.json?raw'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const DAY_ONE = '2026-11-01T10:00:00.000Z'
 

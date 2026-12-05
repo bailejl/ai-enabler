@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 import { parseImport } from './importFile.js'
 import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
 import { SORT, createProjectStore } from './projectStore.js'

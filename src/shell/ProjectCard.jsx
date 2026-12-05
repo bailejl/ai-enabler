@@ -1,9 +1,10 @@
+import { useId } from 'react'
 import { otherProjectType } from '../flow/projectType.js'
 import CardMenu from './CardMenu.jsx'
 
 /**
  * One saved project on the homepage: its name as the link that opens it, its type as text after
- * the name (read as "<name>, <Type>"), its modified date and its "More actions" menu. The list
+ * the name (read as "<name>, <Type>", and the link's description), its modified date and its "More actions" menu. The list
  * reads only the index, so every card offers every action; one that needs a stored file that
  * cannot be opened is refused with its problems.
  * `data-focus` marks the link and the menu button so the homepage can move focus to them.
@@ -19,6 +20,7 @@ export default function ProjectCard({
 }) {
   const { id, name } = item
   const otherType = otherProjectType(item.type)
+  const typeId = useId()
   const actions = [
     { label: 'Rename', onSelect: () => onRename(id, name) },
     { label: 'Duplicate', onSelect: () => onDuplicate(id, name) },
@@ -34,11 +36,12 @@ export default function ProjectCard({
           className="project-card__name"
           href={item.href}
           aria-label={`Open ${name}`}
+          aria-describedby={typeId}
           data-focus={`card:${id}`}
         >
           {name}
         </a>
-        <span className="project-card__type">
+        <span id={typeId} className="project-card__type">
           <span className="visually-hidden">, </span>
           {item.typeLabel}
         </span>

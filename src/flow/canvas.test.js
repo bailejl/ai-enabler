@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { connectEdit, deleteEdit, moveEdit, syncCanvas } from './canvas.js'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const step = (id, label, x = 0, y = 0) => ({
   id,

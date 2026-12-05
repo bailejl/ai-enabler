@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, isToolEntry } from '../src/flow/commands/index.js'
-import { makeMemoryProject } from '../src/flow/commands/testHelpers.js'
+import { makeMemoryProject } from '../src/flow/testHelpers.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { parseImport } from '../src/flow/importFile.js'
 import { toProjectFile, withContentHash } from '../src/flow/projectFile.js'

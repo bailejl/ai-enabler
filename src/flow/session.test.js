@@ -3,7 +3,7 @@ import { problem } from './diagnostics/problem.js'
 import { contentHash } from './contentHash.js'
 import { parseImport } from './importFile.js'
 import { layoutUnplacedSteps, STEP_ROW_HEIGHT, STEP_CARD_WIDTH } from './layout.js'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 import { toProjectFile, withContentHash } from './projectFile.js'
 import {
   EMPTY_SESSION,

@@ -4,7 +4,7 @@ import { isCatalogCode } from '../diagnostics/problem.js'
 import { initialNodes, initialEdges } from '../initialFlow.js'
 import { STEP_DATA_FIELDS } from '../step.js'
 import { validMarkWith, validMark } from './testHelpers.js'
-import { makeMemoryProject } from '../commands/testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
 
 const step = (id, label, index) => ({
   id,

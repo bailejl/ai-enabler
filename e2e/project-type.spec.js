@@ -2,6 +2,15 @@ import { test, expect } from './fixtures.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { cardByTitle, cards } from './canvas.js'
 import {
+  announcer,
+  cardFor,
+  cardItems,
+  cardLink,
+  chooseAction,
+  menuButton,
+  storageProblems,
+} from './home.js'
+import {
   FILES_STORE,
   abortFileWrites,
   readIndex,
@@ -24,23 +33,9 @@ const typeGroup = (page) => createDialog(page).getByRole('group', { name: 'Proje
 const typeRadio = (page, label) => typeGroup(page).getByRole('radio', { name: label, exact: true })
 const header = (page) => page.getByRole('banner')
 const typeBadge = (page, label) => header(page).getByText(label, { exact: true })
-const projectsRegion = (page) => page.getByRole('region', { name: 'Projects' })
-const cardItems = (page) => projectsRegion(page).locator('.projects__list > li')
-const cardFor = (page, name) =>
-  cardItems(page).filter({ has: page.getByRole('link', { name: `Open ${name}`, exact: true }) })
-
-const announcer = (page) => page.locator('[aria-live="polite"]')
-const storageProblems = (page) => page.getByRole('region', { name: 'Storage problems' })
-const cardLink = (page, name) => page.getByRole('link', { name: `Open ${name}`, exact: true })
-const menuButton = (page, name) =>
-  page.getByRole('button', { name: `More actions for ${name}`, exact: true })
 const menuItems = (page, name) => cardFor(page, name).getByRole('listitem')
 const menuItem = (page, name, label) =>
   cardFor(page, name).getByRole('button', { name: label, exact: true })
-const chooseAction = async (page, name, label) => {
-  await menuButton(page, name).click()
-  await menuItem(page, name, label).click()
-}
 
 // Seeds `records` into the store and shows the homepage.
 const openHomeWith = async (page, records) => {
@@ -145,7 +140,9 @@ test.describe('the type badge', () => {
     await expect(cardFor(page, 'Invoices')).toContainText('Invoices, Office')
   })
 
-  test('a long name never hides the header badge on a 320-pixel screen', async ({ page }) => {
+  test('a long name hides neither the header badge nor itself on a 320-pixel screen', async ({
+    page,
+  }) => {
     await page.setViewportSize(NARROW_VIEWPORT)
     await createProject(page, 'W'.repeat(LONG_NAME_LENGTH), 'Office')
     const badge = typeBadge(page, 'Office')
@@ -155,25 +152,46 @@ test.describe('the type badge', () => {
     await expect(
       header(page).getByRole('button', { name: 'Export project (JSON)' }),
     ).toBeInViewport({ ratio: 1 })
+    // A stub of the name stays visible beside the badge.
+    const nameWidth = await header(page)
+      .locator('.header__project')
+      .evaluate((element) => element.clientWidth)
+    expect(nameWidth).toBeGreaterThan(0)
   })
 
   test.describe('a project saved before project types', () => {
     const LEGACY_ID = 'legacy'
 
-    test('shows Software, opens unchanged and is saved at 0.2.0 with its type on the next change', async ({
-      page,
-    }) => {
+    // Seeds the record saved before project types and shows the homepage.
+    const seedLegacy = async (page) => {
       await page.goto('/#/')
       const record = await preE2Record(LEGACY_ID)
       await seedProjects(page, [record])
       await page.reload()
-      await expect(cardFor(page, 'Legacy')).toContainText('Legacy, Software')
-
-      await page.getByRole('link', { name: 'Open Legacy' }).click()
-      await expect(typeBadge(page, 'Software')).toBeVisible()
+      return record
+    }
+    const openLegacy = async (page) => {
+      await cardLink(page, 'Legacy').click()
       await expect(cards(page)).toHaveCount(2)
-      expect(await readStored(page, LEGACY_ID)).toBe(record.text)
+    }
 
+    test('shows Software on its card', async ({ page }) => {
+      await seedLegacy(page)
+      await expect(cardFor(page, 'Legacy')).toContainText('Legacy, Software')
+    })
+
+    test('opens as Software and leaves its stored file unchanged', async ({ page }) => {
+      const record = await seedLegacy(page)
+      await openLegacy(page)
+      await expect(typeBadge(page, 'Software')).toBeVisible()
+      expect(await readStored(page, LEGACY_ID)).toBe(record.text)
+    })
+
+    test('is saved at 0.2.0 as software, file and index entry, on the next change', async ({
+      page,
+    }) => {
+      await seedLegacy(page)
+      await openLegacy(page)
       await cardByTitle(page, 'Idea').click()
       await page.keyboard.press('Backspace')
       await expect(cards(page)).toHaveCount(1)
@@ -328,7 +346,7 @@ test.describe('importing and replacing across project types', () => {
   const LABEL = { software: 'Software', office: 'Office' }
   const mismatchMessage = (file, target) =>
     problem('STORE_TYPE_MISMATCH', {
-      params: { fileType: NOUN[file], projectType: NOUN[target] },
+      params: { fileDescription: NOUN[file], projectDescription: NOUN[target] },
     }).message
 
   // The text of a starter project file named `name`: of `type`, or the 0.1.0 file with none.

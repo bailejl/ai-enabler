@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, applyCommand } from '../commands/index.js'
-import { makeMemoryProject } from '../commands/testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
 import { validateProjectFile } from '../schema/validate.js'
 import { STEP_DATA_FIELDS } from '../step.js'
 import { problem } from './problem.js'

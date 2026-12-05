@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validateProjectFile } from '../schema/validate.js'
 import { MAX_ECHOED_TEXT, shorten } from '../text.js'
 import { dataCompleteProblems, GATE_STEP_FIELDS } from './dataComplete.js'
-import { makeMemoryProject } from '../commands/testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
 
 const step = (id, label, data = {}) => ({
   id,

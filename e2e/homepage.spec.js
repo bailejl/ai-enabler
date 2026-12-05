@@ -5,6 +5,16 @@ import { withContentHash } from '../src/flow/projectFile.js'
 import { CURRENT_SCHEMA_VERSION } from '../src/flow/schema/version.js'
 import { scan } from './axe.js'
 import { flushConsole, recordsIn } from './console.js'
+import {
+  announcer,
+  cardFor,
+  cardItems,
+  cardLink,
+  chooseAction,
+  menuButton,
+  projectsRegion,
+  storageProblems,
+} from './home.js'
 import { FILES_STORE, abortFileWrites, readIndex, readStored, seedProjects } from './store.js'
 import {
   EXPORT_BUTTON_NAME,
@@ -18,21 +28,8 @@ import {
 
 test.use({ timezoneId: 'UTC' })
 
-const projectsRegion = (page) => page.getByRole('region', { name: 'Projects' })
-// The cards, not the items of an open card menu.
-const cardItems = (page) => projectsRegion(page).locator('.projects__list > li')
 const EMPTY_TEXT = 'No projects yet. Create one or import a project file.'
-const announcer = (page) => page.locator('[aria-live="polite"]')
-const storageProblems = (page) => page.getByRole('region', { name: 'Storage problems' })
-const menuButton = (page, name) => page.getByRole('button', { name: `More actions for ${name}` })
-const cardLink = (page, name) => page.getByRole('link', { name: `Open ${name}`, exact: true })
-const cardFor = (page, name) => cardItems(page).filter({ has: cardLink(page, name) })
 const cardNames = (page) => cardItems(page).getByRole('link')
-// Opens the card's menu and chooses `action`.
-const chooseAction = async (page, name, action) => {
-  await menuButton(page, name).click()
-  await cardFor(page, name).getByRole('button', { name: action, exact: true }).click()
-}
 const allowWrites = (page, allowed) =>
   page.evaluate((value) => {
     window.allowFileWrites = value

@@ -98,7 +98,7 @@ export const useHomepage = ({ announce }) => {
   )
   const cancelDialog = useCallback(() => dispatch({ type: HOME_EVENT.dialogCancelled }), [dispatch])
 
-  const chooseType = useCallback(
+  const chooseProjectType = useCallback(
     (projectType) => dispatch({ type: HOME_EVENT.projectTypeChosen, projectType }),
     [dispatch],
   )
@@ -195,13 +195,13 @@ export const useHomepage = ({ announce }) => {
   }, [])
 
   // A file chosen for a card replaces the homepage import's outcome line, and the reverse.
-  const { resetImport } = replaceFlow
+  const { resetImport, importFile } = replaceFlow
   const replaceFromFile = useCallback(
     (file) => {
       dispatch({ type: HOME_EVENT.importDismissed })
-      return replaceFlow.importFile(file)
+      return importFile(file)
     },
-    [dispatch, replaceFlow],
+    [dispatch, importFile],
   )
 
   // "Import project": a new project, no confirmation, under the file's id unless it is taken. Not
@@ -257,7 +257,7 @@ export const useHomepage = ({ announce }) => {
     openRename,
     openDelete,
     cancelDialog,
-    chooseType,
+    chooseProjectType,
     create,
     rename: (name) => runExclusive(() => rename(name)),
     duplicate: (id, name) =>

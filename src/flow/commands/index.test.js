@@ -9,7 +9,8 @@ import {
   unknownCommand,
 } from './index.js'
 import { MAX_ECHOED_TEXT } from '../text.js'
-import { makeMemoryProject, makeRun, onlyProblem } from './testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
+import { makeRun, onlyProblem } from './testHelpers.js'
 
 const newId = () => 'project-1'
 const run = makeRun(newId)

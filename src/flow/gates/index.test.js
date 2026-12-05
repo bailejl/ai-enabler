@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validateProjectFile } from '../schema/validate.js'
 import { MAX_ECHOED_TEXT } from '../text.js'
 import { GATES, allProblems, isKnownGate, runGate } from './index.js'
-import { makeMemoryProject } from '../commands/testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
 
 const project = makeMemoryProject()
 const registry = { alpha: () => [], beta: () => [] }

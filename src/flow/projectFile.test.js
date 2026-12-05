@@ -12,7 +12,7 @@ import { validateProjectFile } from './schema/validate.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { createStarterProject } from '../testHelpers.js'
 import { initialNodes, initialEdges } from './initialFlow.js'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const markedFixtureText = import.meta.glob('./schema/fixtures/0.1.0-marked.json', {
   eager: true,

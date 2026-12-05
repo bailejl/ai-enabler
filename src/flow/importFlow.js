@@ -102,17 +102,18 @@ const describeProjectType = (type) => {
 
 /**
  * The problems of replacing a project of `targetType` with the parsed `file` (parseImport's
- * `file`, already upgraded, so a file saved before project types is software): none when the types
- * match or when `targetType` is undefined (an import with no target), else one STORE_TYPE_MISMATCH.
+ * `file`, already upgraded): none when the types match, else one STORE_TYPE_MISMATCH. Both sides
+ * read through typeOf, so a project or file saved before project types counts as software.
  */
 export const checkReplaceType = (targetType, file) => {
   const fileType = typeOf(file.project)
-  if (targetType === undefined || targetType === fileType) return []
+  const projectType = typeOf({ type: targetType })
+  if (projectType === fileType) return []
   return [
     problem('STORE_TYPE_MISMATCH', {
       params: {
-        fileType: describeProjectType(fileType),
-        projectType: describeProjectType(targetType),
+        fileDescription: describeProjectType(fileType),
+        projectDescription: describeProjectType(projectType),
       },
     }),
   ]

@@ -8,6 +8,7 @@ import {
   typeOf,
   convertProjectType,
 } from './projectType.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const deepFreeze = (value) => {
   if (typeof value === 'object' && value !== null) {
@@ -105,11 +106,12 @@ describe('typeOf', () => {
 })
 
 describe('convertProjectType', () => {
-  const memoryProject = () => ({
-    project: { id: 'p1', name: 'Checkout', type: 'software' },
-    nodes: [{ id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'A' } }],
-    edges: [{ id: 'a->b', source: 'a', target: 'b' }],
-  })
+  const memoryProject = () =>
+    makeMemoryProject({
+      project: { id: 'p1' },
+      nodes: [{ id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'A' } }],
+      edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+    })
 
   it('sets the new type', () => {
     expect(convertProjectType(memoryProject(), 'office').project.type).toBe('office')

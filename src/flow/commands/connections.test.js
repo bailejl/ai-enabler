@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { makeMemoryProject, makeRun, onlyProblem } from './testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
+import { makeRun, onlyProblem } from './testHelpers.js'
 
 const newId = () => 'conn-new'
 

@@ -16615,7 +16615,7 @@ var catalog_default = {
 		"severity": "error",
 		"title": "File is a different project type",
 		"summary": "A project file was chosen to replace a project of the other type, software or office. A project's type is fixed, so nothing was changed.",
-		"message": "This file is {fileType}, and this project is {projectType}, so it can't replace it. To use this file, choose Import project on the homepage.",
+		"message": "This file is {fileDescription}, and this project is {projectDescription}, so it can't replace it. To use this file, choose Import project on the homepage.",
 		"fix": "Choose Import project on the homepage to add the file as a new project, or choose a file of the same type to replace this one.",
 		"docs": "#store-type-mismatch",
 		"owner": "app",

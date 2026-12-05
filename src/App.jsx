@@ -201,7 +201,7 @@ function HomeRoute() {
       onOpenRename={home.openRename}
       onOpenDelete={home.openDelete}
       onCancelDialog={home.cancelDialog}
-      onChooseType={home.chooseType}
+      onChooseProjectType={home.chooseProjectType}
       onCreate={home.create}
       onRename={home.rename}
       onDuplicate={home.duplicate}

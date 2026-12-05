@@ -291,8 +291,11 @@ describe('checkReplaceType', () => {
     expect(checkReplaceType(type, file)).toEqual([])
   })
 
-  it('skips the check when there is no target type', () => {
-    expect(checkReplaceType(undefined, officeFile)).toEqual([])
+  it('reads a target with no type as software', () => {
+    expect(checkReplaceType(undefined, softwareFile)).toEqual([])
+    expect(checkReplaceType(undefined, officeFile).map(({ code }) => code)).toEqual([
+      'STORE_TYPE_MISMATCH',
+    ])
   })
 })
 
@@ -339,12 +342,15 @@ describe('reduceImport type check', () => {
     expect(refused.problems.map(({ code }) => code)).toEqual(['STORE_TYPE_MISMATCH'])
   })
 
-  it('skips the check when the project has no type', () => {
+  it.each([
+    ['refuses an office file', 'office', 'error'],
+    ['asks to confirm a software file', 'software', 'confirming'],
+  ])('reads a project with no type as software: %s', (_case, fileType, stateType) => {
     const { state } = reduceImport(
       INITIAL_IMPORT_STATE,
-      parsedFor({ id: 'p3', name: 'Untyped' }, fileOf('office')),
+      parsedFor({ id: 'p3', name: 'Untyped' }, fileOf(fileType)),
     )
-    expect(state.type).toBe('confirming')
+    expect(state.type).toBe(stateType)
   })
 
   it('reports a file that failed to parse, not a type mismatch', () => {

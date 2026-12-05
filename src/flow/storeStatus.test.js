@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeMemoryProject } from './commands/testHelpers.js'
+import { makeMemoryProject } from './testHelpers.js'
 import { problem } from './diagnostics/problem.js'
 import {
   INITIAL_STORE_STATUS,

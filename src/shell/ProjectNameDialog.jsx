@@ -8,7 +8,7 @@ export const FIXED_TYPE_TEXT =
  * A modal dialog with one required project name field, for create and rename. `problems` are the
  * problems of the last refused submit: the field is marked invalid and described by them, and
  * focus returns to it. Mounted only while open, so closing it is unmounting it.
- * Given a `type` (the chosen project type) and `onTypeChange`, it also shows the "Project type"
+ * Given a `projectType` (the chosen one) and `onProjectTypeChange`, it also shows the "Project type"
  * choice, which create passes and rename does not.
  */
 export default function ProjectNameDialog({
@@ -17,8 +17,8 @@ export default function ProjectNameDialog({
   submitText,
   initialName = '',
   problems,
-  type,
-  onTypeChange,
+  projectType,
+  onProjectTypeChange,
   onSubmit,
   onCancel,
 }) {
@@ -83,7 +83,7 @@ export default function ProjectNameDialog({
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? problemsId : undefined}
         />
-        {type !== undefined && (
+        {projectType !== undefined && (
           <fieldset className="dialog__types" aria-describedby={typeHintId}>
             <legend>Project type</legend>
             {PROJECT_TYPES.map((value) => (
@@ -92,8 +92,8 @@ export default function ProjectNameDialog({
                   type="radio"
                   name={typeGroupName}
                   value={value}
-                  checked={value === type}
-                  onChange={() => onTypeChange(value)}
+                  checked={value === projectType}
+                  onChange={() => onProjectTypeChange(value)}
                 />
                 {projectTypeLabel(value)}
               </label>
