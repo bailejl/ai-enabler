@@ -688,6 +688,17 @@ PR A ends after Slice 3; PR B is Slices 4–7.
 - Clipboard e2e with real reads runs in Chromium only. The refused and absent paths are stubbed and run in every browser project.
 - `catalog.json` and the plugin bundle: PR A (new code) and PR B (`docs` rewrite) each rebuild and merge alone, one at a time with E3a.
 
+## Plan Review Summary
+
+Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance, Design, UX, Strategic, Parallelization.
+
+- Acceptance: needs-revision, then approve. **Resolved blocker**: Slice 4 - problem pages showed raw `{placeholders}` from catalog `message`; now `summary`, with a no-placeholder assertion. **Resolved blocker**: Slice 3 - no scenario for an absent clipboard API; added, with two refused presses. Missing scenarios added (guide render positive path, 200 cap on the clipboard, suppressed count, download after a refused copy, shell checks); Thens sharpened; AC23 branch chosen in Step 0.1.
+- Design: 6 warnings, all applied: one `problemHash` for the URL scheme; `docsFor` in `problem.js`; guide parser in `src/flow/diagnostics/` reusing D2's constants, with a glob-vs-`readGuides` parity test; lazy problem pages; N17's `problems/X` test rows listed; one `writeClipboard` helper and an injectable `useReportProblem` hook. The leave-guard seam is recorded at Step 0.1.
+- UX: 9 warnings. Applied: persistent status region with focus kept on the button; page content order, next steps, keep-until-reload note, external-link marking; index semantics and `overflow-wrap`; DevTools page context. Kept per accepted decisions and logged in Risks: same-tab Help links (the list is gone after Back, now asserted), silent unknown-code rewrite, native `disabled` buttons with the empty line read first.
+- Strategic: 3 warnings, all applied: lazy guide loading; Step 0.1 is a hard gate that re-runs review if N17 seams differ; two PRs recommended (A = Slices 1–3, B = Slices 4–7), with the `docs` rewrite moved into Slice 4.
+- Parallelization: approve. Wave 5 slices now state they add no CSS.
+- `plan_waves.py`: no collisions, no scope mismatches. `plan_falsifiers.py`: none missing.
+
 ## Build Progress
 
 ### Slices (grouped by wave)
