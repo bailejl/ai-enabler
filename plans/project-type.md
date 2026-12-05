@@ -3,7 +3,8 @@
 **Created**: 2026-11-22
 **Branch**: feat/project-type
 **Status**: in-progress (approved 2026-11-22, by the user, with AC18, AC19 and Duplicate as on cards only)
-**Examination**: not-applicable (standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR)
+**Examination**: not-applicable
+**Examination reason**: standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/project-type.md` (AC1–AC17, gate passed 2026-11-22). Issue #28, row 9 of `plans/mvp-order.md`.
 **Build waits for**: E1 (`feat/homepage`, plan `plans/homepage.md`) to merge, and with it R4 and D2. Slice 0 is blocked on that merge and re-checks E1's names.
