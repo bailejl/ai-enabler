@@ -16,7 +16,7 @@ import {
   readIndex,
   readStored,
   seedProjects,
-  preE2Record,
+  untypedProjectRecord,
   waitForStored,
 } from './store.js'
 import { openStarterProject, starterRecordAs, withoutHash } from './views.js'
@@ -165,7 +165,7 @@ test.describe('the type badge', () => {
     // Seeds the record saved before project types and shows the homepage.
     const seedLegacy = async (page) => {
       await page.goto('/#/')
-      const record = await preE2Record(LEGACY_ID)
+      const record = await untypedProjectRecord(LEGACY_ID)
       await seedProjects(page, [record])
       await page.reload()
       return record
@@ -263,7 +263,7 @@ test.describe('duplicating as the other type', () => {
   test('a project saved before project types is copied as office and stays Software', async ({
     page,
   }) => {
-    await openHomeWith(page, [await preE2Record('legacy')])
+    await openHomeWith(page, [await untypedProjectRecord('legacy')])
     await menuButton(page, 'Legacy').click()
     await expect(menuItem(page, 'Legacy', 'Duplicate as office')).toBeVisible()
     await expect(menuItem(page, 'Legacy', 'Duplicate as software')).toHaveCount(0)

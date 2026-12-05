@@ -1290,12 +1290,13 @@ describe('the project type', () => {
 
   it('keeps the type office after each tool', async () => {
     const { call, store } = await officeHost()
-    const outcomes = []
-    for (const [name, args] of ACTING_RUNS) {
+    // One tool at a time, in order: each run sees the project the previous one left.
+    const outcomes = await ACTING_RUNS.reduce(async (done, [name, args]) => {
+      const previous = await done
       const result = await call(name, args)
       const { content } = await call('get_project')
-      outcomes.push({ name, isError: result.isError, type: content.project.project.type })
-    }
+      return [...previous, { name, isError: result.isError, type: content.project.project.type }]
+    }, Promise.resolve([]))
     expect(outcomes.filter(({ isError }) => isError)).toEqual([])
     expect(outcomes.filter(({ type }) => type !== 'office')).toEqual([])
     expect(JSON.parse(store.files.get('office.json')).project.type).toBe('office')

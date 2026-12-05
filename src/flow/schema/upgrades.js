@@ -8,11 +8,11 @@ const dropModifiedBy = ({ modifiedBy: _stray, ...file }) => file
 // Every project before 0.2.0 was a software map. This is the meaning of an untyped old file, so it
 // stays a literal here and never reads DEFAULT_PROJECT_TYPE: a later change to the default for new
 // projects must not rewrite old files.
-const PRE_0_2_0_PROJECT_TYPE = 'software'
+const UNTYPED_PROJECT_TYPE = 'software'
 
-const addPre020Type = (file) => ({
+const addTypeToUntypedProject = (file) => ({
   ...file,
-  project: { ...file.project, type: PRE_0_2_0_PROJECT_TYPE },
+  project: { ...file.project, type: UNTYPED_PROJECT_TYPE },
 })
 
 // Ordered upgrade hops, oldest first. Each is { from, to, upgrade }, where upgrade takes a file at
@@ -20,7 +20,7 @@ const addPre020Type = (file) => ({
 // stamps schemaVersion itself, so an upgrade only changes the data.
 export const REGISTRY = Object.freeze([
   { from: '0.0.0', to: '0.1.0', upgrade: dropModifiedBy },
-  { from: '0.1.0', to: '0.2.0', upgrade: addPre020Type },
+  { from: '0.1.0', to: '0.2.0', upgrade: addTypeToUntypedProject },
 ])
 
 // The hops from a version up to current, or null when the chain breaks. Bounded by the registry

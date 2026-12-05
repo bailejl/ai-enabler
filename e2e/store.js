@@ -54,9 +54,9 @@ const inStore = (page, operation, value = null) =>
  */
 export const seedProjects = (page, records) => inStore(page, 'seed', records)
 
-const PRE_E2_SCHEMA_VERSION = '0.1.0'
-const PRE_E2_MODIFIED_AT = '2026-11-22T10:00:00.000Z'
-const PRE_E2_STEPS = [
+const UNTYPED_SCHEMA_VERSION = '0.1.0'
+const UNTYPED_MODIFIED_AT = '2026-11-22T10:00:00.000Z'
+const UNTYPED_STEPS = [
   { id: 'idea', label: 'Idea', x: 0 },
   { id: 'build', label: 'Build', x: 200 },
 ].map(({ id, label, x }) => ({
@@ -70,15 +70,15 @@ const PRE_E2_STEPS = [
  * A project as the app saved it before project types: a 0.1.0 file of two connected steps and an
  * index entry with no `type`, as `{ id, name, modifiedAt, text }` for `seedProjects`.
  */
-export const preE2Record = async (
+export const untypedProjectRecord = async (
   id,
-  { name = 'Legacy', modifiedAt = PRE_E2_MODIFIED_AT } = {},
+  { name = 'Legacy', modifiedAt = UNTYPED_MODIFIED_AT } = {},
 ) => {
   const file = await withContentHash({
-    schemaVersion: PRE_E2_SCHEMA_VERSION,
+    schemaVersion: UNTYPED_SCHEMA_VERSION,
     exportedAt: modifiedAt,
     project: { id, name },
-    nodes: PRE_E2_STEPS,
+    nodes: UNTYPED_STEPS,
     edges: [{ id: 'idea->build', source: 'idea', target: 'build' }],
   })
   return { id, name, modifiedAt, text: serializeProjectFile(file) }

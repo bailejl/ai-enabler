@@ -1,5 +1,10 @@
 import { problem } from './diagnostics/problem.js'
-import { serializeProjectFile, toProjectFile, withContentHash } from './projectFile.js'
+import {
+  pickProjectFields,
+  serializeProjectFile,
+  toProjectFile,
+  withContentHash,
+} from './projectFile.js'
 
 export const SORT = Object.freeze({ modified: 'modified', name: 'name' })
 
@@ -63,7 +68,8 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
    */
   const save = (memoryProject) => {
     const changedAt = now()
-    const { id, name, type } = memoryProject.project
+    const header = pickProjectFields(memoryProject.project)
+    const { id, name } = header
     return enqueue(id, async () => {
       const modifiedAt = changedAt.toISOString()
       try {
@@ -71,7 +77,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
         const text = serializeProjectFile(
           await withContentHash(toProjectFile({ ...memoryProject, now: changedAt })),
         )
-        await adapter.put({ id, name, modifiedAt, type }, text)
+        await adapter.put({ ...header, modifiedAt }, text)
         return succeed({ modifiedAt })
       } catch {
         return failWith('STORE_WRITE_FAILED', { id, name })

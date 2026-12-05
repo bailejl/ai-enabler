@@ -70,10 +70,10 @@ describe('project store', () => {
     expect(imported.file.project).toEqual({ id: 'p1', name: 'Checkout', type: 'software' })
   })
 
-  it('writes the project type into the index entry on every save', async () => {
-    const store = createProjectStore(createMemoryStoreAdapter())
-    await store.save(makeMemoryProject({ project: { id: 'p1', name: 'Invoices', type: 'office' } }))
-    expect(types(await store.list())).toEqual(['office'])
+  it('writes the project type into an index entry saved before project types', async () => {
+    const adapter = createMemoryStoreAdapter()
+    await adapter.put({ id: 'p1', name: 'Invoices', modifiedAt: '2026-11-22T10:00:00.000Z' }, '{}')
+    const store = createProjectStore(adapter)
     await store.save(makeMemoryProject({ project: { id: 'p1', name: 'Invoices', type: 'office' } }))
     expect(types(await store.list())).toEqual(['office'])
   })

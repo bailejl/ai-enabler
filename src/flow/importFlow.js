@@ -1,5 +1,5 @@
 import { problem } from './diagnostics/problem.js'
-import { toMemoryProject } from './projectFile.js'
+import { pickProjectFields, toMemoryProject } from './projectFile.js'
 import { projectTypeLabel, typeOf } from './projectType.js'
 import { toRejection } from './problemsView.js'
 import { formatCount } from './text.js'
@@ -87,7 +87,7 @@ const acceptFile = (state, { result: { file, edited, changedBy }, project }) => 
       incomingName: file.project.name,
       message,
       // The open project when the file was read: the confirm event brings the newest one.
-      project: { id: project.id, name: project.name, type: project.type },
+      project: pickProjectFields(project),
     },
     // The dialog shows the notices, so a file with one speaks it when the dialog opens.
     { announcement: notices.length > 0 ? `${message} ${notices.join(' ')}` : null },
@@ -123,15 +123,14 @@ export const checkReplaceType = (targetType, file) => {
 // confirmation, as a list of import errors.
 const receiveFile = (state, event) => {
   if (!event.result.ok) return rejectFile(event.result.problems)
-  const mismatch = checkReplaceType(event.project.type, event.result.file)
+  const mismatch = checkReplaceType(event.project?.type, event.result.file)
   return mismatch.length > 0 ? rejectFile(mismatch) : acceptFile(state, event)
 }
 
 // The replacement keeps the open project's id and takes the file's name and type. The open project
 // is the one the confirm event brings, so a rename or edit while the dialog was open is not undone.
 const confirmReplace = (state, { project: current = state.project }) => {
-  const { name, type } = state.file.project
-  const project = { id: current.id, name, type }
+  const project = pickProjectFields({ ...state.file.project, id: current.id })
   const announcement = describeImported(project.name, state.file.nodes.length, state.notices)
   return transition(
     { type: IMPORT_IDLE, status: announcement },

@@ -20,7 +20,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An MCP save lays out only the steps still at the start position (0, 0) and keeps the steps the user moved.
 - Save files move to schema 0.2.0, which requires `project.type`. Older files open as software.
 - Replace from file refuses a file of the other project type and points to Import project instead.
-
 - Edits run through the command layer; rejected edits and import problems are listed with their fixes; connections drawn in the app get UUID ids (import still accepts any id).
 
 ## [0.1.0] - 2026-11-22

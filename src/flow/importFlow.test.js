@@ -333,7 +333,7 @@ describe('reduceImport type check', () => {
     expect(state.type).toBe('confirming')
   })
 
-  it('counts an older file, upgraded to software, as software in both directions', () => {
+  it('counts a software file, as an older file upgrades to, as software in both directions', () => {
     const upgraded = fileOf('software')
     expect(reduceImport(INITIAL_IMPORT_STATE, parsedFor(software, upgraded)).state.type).toBe(
       'confirming',

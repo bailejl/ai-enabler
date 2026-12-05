@@ -17707,12 +17707,12 @@ var compareSemver = (left, right) => {
 };
 // src/flow/schema/upgrades.js
 var dropModifiedBy = ({ modifiedBy: _stray, ...file }) => file;
-var PRE_0_2_0_PROJECT_TYPE = "software";
-var addPre020Type = (file) => ({
+var UNTYPED_PROJECT_TYPE = "software";
+var addTypeToUntypedProject = (file) => ({
 	...file,
 	project: {
 		...file.project,
-		type: PRE_0_2_0_PROJECT_TYPE
+		type: UNTYPED_PROJECT_TYPE
 	}
 });
 var REGISTRY = Object.freeze([{
@@ -17722,7 +17722,7 @@ var REGISTRY = Object.freeze([{
 }, {
 	from: "0.1.0",
 	to: "0.2.0",
-	upgrade: addPre020Type
+	upgrade: addTypeToUntypedProject
 }]);
 var findPath = (registry, from, current) => {
 	const hops = [];
@@ -17873,8 +17873,9 @@ var toExportNode = (node) => ({
 	data: pick(node.data, STEP_DATA_FIELDS)
 });
 var toExportEdge = (edge) => pick(edge, EDGE_FIELDS);
+var pickProjectFields = (project) => pick(project, PROJECT_FIELDS);
 var toMemoryProject = ({ project, nodes, edges }) => ({
-	project: pick(project, PROJECT_FIELDS),
+	project: pickProjectFields(project),
 	nodes: nodes.map(toExportNode),
 	edges: edges.map(toExportEdge)
 });

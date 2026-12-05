@@ -151,8 +151,7 @@ export const createProjectLibrary = (
       if (!listed.ok) return listed
       const takenIds = listed.projects.map((entry) => entry.id)
       const id = chooseImportId(file.project.id, takenIds, newId)
-      const { name, type } = file.project
-      const project = toMemoryProject({ ...file, project: { id, name, type } })
+      const project = toMemoryProject({ ...file, project: { ...file.project, id } })
       const saved = await store.save(project)
       if (!saved.ok) return saved
       return { ok: true, problems: [], project, isNewId: id !== file.project.id }
