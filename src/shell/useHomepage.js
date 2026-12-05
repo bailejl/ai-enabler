@@ -164,6 +164,9 @@ export const useHomepage = ({ announce }) => {
 
   // A card's "Replace from file": the shared import flow, with the card as the project it replaces.
   // The file's map is saved under the card's id, which also repairs a card that cannot be opened.
+  // A menu pick only names the card; the card is bound when its file is chosen, so a later pick
+  // whose picker is still open or was closed does not take over a file that is still loading.
+  const pickedTarget = useRef({ target: null, focus: null })
   const replaceTarget = useRef(null)
   const replaceFocusRef = useRef(null)
   const getReplaceTarget = useCallback(() => replaceTarget.current, [])
@@ -190,14 +193,15 @@ export const useHomepage = ({ announce }) => {
   })
   // Called as the card's menu hands focus back to its button, so focus returns there afterwards.
   const chooseReplaceTarget = useCallback((id, name, type) => {
-    replaceTarget.current = { id, name, type }
-    replaceFocusRef.current = document.activeElement
+    pickedTarget.current = { target: { id, name, type }, focus: document.activeElement }
   }, [])
 
   // A file chosen for a card replaces the homepage import's outcome line, and the reverse.
   const { resetImport, importFile } = replaceFlow
   const replaceFromFile = useCallback(
     (file) => {
+      replaceTarget.current = pickedTarget.current.target
+      replaceFocusRef.current = pickedTarget.current.focus
       dispatch({ type: HOME_EVENT.importDismissed })
       return importFile(file)
     },

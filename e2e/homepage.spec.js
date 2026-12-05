@@ -688,6 +688,37 @@ test.describe('replacing a card from a file', () => {
     )
     expect(failures).toHaveLength(1)
   })
+
+  // Holds every file read until the page calls window.releaseFileReads(), as a slow disk would.
+  const holdFileReads = () => {
+    const read = Blob.prototype.text
+    const gate = {}
+    const released = new Promise((resolve) => {
+      gate.release = resolve
+    })
+    window.releaseFileReads = () => gate.release()
+    Blob.prototype.text = async function text() {
+      await released
+      return read.call(this)
+    }
+  }
+
+  test('a file still loading replaces the card it was chosen for, not one picked after it', async ({
+    page,
+    diagnostics,
+  }) => {
+    diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
+    await page.addInitScript(holdFileReads)
+    await openHomeWith(page, [...CHECKOUT, ['p2', 'Invoices', '2026-11-21T10:00:00.000Z']])
+    await replaceWith(page, 'Checkout', await fileNamed('Payments'))
+    // The second card's file picker opens and is closed with no file chosen.
+    await chooseAction(page, 'Invoices', 'Replace from file')
+    await page.evaluate(() => window.releaseFileReads())
+    await expect(confirm(page)).toHaveAccessibleName('Replace Checkout with Payments?')
+    await confirm(page).getByRole('button', { name: 'Replace map' }).click()
+    await expect(cardLink(page, 'Payments')).toHaveAttribute('href', '#/projects/p1')
+    await expect(cardLink(page, 'Invoices')).toHaveAttribute('href', '#/projects/p2')
+  })
 })
 
 test.describe('importing a project on the homepage', () => {
