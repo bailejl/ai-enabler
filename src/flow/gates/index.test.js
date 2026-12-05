@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { validateProjectFile } from '../schema/validate.js'
 import { MAX_ECHOED_TEXT } from '../text.js'
 import { GATES, allProblems, isKnownGate, runGate } from './index.js'
+import { makeMemoryProject } from '../testHelpers.js'
 
-const project = { project: { id: 'p-1', name: 'Checkout' }, nodes: [], edges: [] }
+const project = makeMemoryProject()
 const registry = { alpha: () => [], beta: () => [] }
 
 const step = (id, label, data = {}) => ({
@@ -142,7 +143,7 @@ describe('allProblems', () => {
   const marker = (code) => ({ code })
 
   it('lists the project rules first, then each gate in registry order', () => {
-    const broken = { ...project, project: { id: 'p-1', name: '' } }
+    const broken = makeMemoryProject({ project: { name: '' } })
     const registry = { alpha: () => [marker('A')], beta: () => [marker('B1'), marker('B2')] }
     const codes = allProblems(broken, registry).map(({ code }) => code)
     const rules = validateProjectFile(broken).problems.map(({ code }) => code)

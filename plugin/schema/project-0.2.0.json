@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://bailejl.github.io/ai-enabler/schema/project-0.1.0.json",
-  "title": "AI Enabler project file, schema 0.1.0",
+  "$id": "https://bailejl.github.io/ai-enabler/schema/project-0.2.0.json",
+  "title": "AI Enabler project file, schema 0.2.0",
   "description": "A value stream map saved by AI Enabler. This schema cannot express every rule the app checks: connections that form a loop, repeated step or connection ids, connections whose source or target is not a step in the file, connections from a step to itself, a second connection with the same source and target, and a `modifiedBy.at` that is not a real ISO 8601 time are rejected by the app only. Fields not listed here are allowed and ignored.",
   "type": "object",
   "required": ["schemaVersion", "project", "nodes", "edges"],
   "properties": {
     "schemaVersion": {
-      "const": "0.1.0"
+      "const": "0.2.0"
     },
     "contentHash": {
       "description": "Written as sha256- and the lowercase hex SHA-256 of the file's canonical JSON without this field. The app accepts any value: a missing or wrong hash only makes it show a changed-outside notice."
@@ -32,7 +32,7 @@
     },
     "project": {
       "type": "object",
-      "required": ["id", "name"],
+      "required": ["id", "name", "type"],
       "properties": {
         "id": {
           "type": "string",
@@ -42,6 +42,11 @@
           "description": "Not blank.",
           "type": "string",
           "pattern": "\\S"
+        },
+        "type": {
+          "description": "The project type, chosen when the project is created and fixed after that. A file saved before schema 0.2.0 has no type and reads as software.",
+          "type": "string",
+          "enum": ["software", "office"]
         }
       }
     },

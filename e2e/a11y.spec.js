@@ -100,6 +100,14 @@ test('a selected step and a selected connection have no axe violations', async (
   await expectNoViolations(page)
 })
 
+test('the create dialog with its project type group has no axe violations', async ({ page }) => {
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'New project' }).click()
+  const group = page.getByRole('dialog', { name: 'New project' }).getByRole('group')
+  await expect(group).toHaveAccessibleName('Project type')
+  await expectNoViolations(page)
+})
+
 const toRgbString = (hex) => {
   const [red, green, blue] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16))
   return `rgb(${red}, ${green}, ${blue})`

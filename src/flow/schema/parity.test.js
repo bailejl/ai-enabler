@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { COMMANDS, isToolEntry } from '../commands/index.js'
-import projectSchema from '../../../public/schema/project-0.1.0.json'
+import projectSchema from '../../../public/schema/project-0.2.0.json'
 
 // Only MCP commands count: a UI-only command (flagged `uiOnly`) is not a tool, so a client cannot
 // use it to set a field.
@@ -52,6 +52,7 @@ const STEP_METRICS = ['pt', 'lt', 'ca', 'queue', 'batch']
 // Path -> the command arguments that set it.
 const MAPPING = {
   'project.name': ['create_project.name', 'rename_project.name'],
+  'project.type': ['create_project.type'],
   'nodes[].data.label': ['add_step.name', 'update_step.name'],
   ...Object.fromEntries(
     STEP_METRICS.map((field) => [

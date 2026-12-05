@@ -8,6 +8,7 @@ describe('createStarterMemoryProject', () => {
     expect(createStarterMemoryProject({ newId: () => 'fixed-id' }).project).toEqual({
       id: 'fixed-id',
       name: 'Untitled Project',
+      type: 'software',
     })
   })
 
@@ -42,10 +43,11 @@ describe('createStarterProject', () => {
     expect(createStarterProject({ newId: () => 'fixed-id' }).id).toBe('fixed-id')
   })
 
-  it('returns exactly the id and the default name', () => {
+  it('returns exactly the id, the default name and the default project type', () => {
     expect(createStarterProject({ newId: () => 'fixed-id' })).toEqual({
       id: 'fixed-id',
       name: 'Untitled Project',
+      type: 'software',
     })
   })
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect } from '@playwright/test'
+import { CURRENT_SCHEMA_VERSION } from '../src/flow/schema/version.js'
 import { STEP_TYPE } from '../src/flow/step.js'
 import { DEV_COMMAND_EVENT, DEV_COMMAND_READY_ATTRIBUTE } from '../src/shell/devCommand.js'
 import { cards } from './canvas.js'
@@ -39,16 +40,25 @@ export const fixtureRecord = (fixture, modifiedAt = STARTER_MODIFIED_AT) => {
 export const withoutHash = (file) =>
   Object.fromEntries(Object.entries(file).filter(([key]) => key !== 'contentHash'))
 
-/** The starter fixture saved as project `id` (and `name`, if given), its hash recomputed so it reads as unedited. */
-export const starterRecordAs = async (id, { name, modifiedAt = STARTER_MODIFIED_AT } = {}) => {
+/**
+ * The starter fixture saved as project `id` (and `name`, if given), its hash recomputed so it reads
+ * as unedited. With a `type` it is a current-schema file and index entry of that type; without,
+ * it is the file as saved before project types, with no type anywhere.
+ */
+export const starterRecordAs = async (
+  id,
+  { name, modifiedAt = STARTER_MODIFIED_AT, type } = {},
+) => {
   const file = JSON.parse(fixtureRecord(STARTER_FIXTURE).text)
   const rest = withoutHash(file)
-  const project = { id, name: name ?? rest.project.name }
-  const moved = await withContentHash({ ...rest, project })
+  const project = { id, name: name ?? rest.project.name, ...(type && { type }) }
+  const schemaVersion = type ? CURRENT_SCHEMA_VERSION : rest.schemaVersion
+  const moved = await withContentHash({ ...rest, schemaVersion, project })
   return {
     id,
     name: moved.project.name,
     modifiedAt,
+    ...(type && { type }),
     text: serializeProjectFile(moved),
   }
 }

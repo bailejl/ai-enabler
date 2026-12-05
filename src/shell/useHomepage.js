@@ -5,6 +5,7 @@ import {
   FOCUS,
   actionAnnouncement,
   describeHomeImport,
+  duplicateAsAnnouncement,
   focusAfterRemove,
   reduceHome,
 } from '../flow/homeFlow.js'
@@ -97,10 +98,15 @@ export const useHomepage = ({ announce }) => {
   )
   const cancelDialog = useCallback(() => dispatch({ type: HOME_EVENT.dialogCancelled }), [dispatch])
 
+  const chooseProjectType = useCallback(
+    (projectType) => dispatch({ type: HOME_EVENT.projectTypeChosen, projectType }),
+    [dispatch],
+  )
+
   // A create that works opens the new project's link; a refused one keeps the dialog open.
   const create = useCallback(
     async (name) => {
-      const created = await library.create(name)
+      const created = await library.create(name, latestState.current.dialog.projectType)
       if (created.ok) window.location.hash = projectHref(created.project.project.id)
       else dispatch({ type: HOME_EVENT.nameRefused, problems: created.problems })
     },
@@ -123,13 +129,14 @@ export const useHomepage = ({ announce }) => {
     [library, reload, dispatch],
   )
 
+  // Duplicate, or Duplicate as `type` when one is given; `announcement` is what a copy announces.
   const duplicate = useCallback(
-    async (id, name) => {
-      const copied = await library.duplicate(id)
+    async (id, announcement, type) => {
+      const copied = await library.duplicate(id, { type })
       if (!copied.ok) return notSaved(id, copied.problems)
       await reload()
       dispatch({ type: HOME_EVENT.duplicated, id, copyId: copied.project.project.id })
-      announce(actionAnnouncement('Duplicated', name))
+      announce(announcement)
     },
     [library, reload, dispatch, notSaved, announce],
   )
@@ -182,19 +189,19 @@ export const useHomepage = ({ announce }) => {
     returnFocusRef: replaceFocusRef,
   })
   // Called as the card's menu hands focus back to its button, so focus returns there afterwards.
-  const chooseReplaceTarget = useCallback((id, name) => {
-    replaceTarget.current = { id, name }
+  const chooseReplaceTarget = useCallback((id, name, type) => {
+    replaceTarget.current = { id, name, type }
     replaceFocusRef.current = document.activeElement
   }, [])
 
   // A file chosen for a card replaces the homepage import's outcome line, and the reverse.
-  const { resetImport } = replaceFlow
+  const { resetImport, importFile } = replaceFlow
   const replaceFromFile = useCallback(
     (file) => {
       dispatch({ type: HOME_EVENT.importDismissed })
-      return replaceFlow.importFile(file)
+      return importFile(file)
     },
-    [dispatch, replaceFlow],
+    [dispatch, importFile],
   )
 
   // "Import project": a new project, no confirmation, under the file's id unless it is taken. Not
@@ -250,9 +257,13 @@ export const useHomepage = ({ announce }) => {
     openRename,
     openDelete,
     cancelDialog,
+    chooseProjectType,
     create,
     rename: (name) => runExclusive(() => rename(name)),
-    duplicate: (id, name) => runExclusive(() => duplicate(id, name)),
+    duplicate: (id, name) =>
+      runExclusive(() => duplicate(id, actionAnnouncement('Duplicated', name))),
+    duplicateAs: (id, name, type) =>
+      runExclusive(() => duplicate(id, duplicateAsAnnouncement(name, type), type)),
     confirmDelete: () => runExclusive(confirmDelete),
     exportProject: (id) => runExclusive(() => exportProject(id)),
     replace: { ...replaceFlow, importFile: replaceFromFile, chooseTarget: chooseReplaceTarget },

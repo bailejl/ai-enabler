@@ -24,7 +24,7 @@ export const readImport = async (file) => {
  * and give focus back to `returnFocusRef` once the dialog (if any) has gone. A rejection keeps
  * focus off it: the status heading takes it, and Dismiss returns it.
  *
- * `getCurrentProject()` returns the `{ id, name }` of the project the import replaces, read when
+ * `getCurrentProject()` returns the `{ id, name, type }` of the project the import replaces, read when
  * a file is parsed and again at confirm, so a change while the dialog is open is not undone and
  * the project keeps its id. The header and a card's "Replace from file" share this hook.
  *

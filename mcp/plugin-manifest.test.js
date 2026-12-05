@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
@@ -71,8 +71,19 @@ describe('.mcp.json', () => {
   })
 })
 
+describe('plugin schema folder', () => {
+  test('holds only the current JSON Schema, so the old version does not linger', () => {
+    expect(readdirSync(fromRoot('plugin/schema'))).toEqual(['project-0.2.0.json'])
+  })
+
+  test('holds the schema that lists project.type', () => {
+    const { properties } = readJson('plugin/schema/project-0.2.0.json').properties.project
+    expect(properties.type.enum).toEqual(['software', 'office'])
+  })
+})
+
 const SCHEMA_MAJOR = readJson(
-  'plugin/schema/project-0.1.0.json',
+  'plugin/schema/project-0.2.0.json',
 ).properties.schemaVersion.const.split('.')[0]
 
 const readSkill = (name) => {

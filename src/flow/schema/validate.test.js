@@ -4,6 +4,7 @@ import { isCatalogCode } from '../diagnostics/problem.js'
 import { initialNodes, initialEdges } from '../initialFlow.js'
 import { STEP_DATA_FIELDS } from '../step.js'
 import { validMarkWith, validMark } from './testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
 
 const step = (id, label, index) => ({
   id,
@@ -16,12 +17,14 @@ const step = (id, label, index) => ({
 const validFile = () => ({
   schemaVersion: '0.0.0',
   exportedAt: '2026-11-14T00:00:00.000Z',
-  project: { id: 'project-1', name: 'Delivery' },
-  nodes: [step('idea', 'Idea', 0), step('plan', 'Plan', 1), step('build', 'Build', 2)],
-  edges: [
-    { id: 'idea->plan', source: 'idea', target: 'plan' },
-    { id: 'plan->build', source: 'plan', target: 'build' },
-  ],
+  ...makeMemoryProject({
+    project: { id: 'project-1', name: 'Delivery' },
+    nodes: [step('idea', 'Idea', 0), step('plan', 'Plan', 1), step('build', 'Build', 2)],
+    edges: [
+      { id: 'idea->plan', source: 'idea', target: 'plan' },
+      { id: 'plan->build', source: 'plan', target: 'build' },
+    ],
+  }),
 })
 
 // Replaces the step at the 1-based position with the result of change(step).
@@ -82,6 +85,10 @@ describe('validateProjectFile: whole file', () => {
     })
   })
 
+  it.each([['software'], ['office']])('accepts the project type %s', (type) => {
+    expect(validateProjectFile(withProject({ type }))).toEqual({ ok: true, problems: [] })
+  })
+
   it.each([
     ['null', null],
     ['undefined', undefined],
@@ -133,11 +140,46 @@ describe('validateProjectFile: whole file', () => {
     ['a null project', { ...validFile(), project: null }],
     ['a string project', { ...validFile(), project: 'Delivery' }],
     ['an array project', { ...validFile(), project: [] }],
-  ])('reports both project problems for %s', (_label, file) => {
+  ])('reports every project problem for %s', (_label, file) => {
     expect(problemsOf(file).map((p) => p.code)).toEqual([
       'FILE_PROJECT_NAME_EMPTY',
       'FILE_PROJECT_ID_MISSING',
+      'FILE_PROJECT_TYPE_INVALID',
     ])
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('reports a project type that is %s as FILE_PROJECT_TYPE_INVALID', (_label, type) => {
+    const [found, ...rest] = problemsOf(withProject({ type }))
+    expect(rest).toEqual([])
+    expect(found).toMatchObject({ code: 'FILE_PROJECT_TYPE_INVALID', field: 'project.type' })
+    expect(found.message).toContain('project.type')
+    expect(found.message).toContain('software')
+    expect(found.message).toContain('office')
+  })
+
+  it.each([
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('keeps a project type that is %s out of the message and in untrusted.value', (_l, type) => {
+    const [found] = problemsOf(withProject({ type }))
+    expect(found.message).toBe(problemsOf(withProject({ type: undefined }))[0].message)
+    expect(found.untrusted).toEqual({ value: type })
+  })
+
+  it('carries no untrusted value for a missing project type', () => {
+    expect(problemsOf(withProject({ type: undefined }))[0]).not.toHaveProperty('untrusted')
   })
 
   it('accepts a whitespace-only project id', () => {
@@ -440,7 +482,7 @@ describe('validateProjectFile: every problem is reported', () => {
   it('reports an empty name, a bad process time and a connection to a missing step', () => {
     const file = {
       ...withData(2, { pt: -1 }),
-      project: { id: 'p', name: '' },
+      project: { ...validFile().project, name: '' },
       edges: [{ id: 'to-ghost', source: 'plan', target: 'ghost' }],
     }
     const problems = problemsOf(file)
@@ -797,6 +839,7 @@ describe('validateProjectFile: messages and codes', () => {
       FILE_NOT_A_PROJECT: null,
       FILE_PROJECT_NAME_EMPTY: withProject({ name: '' }),
       FILE_PROJECT_ID_MISSING: withProject({ id: '' }),
+      FILE_PROJECT_TYPE_INVALID: withProject({ type: 'hardware' }),
       STEP_ID_MISSING: withoutEdges(withStep(2, (node) => ({ ...node, id: 7 }))),
       STEP_ID_DUPLICATE: withoutEdges(withStep(3, (node) => ({ ...node, id: 'plan' }))),
       STEP_POSITION_MISSING: withStep(2, (node) => withoutKey(node, 'position')),
@@ -831,6 +874,7 @@ describe('validateProjectFile: messages and codes', () => {
       'FILE_NOT_A_PROJECT',
       'FILE_PROJECT_ID_MISSING',
       'FILE_PROJECT_NAME_EMPTY',
+      'FILE_PROJECT_TYPE_INVALID',
       'MARK_NOT_AN_OBJECT',
       'MARK_TIME_INVALID',
       'MARK_TOOL_INVALID',
