@@ -1,44 +1,42 @@
-import { useEffect, useRef } from 'react'
-import { describeImportStatus } from '../flow/importFlow.js'
+import { useMemo } from 'react'
+import ProblemsPanel from './ProblemsPanel.jsx'
 
-// Not a live region: the Announcer speaks every outcome, this only keeps it visible. A rejection
-// takes focus on its heading, each time one is shown, so the list is read where the user lands.
-export default function ImportStatus({ state, onDismiss }) {
-  const headingRef = useRef(null)
-  const status = describeImportStatus(state)
-  const isRejected = status?.isError === true
+const IMPORT_STATUS_LABEL = 'Import status'
 
-  useEffect(() => {
-    if (isRejected) headingRef.current?.focus()
-  }, [isRejected, state])
-
+/**
+ * An import's outcome: the outcome line, or the rejection in the shared problems panel with its
+ * Dismiss button. `describe` (describeImportStatus or describeHomeImportStatus, a stable module
+ * function) turns `state` into what shows; the result keeps its identity until `state` changes,
+ * so the panel's heading takes focus once per rejection. `dismissesText` adds Dismiss to the
+ * outcome line too. Not a live region: the Announcer speaks every outcome, this only keeps it
+ * visible.
+ * @param {{ state: object | null, describe: (state: object | null) => object | null,
+ *   onDismiss: () => void, dismissesText?: boolean }} props
+ */
+export default function ImportStatus({ state, describe, onDismiss, dismissesText = false }) {
+  const status = useMemo(() => describe(state), [describe, state])
   if (!status) return null
 
-  if (!isRejected) {
+  if (status.isError) {
     return (
-      <section aria-label="Import status" className="import-status">
-        <p className="import-status__text">{status.text}</p>
-      </section>
+      <ProblemsPanel
+        view={status.view}
+        label={IMPORT_STATUS_LABEL}
+        onDismiss={onDismiss}
+        takesFocus
+        className="import-status"
+      />
     )
   }
 
   return (
-    <section aria-label="Import status" className="import-status import-status--error">
-      <div className="import-status__body">
-        <h2 ref={headingRef} tabIndex={-1} className="import-status__heading">
-          {status.text}
-        </h2>
-        <ul className="import-status__list">
-          {status.items.map((message, index) => (
-            // Messages can repeat, so the position is the identity; the list never reorders.
-            <li key={index}>{message}</li>
-          ))}
-        </ul>
-        {status.more && <p className="import-status__more">{status.more}</p>}
-      </div>
-      <button type="button" className="button" onClick={onDismiss}>
-        Dismiss
-      </button>
+    <section aria-label={IMPORT_STATUS_LABEL} className="import-status">
+      <p className="import-status__text">{status.text}</p>
+      {dismissesText && (
+        <button type="button" className="button" onClick={onDismiss}>
+          Dismiss
+        </button>
+      )}
     </section>
   )
 }

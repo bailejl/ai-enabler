@@ -5,7 +5,7 @@ import {
   IMPORT_EVENT,
   INITIAL_IMPORT_STATE,
   describeImportStatus,
-  fromProjectFile,
+  importNotices,
   reduceImport,
 } from './importFlow.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
@@ -55,37 +55,31 @@ const reduceAll = (events, state = INITIAL_IMPORT_STATE) =>
 const confirmFor = (file) => reduceImport(INITIAL_IMPORT_STATE, parsed(file))
 
 describe('reduceImport confirmation', () => {
-  it('asks the same-name question and keeps the open id', () => {
+  it('asks the same-name question, naming the open project', () => {
     const file = projectFile({ id: 'file-id', name: 'Untitled Project' })
     const { state, announcement, replacement } = confirmFor(file)
 
     expect(state).toMatchObject({
       type: 'confirming',
-      message: 'Replace current map with the imported version of Untitled Project?',
+      message: 'Replace Untitled Project with the imported version of Untitled Project?',
       currentName: 'Untitled Project',
       incomingName: 'Untitled Project',
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: OPEN_PROJECT,
     })
     expect(announcement).toBeNull()
     expect(replacement).toBeNull()
   })
 
-  it('asks the different-name question and takes the file name, even with the same id', () => {
+  it('asks the different-name question, naming both projects', () => {
     const file = projectFile({ id: 'open-id', name: 'Checkout Revamp' })
     const { state } = confirmFor(file)
 
     expect(state).toMatchObject({
       type: 'confirming',
-      message: 'Replace current map with Checkout Revamp?',
+      message: 'Replace Untitled Project with Checkout Revamp?',
       currentName: 'Untitled Project',
       incomingName: 'Checkout Revamp',
-      project: { id: 'open-id', name: 'Checkout Revamp' },
     })
-  })
-
-  it('takes a different file id when the name differs', () => {
-    const { state } = confirmFor(projectFile({ id: 'abc', name: 'Checkout Revamp' }))
-    expect(state.project).toEqual({ id: 'abc', name: 'Checkout Revamp' })
   })
 
   it.each([
@@ -94,8 +88,7 @@ describe('reduceImport confirmation', () => {
     ['a leading space', ' Untitled Project'],
   ])('treats %s as a different name', (_label, name) => {
     const { state } = confirmFor(projectFile({ id: 'open-id', name }))
-    expect(state.message).toBe(`Replace current map with ${name}?`)
-    expect(state.project).toEqual({ id: 'open-id', name })
+    expect(state.message).toBe(`Replace Untitled Project with ${name}?`)
   })
 })
 
@@ -110,16 +103,30 @@ describe('reduceImport outcomes', () => {
 
     expect(replacement).toEqual({
       project: { id: 'open-id', name: 'Untitled Project' },
-      ...fromProjectFile(sameNameFile),
+      nodes: sameNameFile.nodes,
+      edges: sameNameFile.edges,
     })
     expect(announcement).toBe('Imported Untitled Project, 2 steps')
     expect(state).toEqual({ type: 'idle', status: 'Imported Untitled Project, 2 steps' })
   })
 
-  it('replaces the project name and id on confirm for a different-name file', () => {
+  it('keeps the open id and takes the file name for a file with another name and id', () => {
     const file = projectFile({ id: 'abc', name: 'Checkout Revamp' })
     const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
-    expect(replacement.project).toEqual({ id: 'abc', name: 'Checkout Revamp' })
+    expect(replacement.project).toEqual({ id: 'open-id', name: 'Checkout Revamp' })
+  })
+
+  it('keeps the id of the project open at confirm, not the one open when the file was read', () => {
+    const file = projectFile({ id: 'abc', name: 'Checkout Revamp' })
+    const renamed = { id: 'open-id', name: 'Renamed While Asking' }
+    const { replacement } = reduceAll([
+      parsed(file),
+      { type: IMPORT_EVENT.confirm, project: renamed },
+    ])
+    expect(replacement.project).toEqual({ id: 'open-id', name: 'Checkout Revamp' })
+    const moved = { id: 'other-id', name: 'Untitled Project' }
+    const second = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm, project: moved }])
+    expect(second.replacement.project).toEqual({ id: 'other-id', name: 'Checkout Revamp' })
   })
 
   it('says "1 step" for a single step', () => {
@@ -213,6 +220,43 @@ describe('reduceImport outcomes', () => {
   })
 })
 
+describe('reduceImport from a card', () => {
+  const card = { id: 'p1', name: 'Checkout' }
+  const fromCard = (file) => ({ ...parsed(file), project: card })
+
+  it('asks to replace the card by its name, and keeps its id', () => {
+    const file = projectFile({ id: 'file-id', name: 'Payments' })
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, fromCard(file))
+    expect(state.message).toBe('Replace Checkout with Payments?')
+    const { replacement } = reduceImport(state, { type: IMPORT_EVENT.confirm, project: card })
+    expect(replacement.project).toEqual({ id: 'p1', name: 'Payments' })
+  })
+})
+
+describe('reduceImport reset', () => {
+  it.each([
+    ['idle with an outcome', { type: 'idle', status: 'Imported A, 1 step' }],
+    ['an error', { type: 'error', problems: [problemOf(NOT_JSON)] }],
+  ])('clears %s without announcing', (_, state) => {
+    expect(reduceImport(state, { type: IMPORT_EVENT.reset })).toEqual({
+      state: INITIAL_IMPORT_STATE,
+      announcement: null,
+      replacement: null,
+    })
+  })
+})
+
+describe('importNotices', () => {
+  it('lists the edited notice, then the AI notice, for a parsed file', () => {
+    const changedBy = { tool: 'aie-mcp', at: '2026-11-20T09:30:00.000Z' }
+    expect(importNotices({ edited: false })).toEqual([])
+    expect(importNotices({ edited: true, changedBy })).toEqual([
+      EDITED_NOTICE,
+      AI_NOTICE('aie-mcp', '2026-11-20'),
+    ])
+  })
+})
+
 describe('reduceImport with an edited file', () => {
   const file = projectFile({ id: 'file-id', name: 'Untitled Project' })
   const EDITED_OUTCOME = `Imported Untitled Project, 2 steps. ${EDITED_NOTICE}`
@@ -231,7 +275,7 @@ describe('reduceImport with an edited file', () => {
   it('announces the question and the notice when the confirmation opens', () => {
     const { announcement } = reduceImport(INITIAL_IMPORT_STATE, parsed(file, true))
     expect(announcement).toBe(
-      `Replace current map with the imported version of Untitled Project? ${EDITED_NOTICE}`,
+      `Replace Untitled Project with the imported version of Untitled Project? ${EDITED_NOTICE}`,
     )
   })
 
@@ -249,7 +293,8 @@ describe('reduceImport with an edited file', () => {
     const { replacement } = reduceAll([parsed(file, true), { type: IMPORT_EVENT.confirm }])
     expect(replacement).toEqual({
       project: { id: 'open-id', name: 'Untitled Project' },
-      ...fromProjectFile(file),
+      nodes: file.nodes,
+      edges: file.edges,
     })
   })
 
@@ -270,7 +315,7 @@ describe('reduceImport with a file changed by an AI tool', () => {
   const changedBy = { tool: 'aie-mcp', at: '2026-11-20T09:30:00.000Z' }
   const NOTICE =
     'This file was changed by AI tools (aie-mcp) on 2026-11-20. Review the steps and numbers before relying on them.'
-  const QUESTION = 'Replace current map with the imported version of Untitled Project?'
+  const QUESTION = 'Replace Untitled Project with the imported version of Untitled Project?'
   const OUTCOME = `Imported Untitled Project, 2 steps. ${NOTICE}`
 
   it('builds the notice from a tool and a date', () => {
@@ -327,7 +372,8 @@ describe('reduceImport with a file changed by an AI tool', () => {
     ])
     expect(replacement).toEqual({
       project: { id: 'open-id', name: 'Untitled Project' },
-      ...fromProjectFile(file),
+      nodes: file.nodes,
+      edges: file.edges,
     })
   })
 
@@ -365,8 +411,8 @@ describe('reduceImport with a file changed by an AI tool', () => {
   })
 })
 
-describe('fromProjectFile', () => {
-  it('keeps only allowlisted node and edge fields', () => {
+describe('the replacement of a confirmed import', () => {
+  it('is an in-memory project with only the allowlisted node and edge fields', () => {
     const file = projectFile({ id: 'p', name: 'P' }, [
       {
         id: 'a',
@@ -381,41 +427,20 @@ describe('fromProjectFile', () => {
     ])
     file.edges = [{ id: 'e', source: 'a', target: 'a', animated: true, style: { stroke: 'red' } }]
 
-    expect(fromProjectFile(file)).toEqual({
+    const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
+
+    expect(replacement).toEqual({
+      project: { id: 'open-id', name: 'P' },
       nodes: [
         {
           id: 'a',
           type: 'step',
           position: { x: 1, y: 2 },
           data: { label: 'Plan', pt: 5, lt: 9, ca: 80, queue: 2, batch: 3 },
-          ariaLabel: 'Plan',
         },
       ],
       edges: [{ id: 'e', source: 'a', target: 'a' }],
     })
-  })
-
-  it('names an imported step with a blank label by its 1-based position', () => {
-    const file = projectFile({ id: 'p', name: 'P' }, [
-      { id: 'a', position: { x: 0, y: 0 }, data: { label: 'Plan' } },
-      { id: 'b', position: { x: 1, y: 0 }, data: { label: '  ' } },
-    ])
-    expect(fromProjectFile(file).nodes.map((node) => node.ariaLabel)).toEqual(['Plan', 'Step #2'])
-  })
-
-  it('defaults an absent node type to step and leaves absent optional fields out', () => {
-    const file = projectFile({ id: 'p', name: 'P' }, [
-      { id: 'a', position: { x: 0, y: 0 }, data: { label: 'Plan' } },
-    ])
-    expect(fromProjectFile(file).nodes).toEqual([
-      {
-        id: 'a',
-        type: 'step',
-        position: { x: 0, y: 0 },
-        data: { label: 'Plan' },
-        ariaLabel: 'Plan',
-      },
-    ])
   })
 })
 
@@ -424,44 +449,17 @@ describe('describeImportStatus', () => {
     expect(describeImportStatus(INITIAL_IMPORT_STATE)).toBeNull()
   })
 
-  const describeRejected = (count) =>
-    describeImportStatus(reduceAll([failedWith(manyProblems(count))]).state)
+  const itemOf = (message) => ({ code: 'TEST_PROBLEM', message, fix: 'Fix it.' })
 
-  it('leads one problem with the singular count and lists its message', () => {
-    expect(describeImportStatus(reduceAll([failed(NOT_JSON)]).state)).toEqual({
-      text: 'Import rejected: 1 problem',
+  it('leads the problems with the count and lists their message and fix in order', () => {
+    expect(describeImportStatus(reduceAll([failedWith(manyProblems(2))]).state)).toEqual({
       isError: true,
-      items: [NOT_JSON],
-      more: null,
+      view: {
+        heading: 'Import rejected: 2 problems',
+        items: [itemOf('Problem 1.'), itemOf('Problem 2.')],
+        more: null,
+      },
     })
-  })
-
-  it('leads several problems with the plural count and lists them in order', () => {
-    expect(describeRejected(2)).toEqual({
-      text: 'Import rejected: 2 problems',
-      isError: true,
-      items: ['Problem 1.', 'Problem 2.'],
-      more: null,
-    })
-  })
-
-  it('lists exactly 10 problems with no "more" line', () => {
-    const status = describeRejected(10)
-    expect(status.items).toHaveLength(10)
-    expect(status.more).toBeNull()
-  })
-
-  it('lists the first 10 of 11 problems and says "and 1 more"', () => {
-    const status = describeRejected(11)
-    expect(status.items).toHaveLength(10)
-    expect(status.more).toBe('and 1 more')
-  })
-
-  it('lists the first 10 of 14 problems and says "and 4 more"', () => {
-    const status = describeRejected(14)
-    expect(status.text).toBe('Import rejected: 14 problems')
-    expect(status.items).toEqual(manyProblems(10).map(({ message }) => message))
-    expect(status.more).toBe('and 4 more')
   })
 
   it('announces the full count but only the first of many problems', () => {
