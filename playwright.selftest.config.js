@@ -7,6 +7,9 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   testMatch: 'gate-wiring.selftest.js',
+  // A run clears its output folder on start. The parent run keeps its downloads in test-results/,
+  // so this run gets a folder of its own inside it and clears only that.
+  outputDir: 'test-results/gate-selftest',
   timeout: 30000,
   retries: 0,
   use: {
