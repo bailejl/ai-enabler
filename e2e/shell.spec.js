@@ -2,7 +2,7 @@ import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { cards } from './canvas.js'
 import { helpHeading, openHelp } from './help.js'
-import { expectHash, openStarterProject, STARTER_STEP_COUNT } from './views.js'
+import { expectHash, HELP_MENU_LINKS, openStarterProject, STARTER_STEP_COUNT } from './views.js'
 
 const PROJECT_NAME = 'Untitled Project'
 const LONG_PROJECT_NAME_LENGTH = 100
@@ -81,28 +81,20 @@ const REQUIRED_TERMS = [
 
 const helpNav = (page) => page.getByRole('navigation', { name: 'Help' })
 
-const MENU_LINKS = [
-  { link: 'Help', heading: 'Help', hash: '#/help' },
-  { link: 'The map', heading: 'The map', hash: '#/help/map' },
-  { link: 'VSM primer', heading: 'VSM primer', hash: '#/help/vsm-primer' },
-  { link: 'Glossary', heading: 'Glossary', hash: '#/help/glossary' },
-  { link: 'AI tools and skills', heading: 'AI tools and skills', hash: '#/help/ai-tools' },
-]
-
 test('the help menu has exactly five links and no collapsible sections', async ({ page }) => {
   await openStarterProject(page)
   const nav = helpNav(page)
-  await expect(nav.getByRole('link')).toHaveText(MENU_LINKS.map(({ link }) => link))
+  await expect(nav.getByRole('link')).toHaveText(HELP_MENU_LINKS.map(({ link }) => link))
   await expect(nav.locator('button, details, summary')).toHaveCount(0)
 })
 
-for (const { link, heading, hash } of MENU_LINKS) {
+for (const { link, hash } of HELP_MENU_LINKS) {
   test(`the help menu link ${link} opens its help page with focus on its heading`, async ({
     page,
   }) => {
     await openStarterProject(page)
     await helpNav(page).getByRole('link', { name: link, exact: true }).click()
-    await expect(helpHeading(page, heading)).toBeFocused()
+    await expect(helpHeading(page, link)).toBeFocused()
     await expectHash(page, hash)
   })
 }

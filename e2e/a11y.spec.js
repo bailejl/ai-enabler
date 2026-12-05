@@ -12,6 +12,7 @@ import {
   deleteAllSteps,
   EMPTY_MAP_MESSAGE,
   fixturePath,
+  HELP_MENU_LINKS,
   importAndConfirm,
   importStatus,
   metricRegion,
@@ -33,7 +34,7 @@ const LONG_PROJECT_NAME_LENGTH = 100
 const IMPORT_BUTTON_NAME = 'Import project (JSON)'
 const EXPORT_BUTTON_NAME = 'Export project (JSON)'
 
-const HELP_MENU_LINKS = ['Help', 'The map', 'VSM primer', 'Glossary', 'AI tools and skills']
+const HELP_MENU_LINK_NAMES = HELP_MENU_LINKS.map(({ link }) => link)
 
 const namedButton = (page, name) => page.getByRole('button', { name, exact: true })
 
@@ -127,7 +128,7 @@ const focusStops = [
     surface: 'headerBackground',
     find: (page) => namedButton(page, EXPORT_BUTTON_NAME),
   },
-  ...HELP_MENU_LINKS.map((name) => ({
+  ...HELP_MENU_LINK_NAMES.map((name) => ({
     name: `the ${name} help menu link`,
     identity: name,
     surface: 'menuBackground',
@@ -237,8 +238,8 @@ test.describe('the keyboard reaches every control', () => {
   test('tabbing the help menu visits its five links in order', async ({ page }) => {
     await openStarterView(page)
     await page.getByRole('navigation', { name: 'Help' }).getByRole('link').first().focus()
-    const visited = await tabIdentities(page, HELP_MENU_LINKS.length - 1)
-    expect(visited).toEqual(HELP_MENU_LINKS.slice(1))
+    const visited = await tabIdentities(page, HELP_MENU_LINK_NAMES.length - 1)
+    expect(visited).toEqual(HELP_MENU_LINK_NAMES.slice(1))
   })
 
   test('tabbing the import confirmation visits both of its buttons', async ({ page }) => {

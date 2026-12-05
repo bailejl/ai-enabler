@@ -2,7 +2,7 @@
 
 **Created**: 2026-11-22
 **Branch**: feat/help-frame
-**Status**: approved
+**Status**: in-progress
 **Examination**: not-applicable
 **Examination reason**: standing rule for the MVP series. Code review and CI gate the PR.
 **Gherkin persistence**: plan-file-only
@@ -715,7 +715,7 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 
 #### Wave 6
 
-- [ ] Slice 6: Left menu, keyboard, reflow and changelog
+- [x] Slice 6: Left menu, keyboard, reflow and changelog
   - [x] Step 6.1: Left menu becomes links
   - [x] Step 6.2: Keyboard, reflow and changelog
 

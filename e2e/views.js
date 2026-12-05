@@ -18,6 +18,16 @@ export const readFixture = (name) => JSON.parse(readFileSync(fixturePath(name), 
 
 export const EXPORT_BUTTON_NAME = 'Export project (JSON)'
 
+// The project view's Help navigation: each link's name, which is also its page's heading, and where
+// it goes.
+export const HELP_MENU_LINKS = [
+  { link: 'Help', hash: '#/help' },
+  { link: 'The map', hash: '#/help/map' },
+  { link: 'VSM primer', hash: '#/help/vsm-primer' },
+  { link: 'Glossary', hash: '#/help/glossary' },
+  { link: 'AI tools and skills', hash: '#/help/ai-tools' },
+]
+
 export const metricRegion = (page) => page.getByRole('region', { name: 'Metrics' })
 export const importStatus = (page) => page.getByRole('region', { name: 'Import status' })
 export const confirmDialog = (page) => page.getByRole('dialog')
