@@ -6,58 +6,62 @@
 **Examination**: not-applicable (standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR)
 **Gherkin persistence**: plan-file-only
 **Spec**: `docs/specs/access-export-docs.md` (AC1–AC23, gate passed 2026-12-05, all ten decisions accepted as recommended). Row 12 of `plans/mvp-order.md`.
-**Build waits for**: N17 help frame (`feat/help-frame`) to merge. Step 0.1 re-checks the seams after it merges.
+**Build waits for**: N17 help frame (`feat/help-frame`) to merge. Step 0.1 is a hard gate: it checks N17's seams, and if more than names differ, plan review re-runs before Slice 1.
 
 ## Goal
 
-Let a person hand their diagnostics to someone, and let people and agents find out what a problem code means. A "Report a problem" help page copies this page load's last 200 coded records as JSONL, with a Download button beside it. Every catalog code gets a generated help page at `#/help/problems/<CODE>` from `catalog.json` and its D2 guide, under a problems index, and every problem the app lists links to its page. A help page explains how an AI agent reads the records through Chrome DevTools MCP, and dev builds expose a read-only `window.aie`.
+Let a person hand their diagnostics to someone, and let people and agents find out what a problem code means. A "Report a problem" help page copies this page load's last 200 coded records as JSONL, with a Download button beside it. Every catalog code gets a generated help page at `#/help/problems/<CODE>` from `catalog.json` and its D2 guide, under a problems index, and every problem the shared problems panel lists links to its page. A help page explains how an AI agent reads the records through Chrome DevTools MCP, and dev builds expose a read-only `window.aie`.
 
 **Approach stances** (`knowledge/decision-defaults.md`):
 
-- Scope: the spec's ACs only. No `mcp/` source change, no save-file field, no command, no schema bump. Usage wiring only if N14 has merged (spec AC23).
-- Data change: none to the save file. `catalog.json` gains one entry, and every entry's `docs` value changes from `#<kebab-code>` to `#/help/problems/<CODE>` (accepted decision). Nothing reads `docs` today, so this is a value change with no reader to migrate.
-- Replace vs. merge: N17's reserved `problems` prefix in `src/shell/help/pages.js` is extended, not replaced. Its unknown-help rewrite stays for every other path.
-- Integration: one PR with green checks (default). `catalog.json` is bundled, so `npm run build:plugin` runs in Slice 2 and the PR merges alone; E3a also edits `catalog.json`, so the two merge one at a time.
+- Scope: the spec's ACs only. No `mcp/` source change, no save-file field, no command, no schema bump. Problems shown outside `ProblemsPanel` (the announcer line, the crash screen) get no link; the crash screen already shows the code.
+- Data change: none to the save file. `catalog.json` gains one entry, and every entry's `docs` value changes from `#<kebab-code>` to `#/help/problems/<CODE>` (accepted decision). Nothing reads `docs` today, so there is no reader to migrate.
+- Replace vs. merge: N17's reserved `problems` prefix is extended, not replaced. Its unknown-help rewrite stays for every other path; N17's own `#/help/problems/X → #/help` test rows change to the new target.
+- Integration: recommended **two PRs** from this branch, in order. PR A = Slices 1–3 (copy and download, the new code, help links into the page) plus its changelog line: useful alone. PR B = Slices 4–7 (problem pages, the `docs` rewrite, panel links, DevTools, usage). Each touches `catalog.json` and the plugin bundle, so each merges alone and one at a time with E3a. One PR is the fallback if you prefer it.
 
 **Design decisions** (correct them at this gate):
 
-- **Buffer in the sink.** `createDiagnostics` keeps an array of the serialized lines it wrote, capped at `RECORD_BUFFER_SIZE = 200`, and returns `records()` (a copy). Only emitted lines enter it, after the console call. The module-level sink exports `diagnosticRecords`.
-- **JSONL helper.** `src/flow/diagnostics/jsonl.js`: `toJsonl(lines)` joins with `\n` plus a trailing `\n`, `''` for none. Pure; it never re-serializes, so the text is byte-identical to the console.
-- **Copy flow.** `src/flow/diagnostics/copyDiagnostics.js` (pure) maps `{ count, outcome }` to the page message and announcement: `Copied N diagnostics`, `Copy did not work. Use "Download diagnostics" instead.`, and the empty line. React (`ReportProblemPage.jsx`) calls `navigator.clipboard.writeText`, and on rejection or a missing API calls `report(problem('APP_CLIPBOARD_BLOCKED'))`. It reuses N17's `copyOutcome.js` if Step 0.1 finds it fits; otherwise it stays separate (recorded in Risks).
-- **Download.** `downloadTextFile` gains an optional MIME type argument (default unchanged); the page saves `aie-diagnostics-<session>.jsonl` as `application/x-ndjson`. The sink exposes `sessionId`.
-- **Problem pages.** `src/shell/help/problems.js` (pure): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, in that order), `groupProblems(catalog)`, and `resolveProblemPath(segments, catalog)`, which N17's `resolveHelpPath` calls for the `problems` prefix. `src/shell/help/guideBlocks.js` (pure): `parseGuide(text)` → blocks `{ heading | paragraph | list }` with inline parts `{ text } | { code }`. Unknown Markdown stays text. `ProblemPage.jsx` renders the blocks as elements; no `dangerouslySetInnerHTML`.
-- **Guide loading.** `src/shell/help/guideTexts.js` uses `import.meta.glob('../../flow/diagnostics/guides/*.md', { query: '?raw', import: 'default', eager: true })` and keys by file name. Unit tests run under Vite (Vitest), so the glob works there too. D2's AC20 (no `src/` import of `readGuides.js`) still holds.
-- **Problem page order.** `h1` "<CODE>: <title>", then "What you see" (catalog `message`) and "What to do" (catalog `fix`), then "For AI tools" with the guide's three sections as `h3`s. The guide's own line-1 heading is dropped, because the `h1` already says it.
-- **Unknown code.** `resolveProblemPath` returns the index route for any segment that is not an own catalog key (`Object.hasOwn`), so lower case, `__proto__` and `../x` rewrite to `#/help/problems`.
-- **Panel link.** `toProblemsView` items gain `code` and `docs`. `ProblemsPanel` renders `<a href={docs} aria-label={`Help for ${code}`}>Help</a>` after the fix, through E1's leave guard on the project route, like N17's links.
-- **`window.aie`.** `src/shell/devAccess.js` exports `installDevAccess(target, { version, records })`, which sets a frozen `{ version, diagnostics }` object. `main.jsx` calls it only inside `if (import.meta.env.DEV)`, so Vite drops it from production.
-- **Gherkin in e2e.** The clipboard is read with Playwright's `clipboard-read`/`clipboard-write` permissions in Chromium; the failure path stubs `navigator.clipboard.writeText` to reject with `page.addInitScript`. Download uses `page.waitForEvent('download')`.
+- **Buffer in the sink.** `createDiagnostics` keeps the serialized lines it wrote, capped at `RECORD_BUFFER_SIZE = 200`, and returns `records()` (a new array each call) and `session`. Only emitted lines enter it, after the console call, so a kept line carries D1's `suppressed` count. The module exports `diagnosticRecords` and `diagnosticSession`.
+- **JSONL helper.** `src/flow/diagnostics/jsonl.js`: `toJsonl(lines)` joins with `\n` plus a trailing `\n`, `''` for none. It never re-serializes, so the text is byte-identical to the console.
+- **One clipboard helper.** `src/shell/clipboard.js`: `writeClipboard(text, clipboard = navigator.clipboard) → Promise<'copied' | 'failed'>`; a missing API or a rejection is `'failed'`. N17's copy-command button switches to it in Step 3.2; each page keeps its own wording.
+- **Report page hook.** `src/shell/help/useReportProblem.js` takes `{ records, session, writeText, download, report }`, so it is unit tested without Playwright. It re-reads `records()` on each render and after each press, so the count and button state stay current, and a failed copy's `APP_CLIPBOARD_BLOCKED` record is in the next count, copy and download (intended). Wording comes from `src/flow/diagnostics/copyDiagnostics.js` (pure).
+- **Announcements.** One persistent `role="status"` element on the page. Each press clears it, then sets the new text on the next frame, so the same result twice is spoken twice. Focus stays on the pressed button. The failure text is visible, not colour only.
+- **Report page content.** In order: what the records hold ("codes, severities, app version, a session id and times; never map content, names or file text"); "Records are kept only until you reload or close this tab."; three steps (copy or download, open a new issue, paste or attach); the count line (`N diagnostics ready` or the empty line); the two buttons; the status; the new-issue link, marked "(opens GitHub in a new tab)" with `target="_blank" rel="noopener"`. The empty line sits before the disabled buttons and adds "Reproduce the problem, then come back here."
+- **Wording.** Buttons and the file name say "diagnostics"; the count uses `formatCount`, so one reads "Copied 1 diagnostic" (a grammar refinement of spec AC3's "Copied N diagnostics"). The empty line is the spec's "No problems recorded since this page loaded."
+- **Problem hash.** `src/flow/diagnostics/problemHash.js`: `problemHash(code)` and `PROBLEMS_HASH = '#/help/problems'` are the one place the URL scheme lives. The catalog test asserts `docs === problemHash(code)`; the router, the index page and the panel use the function or the `docs` it equals.
+- **Problem routes.** `src/shell/help/problems.js` (pure): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, with display names File, Step, Connection, AI mark, Command, Gate, App, Storage), `groupProblems(codes)` (catalog order within a group; throws on a prefix outside the groups, so E3a's codes cannot vanish), and `resolveProblemPath(rest)`. N17's `resolveHelpPath` returns `{ page: 'problems' }` for the index and `{ page: 'problems', code }` for a code, using `isCatalogCode` from `problem.js`; anything else under the prefix returns the index route, so its canonical hash differs and `rewriteTarget` replaces it. `#/help/problems/` and `#/help/problems/CONN_LOOP/` rewrite to the slashless form. `problems` is a registry entry (About group), so the index is in the help index, the nav, and N17's registry loops; codes are not registry entries.
+- **Guide blocks.** `src/flow/diagnostics/guideBlocks.js` (pure, beside D2's checker): `parseGuide(text)` → `[{ heading, blocks }]` with blocks `{ paragraph | list }` and inline parts `{ text } | { code }`. It drops line 1 and reads section names from constants `guideChecks.js` now exports (`SECTION_HEADINGS`, `NUMBERED_STEP`). Anything else stays text. React renders parts as elements; no `dangerouslySetInnerHTML`.
+- **Guide loading, lazy.** `src/shell/help/guideTexts.js` holds an eager `import.meta.glob('../../flow/diagnostics/guides/*.md', { query: '?raw', import: 'default', eager: true })`. Only `ProblemPage.jsx` and `ProblemsIndexPage.jsx` import it, and `HelpView` loads both through `React.lazy`, so the guide text is a separate same-origin chunk fetched on the first problem route (offline still works after load; the Pages build serves it). A test asserts the glob's codes equal `readGuides()`'s codes (test files may import it under D2 AC20). Under `Suspense`, `HelpView` moves focus to the `h1` once the lazy page renders.
+- **Problem page order.** `h1` "<CODE>: <title>" (`overflow-wrap: anywhere`), then `h2` "What it means" (catalog `summary`) and `h2` "What to do" (catalog `fix`), then `h2` "For AI tools" with the guide's three sections as `h3`s. The page shows `summary`, not `message`: 29 messages hold `{placeholders}` that only a live problem fills (review finding; spec component 4 and AC11 updated to match). The index uses one `h2` per group and a `ul` of links.
+- **Panel link.** `toProblemsView` items already carry `code`; they gain `docs` through `docsFor(code)` exported from `problem.js`. `ProblemsPanel` renders `<a href={docs} aria-label={`Help for ${code}`}>Help</a>` after the fix. Same tab (accepted): Back returns to the project, which E1 has saved, and the rejection list is gone. The leave guard: Step 0.1 records how N17's in-app links call E1's `useLeaveGuard`; the panel uses the same mechanism. If that is a prop, Slice 5 adds the four call sites (`App.jsx`, `ImportStatus.jsx`, `StoreProblems.jsx`, `ProjectMissing.jsx`) to its files.
+- **`window.aie`.** `src/shell/devAccess.js` exports `installDevAccess(target, { version, records })`, which sets a frozen `{ version, diagnostics }`. `main.jsx` calls it only inside `if (import.meta.env.DEV)`, so Vite drops it from production.
+- **E2e mechanics.** Chromium grants `clipboard-read`/`clipboard-write`; the refused path stubs `writeText` to reject and the absent path deletes `navigator.clipboard`, both with `page.addInitScript`. Records are compared with the console messages whose text parses with `source: "aie"`, in arrival order. Download uses `page.waitForEvent('download')`.
 
 ## Acceptance Criteria
 
-- [ ] AC1 The sink keeps the last 200 lines it wrote this page load, in order; the 201st drops the oldest; a rate-limited record is not kept.
+- [ ] AC1 The sink keeps the last 200 lines it wrote this page load, in order; the 201st drops the oldest; a rate-limited record is not kept, and the next kept one carries `suppressed`.
 - [ ] AC2 `toJsonl` returns one line per record with a trailing newline, and `''` for none; every line parses with `source: "aie"`.
-- [ ] AC3 On `#/help/report-a-problem`, after a rejected import, "Copy diagnostics" puts exactly the console's records on the clipboard and announces "Copied N diagnostics" ("Copied 1 diagnostic" for one).
+- [ ] AC3 On `#/help/report-a-problem`, after a rejected import, "Copy diagnostics" puts on the clipboard, in order, exactly the `source: "aie"` console messages, and shows and announces "Copied N diagnostics" ("Copied 1 diagnostic" for one).
 - [ ] AC4 A marker in an imported step name never reaches the clipboard.
 - [ ] AC5 With no records, the page says "No problems recorded since this page loaded." and both buttons are disabled.
-- [ ] AC6 A failed clipboard write shows and announces the "Download diagnostics" message and writes one `APP_CLIPBOARD_BLOCKED` record.
-- [ ] AC7 "Download diagnostics" saves `aie-diagnostics-<session>.jsonl` with the same text as AC3.
+- [ ] AC6 A refused or absent clipboard shows and announces the "Download diagnostics" message and writes one `APP_CLIPBOARD_BLOCKED` record with severity `warning`.
+- [ ] AC7 "Download diagnostics" saves `aie-diagnostics-<session>.jsonl` with the same text Copy would give at that moment.
 - [ ] AC8 A reload empties the buffer.
-- [ ] AC9 The Help menu and the `troubleshooting` page link to "Report a problem"; the page links to the repo's new-issue page.
-- [ ] AC10 `#/help/problems` lists every catalog code in the fixed group order, each a link with its title.
-- [ ] AC11 Every catalog code's page renders its `h1`, message, fix and the guide's three section headings; a unit test names any code that does not.
-- [ ] AC12 The guide renderer emits headings, paragraphs, numbered lists and inline code, and renders anything else as plain text, never HTML.
+- [ ] AC9 The Help menu and the `troubleshooting` page link to "Report a problem"; the page links to the repo's new-issue page in a new tab.
+- [ ] AC10 `#/help/problems` lists every catalog code under its group heading, groups in the fixed order and codes in catalog order, each a link with its title.
+- [ ] AC11 Every catalog code's page renders its `h1`, summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
+- [ ] AC12 The guide renderer emits headings, paragraphs, ordered lists and inline code, and renders anything else as plain text, never HTML.
 - [ ] AC13 An unknown or lower-case code rewrites to `#/help/problems` with no new history entry.
 - [ ] AC14 Each problems-panel item has a "Help" link named "Help for <CODE>" to its page, for import and edit rejections.
-- [ ] AC15 Every catalog `docs` is `#/help/problems/<CODE>`; the panel link uses it; `npm run check:plugin` passes.
+- [ ] AC15 Every catalog `docs` equals `problemHash(code)`; the panel link uses it; `npm run check:plugin` passes.
 - [ ] AC16 `public/llms.txt` links the problems index by full URL, says it needs a browser, and points AIs to `get_repair_guide`; `mcp/docs.test.js` passes.
 - [ ] AC17 `APP_CLIPBOARD_BLOCKED` exists with every catalog field, severity `warning`, and a guide that passes D2's tests.
-- [ ] AC18 `#/help/devtools` shows the Chrome DevTools MCP add command and the steps to filter records on `"source":"aie"`, and links to the problems index and `ai-tools`.
-- [ ] AC19 In dev, `window.aie.version` equals `APP_VERSION` and `window.aie.diagnostics()` equals the copied text; the object is frozen. In the production build `window.aie` is `undefined`.
+- [ ] AC18 `#/help/devtools` shows the Chrome DevTools MCP add command, says Chrome is needed and the tab must stay open, gives the steps to filter records on `"source":"aie"`, says `window.aie` is dev-only, and links to the problems index and `ai-tools`.
+- [ ] AC19 In dev, `window.aie.version` equals `APP_VERSION`, `window.aie.diagnostics()` equals the copied text, and assigning to it throws in strict mode. In the production build `window.aie` is `undefined` and the built JS has no `installDevAccess`.
 - [ ] AC20 New pages pass axe, are keyboard operable with a visible focus indicator, and reflow at 320 px; copy results are announced.
 - [ ] AC21 New pages make no request outside the app's origin.
-- [ ] AC22 `CHANGELOG.md` has an Unreleased entry for D3.
-- [ ] AC23 Usage: wired into N14's lists if N14 has merged; otherwise added to `docs/specs/goatcounter.md`. The plan records which.
+- [ ] AC22 `CHANGELOG.md` has an Unreleased "Added" entry for D3.
+- [ ] AC23 Usage: wired into N14's lists if N14 had merged at Step 0.1; otherwise `docs/specs/goatcounter.md` names `/help/problems/:code` and `diagnostics-copied`.
 
 ## Slices
 
@@ -73,7 +77,7 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 #### Step 0.1: Rebase and record the seams
 
 **Complexity**: trivial
-**IMPLEMENT**: If N17 is not on `origin/main`, stop and report; do not start Slice 1. Otherwise merge `origin/main`. Record in Risks: N17's actual names for `resolveHelpPath`, the registry entry shape, `bodies.jsx`, `HelpView`, the Help menu links, the `troubleshooting` page, `copyOutcome.js`, `e2e/help.js` helpers (`forEachHelpPage`), and the leave-guard call for links; whether N14 has merged (sets AC23's branch); whether E3a has merged (catalog size and merge order). Adjust file names below if they differ.
+**IMPLEMENT**: If N17 is not on `origin/main`, stop and report. Otherwise merge `origin/main` and fill this checklist in Risks, each "exists: yes/no, plan edit made": `resolveHelpPath` and its return shape; the registry entry shape; `bodies.jsx`; `HelpView` (lazy-friendly); the Help menu links; `TroubleshootingPage.jsx`; N17's copy-command component and its clipboard call; `e2e/help.js` `forEachHelpPage`; how in-app links call `useLeaveGuard`; N17's `#/help/problems/X` rows in `routes.test.js`, `pages.test.js`, `e2e/help.spec.js`. Record whether N14 has merged (picks AC23's branch; delete the other branch's scenario from Slice 7) and whether E3a has merged. If a seam differs in more than a name, stop and re-run plan review.
 **TEST**: `npm test` and `npm run test:e2e` green on the merged base.
 **REFACTOR**: None needed beyond correcting names in this plan.
 **Files**: `plans/access-export-docs.md`
@@ -89,39 +93,41 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 ```gherkin
 Feature: Recent diagnostics are kept for this page load
 
-  Scenario: The sink keeps what it wrote, newest last
-    # Still passes if: the buffer keeps the console method name alongside each line
+  Scenario: The sink keeps what it wrote, in order
+    # Still passes if: the buffer stored each record re-serialized with the same key order
     Given a sink with an injected console
     When it reports three problems with different codes
-    Then its records are the three lines the console received, in order
+    Then its records equal, in order, the three strings the console received
 
   Scenario: The oldest record drops at the cap
-    # Still passes if: the cap were 201 and the test only checks the first line
-    Given a sink that has written 200 records
-    When it writes one more
-    Then it holds 200 records and the first written is gone
+    # Still passes if: the cap were applied after a copy instead of on write
+    Given a sink that has written records numbered 1 to 200
+    When it writes record 201
+    Then it holds 200 records, the first is record 2 and the last is record 201
 
-  Scenario: A rate-limited record is not kept
-    # Still passes if: the sixth record were kept but the console still dropped it
-    Given a sink and one code reported 6 times within 60 seconds
-    Then it holds 5 records of that code
+  Scenario: A rate-limited record is not kept, and the next kept one counts it
+    # Still passes if: the suppressed count were reset by a different code
+    Given one code reported 6 times within 60 seconds
+    Then the sink holds 5 records of that code
+    When the same code is reported again after the window
+    Then the last record has suppressed 1
 
-  Scenario: Records are a copy
-    # Still passes if: records() returned a frozen array instead of a copy
+  Scenario: The caller cannot change the buffer
+    # Still passes if: records() returned the same new array to two callers in one tick
     Given a sink with one record
-    When the caller empties the returned list
-    Then the sink still holds one record
+    When the caller empties the list it got
+    Then the sink still returns one record
 
   Scenario Outline: Joining records as JSONL
-    # Still passes if: a line holding an embedded newline were split
+    # Still passes if: toJsonl trimmed trailing spaces inside a line
     Given <lines>
     Then the JSONL text is <text>
 
     Examples:
-      | lines              | text                 |
-      | no lines           | an empty string      |
-      | one line           | the line and "\n"    |
-      | two lines          | both, each with "\n" |
+      | lines     | text                          |
+      | no lines  | an empty string               |
+      | one line  | the line followed by "\n"     |
+      | two lines | line 1, "\n", line 2, "\n"    |
 ```
 
 **Steps:**
@@ -130,7 +136,7 @@ Feature: Recent diagnostics are kept for this page load
 
 **Complexity**: trivial
 **IMPLEMENT**: `toJsonl(lines)` in `src/flow/diagnostics/jsonl.js`.
-**TEST**: The outline rows; each output line parses with `source: "aie"` when given sink lines.
+**TEST**: The outline rows; lines from a real sink parse with `source: "aie"`.
 **REFACTOR**: Name the separator constant.
 **Files**: `src/flow/diagnostics/jsonl.js`, `src/flow/diagnostics/jsonl.test.js`
 **Covers**: AC2
@@ -139,36 +145,31 @@ Feature: Recent diagnostics are kept for this page load
 #### Step 1.2: Buffer in the sink
 
 **Complexity**: standard
-**IMPLEMENT**: `createDiagnostics` keeps written lines (cap `RECORD_BUFFER_SIZE = 200`), returns `records()` and `sessionId`; module exports `diagnosticRecords` and `diagnosticSession`. `reset()` leaves the buffer alone (it is the limiter reset only).
+**IMPLEMENT**: `createDiagnostics` keeps written lines (cap 200) and returns `records()` and `session`; the module exports `diagnosticRecords` and `diagnosticSession`. `reset()` stays the limiter reset only.
 **TEST**: The four buffer scenarios with an injected console and clock.
-**REFACTOR**: Keep `write` one level deep; extract `remember(line)`.
+**REFACTOR**: Extract `remember(line)` so `write` stays one level deep.
 **Files**: `src/shell/diagnostics.js`, `src/shell/diagnostics.test.js`
 **Covers**: AC1
 **Commit**: `feat: keep the last 200 diagnostic records in memory`
 
-### Slice 2: Catalog code and docs links
+### Slice 2: The clipboard code
 
 **Depends-on:** 0
-**Files:** `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/APP_CLIPBOARD_BLOCKED.md`, `src/flow/diagnostics/guides.test.js`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
+**Files:** `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/APP_CLIPBOARD_BLOCKED.md`, `src/flow/diagnostics/guides.test.js`, `plugin/server/aie-mcp.js`
 
 **Behavior:**
 
 ```gherkin
-Feature: The catalog names the clipboard failure and points at help pages
+Feature: The catalog names the clipboard failure
 
   Scenario: The clipboard code is complete
-    # Still passes if: the guide's "What it means" text were vague
+    # Still passes if: the guide's wording changed but kept its shape
     Given the catalog
     Then APP_CLIPBOARD_BLOCKED has every catalog field, severity "warning", owner "app" and since "0.1.0"
-    And its guide says "No tool repairs this." and then tells the user what to do
+    And its guide has the three D2 sections, "No tool repairs this." and then a line starting "Tell the user"
 
-  Scenario: Every docs value is the code's help page
-    # Still passes if: the help route itself did not exist yet
-    Given the catalog
-    Then every entry's docs is "#/help/problems/" followed by its code
-
-  Scenario: The plugin bundle matches the source
-    # Still passes if: the bundle were rebuilt from a stale branch with the same catalog
+  Scenario: The plugin bundle carries the new guide
+    # Still passes if: the bundle were rebuilt with an older guide text for another code
     When the plugin bundle check runs
     Then it passes
 ```
@@ -178,27 +179,17 @@ Feature: The catalog names the clipboard failure and points at help pages
 #### Step 2.1: APP_CLIPBOARD_BLOCKED and its guide
 
 **Complexity**: standard
-**IMPLEMENT**: Add the entry (title "Diagnostics could not be copied", message, fix "Use Download diagnostics instead, or allow clipboard access for this site.") and its guide; add the code to `NO_TOOL_CODES`.
-**TEST**: Existing catalog and guide tests over every code; `NO_TOOL_CODES` row.
+**IMPLEMENT**: Add the entry (title "Diagnostics could not be copied"; fix "Use Download diagnostics instead, or allow clipboard access for this site.") and its guide; add the code to `NO_TOOL_CODES`; run `npm run build:plugin`.
+**TEST**: Existing catalog and guide tests over every code; `npm run check:plugin`.
 **REFACTOR**: None beyond keeping the guide to the D2 shape.
-**Files**: `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/APP_CLIPBOARD_BLOCKED.md`, `src/flow/diagnostics/guides.test.js`
+**Files**: `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/APP_CLIPBOARD_BLOCKED.md`, `src/flow/diagnostics/guides.test.js`, `plugin/server/aie-mcp.js`
 **Covers**: AC17
 **Commit**: `feat: add the APP_CLIPBOARD_BLOCKED code and guide`
-
-#### Step 2.2: docs points at the problem page
-
-**Complexity**: standard
-**IMPLEMENT**: Rewrite every `docs` to `#/help/problems/<CODE>`; update `docsAnchor` in `problem.test.js`; run `npm run build:plugin`.
-**TEST**: Catalog test per code; `npm run check:plugin`.
-**REFACTOR**: Rename `docsAnchor` to `docsLink`.
-**Files**: `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
-**Covers**: AC15
-**Commit**: `feat: point each catalog docs link at its help page`
 
 ### Slice 3: Report a problem page
 
 **Depends-on:** 1, 2
-**Files:** `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`, `src/shell/download.js`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/HelpMenu.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`
+**Files:** `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`, `src/shell/clipboard.js`, `src/shell/clipboard.test.js`, `src/shell/download.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/CopyCommand.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/HelpMenu.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`, `CHANGELOG.md`
 
 **Behavior:**
 
@@ -206,179 +197,278 @@ Feature: The catalog names the clipboard failure and points at help pages
 Feature: Report a problem
 
   Scenario: Copy the diagnostics after a rejected import
-    # Still passes if: the announcement used a different verb than "Copied"
+    # Still passes if: the status text were set without clearing it first
     Given the browser allows clipboard writes
     And an import of a non-JSON file was rejected
     When the user opens "Report a problem" and presses "Copy diagnostics"
-    Then the clipboard holds exactly the coded records the console received, one per line
-    And "Copied 1 diagnostic" is shown and announced
+    Then the clipboard lines equal, in order, the console messages with source "aie"
+    And the status shows and announces "Copied 1 diagnostic"
+    And focus stays on "Copy diagnostics"
 
   Scenario: Map content never reaches the clipboard
-    # Still passes if: the marker appeared in a dev-only error stack
-    Given an import rejected for a step named "ZZMARKERZZ"
+    # Still passes if: dev builds added error.message to APP_ records, which this rejection does not write
+    Given an import rejected with CONN_SELF for a step named "ZZMARKERZZ"
     When the user copies the diagnostics
-    Then the clipboard text does not contain "ZZMARKERZZ"
+    Then the clipboard holds a CONN_SELF record
+    And the clipboard text does not contain "ZZMARKERZZ"
 
   Scenario: Nothing recorded yet
-    # Still passes if: the buttons were hidden instead of disabled
+    # Still passes if: the empty line came after the buttons in reading order
     Given a fresh page load with no problems
     When the user opens "Report a problem"
     Then the page says "No problems recorded since this page loaded."
     And "Copy diagnostics" and "Download diagnostics" are disabled
 
-  Scenario: The clipboard refuses
-    # Still passes if: the record's severity were "error"
-    Given the clipboard write is refused
+  Scenario Outline: The clipboard is not available
+    # Still passes if: the failure message were shown in red only and also in text
+    Given <clipboard>
     And one problem has been recorded
     When the user presses "Copy diagnostics"
-    Then the page shows and announces "Copy did not work. Use "Download diagnostics" instead."
-    And one APP_CLIPBOARD_BLOCKED record is written
+    Then the status shows and announces "Copy did not work. Use "Download diagnostics" instead."
+    And one APP_CLIPBOARD_BLOCKED record with severity "warning" is written
+    And the count line says "2 diagnostics ready"
 
-  Scenario: Download the diagnostics
-    # Still passes if: the file used a .txt extension but the same text
-    Given one problem has been recorded
+    Examples:
+      | clipboard                         |
+      | the clipboard write is refused    |
+      | the browser has no clipboard API  |
+
+  Scenario: Two refused copies
+    # Still passes if: the second press wrote its record but the test read only the status
+    Given the clipboard write is refused
+    When the user presses "Copy diagnostics" twice
+    Then two APP_CLIPBOARD_BLOCKED records are written
+    And the status announces the failure each time
+
+  Scenario: Download after a refused copy
+    # Still passes if: the file name used the date instead of the session id
+    Given a refused copy wrote one APP_CLIPBOARD_BLOCKED record
     When the user presses "Download diagnostics"
-    Then a file "aie-diagnostics-<session>.jsonl" is saved with the same text Copy would give
+    Then a file "aie-diagnostics-<session>.jsonl" is saved
+    And its text equals the console messages with source "aie", its last line the APP_CLIPBOARD_BLOCKED record
+
+  Scenario: The clipboard holds the last 200
+    # Still passes if: the count line read the console instead of the buffer
+    Given 201 coded problems were recorded
+    When the user presses "Copy diagnostics"
+    Then the clipboard holds 200 lines and the first problem's record is not among them
+    And the status announces "Copied 200 diagnostics"
 
   Scenario: A reload starts empty
-    # Still passes if: the session id stayed the same across reloads
+    # Still passes if: the buffer were kept but hidden after reload
     Given one problem has been recorded
     When the page reloads and the user opens "Report a problem"
     Then the page says "No problems recorded since this page loaded."
 
-  Scenario: The page is reachable
-    # Still passes if: the Help menu link pointed at the right page with a different label
-    Then the Help menu and the "When something goes wrong" page link to "Report a problem"
-    And the page links to the repo's new-issue page
+  Scenario: The page is reachable and says what to do next
+    # Still passes if: the steps were in a different order
+    Given the app is open on the homepage
+    When the user follows "Report a problem" from the Help menu, and again from "When something goes wrong"
+    Then each opens "#/help/report-a-problem"
+    And the page says records are kept only until reload, lists the three steps, and has a "new issue" link that opens in a new tab
+
+  Scenario Outline: The page meets the shell checks
+    # Still passes if: only the desktop width were scanned
+    When the user opens "#/help/report-a-problem" <state> at 320 px wide and tabs through it
+    Then axe reports no violations, each focused control shows a focus indicator, nothing scrolls sideways, and no request leaves the app's origin
+
+    Examples:
+      | state                  |
+      | with no records        |
+      | after a rejected import |
 ```
 
 **Steps:**
 
-#### Step 3.1: Copy outcome wording
+#### Step 3.1: Copy wording
 
 **Complexity**: trivial
-**IMPLEMENT**: `copyDiagnostics.js`: `describeDiagnostics(count)` and `describeCopy(outcome, count)` return the page line and announcement.
-**TEST**: Unit tests for 0, 1 and many records, and copied vs failed.
+**IMPLEMENT**: `copyDiagnostics.js`: `describeReady(count)` and `describeCopy(outcome, count)` using `formatCount`.
+**TEST**: Unit tests for 0, 1, 2 and 200 records, copied and failed.
 **REFACTOR**: Share wording constants with the page.
 **Files**: `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`
 **Covers**: AC3, AC5, AC6
 **Commit**: `feat: word the diagnostics copy outcome`
 
-#### Step 3.2: The page with Copy and Download
+#### Step 3.2: Clipboard helper
 
 **Complexity**: standard
-**IMPLEMENT**: Register `report-a-problem` (About group) and its body. The page reads `diagnosticRecords()` when opened and on each button press, writes with `navigator.clipboard.writeText(toJsonl(...))`, reports `APP_CLIPBOARD_BLOCKED` on failure, and downloads through `downloadTextFile(name, text, 'application/x-ndjson')`. It holds the new-issue link `https://github.com/bailejl/ai-enabler/issues/new`.
-**TEST**: The copy, marker, empty, refused, download and reload scenarios in `e2e/report-problem.spec.js`; the refused test declares `APP_CLIPBOARD_BLOCKED` through the D1 fixture; registry test updated.
-**REFACTOR**: Reuse N17's `copyOutcome.js` if it fits (Step 0.1 note).
-**Files**: `src/shell/download.js`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`
+**IMPLEMENT**: `writeClipboard`; N17's copy-command button switches to it with no change to its wording.
+**TEST**: Unit tests for success, rejection and a missing API; N17's copy e2e still passes.
+**REFACTOR**: Remove N17's inline clipboard call.
+**Files**: `src/shell/clipboard.js`, `src/shell/clipboard.test.js`, `src/shell/help/CopyCommand.jsx`
+**Covers**: AC6
+**Commit**: `refactor: share one clipboard helper`
+
+#### Step 3.3: Report page state
+
+**Complexity**: standard
+**IMPLEMENT**: `useReportProblem` with injected `records`, `session`, `writeText`, `download`, `report`; `downloadTextFile` gains an optional MIME type (default unchanged).
+**TEST**: Hook tests: empty, copy success, refused, two refused presses, count refresh after a press, download name and text.
+**REFACTOR**: Keep the hook free of DOM access.
+**Files**: `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/download.js`
+**Covers**: AC3, AC5, AC6, AC7
+**Commit**: `feat: report page state for copying diagnostics`
+
+#### Step 3.4: The page
+
+**Complexity**: standard
+**IMPLEMENT**: Register `report-a-problem` (About group) and its body with the content order above.
+**TEST**: All Slice 3 scenarios except reachability in `e2e/report-problem.spec.js`; refused tests declare `APP_CLIPBOARD_BLOCKED` through D1's fixture; the registry loop covers axe, reload and offline.
+**REFACTOR**: Extract the status element if N17 has one.
+**Files**: `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`
 **Covers**: AC3, AC4, AC5, AC6, AC7, AC8, AC20, AC21
 **Commit**: `feat: copy or download diagnostics from Report a problem`
 
-#### Step 3.3: Links into the page
+#### Step 3.5: Links into the page and changelog
 
 **Complexity**: trivial
-**IMPLEMENT**: Help menu link and a line on `troubleshooting`.
+**IMPLEMENT**: Help menu link, a line on `troubleshooting`, and the PR A changelog line.
 **TEST**: The reachability scenario.
 **REFACTOR**: None needed.
-**Files**: `src/shell/HelpMenu.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `e2e/report-problem.spec.js`
-**Covers**: AC9
+**Files**: `src/shell/HelpMenu.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `e2e/report-problem.spec.js`, `CHANGELOG.md`
+**Covers**: AC9, AC22
 **Commit**: `feat: link to Report a problem from help`
 
 ### Slice 4: Problem pages
 
-**Depends-on:** 2, 3
-**Files:** `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideBlocks.js`, `src/shell/help/guideBlocks.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/HelpView.jsx`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`
+**Depends-on:** 3
+**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
 
 **Behavior:**
 
 ```gherkin
 Feature: A help page for every problem code
 
+  Scenario: Every docs value is the code's help page
+    # Still passes if: problemHash encoded the code although codes need no encoding
+    Given the catalog
+    Then every entry's docs equals "#/help/problems/" followed by its code
+
   Scenario: The problems index lists every code
-    # Still passes if: codes within a group were in a different order
+    # Still passes if: the group headings were h3 instead of h2
     When the user opens "#/help/problems"
-    Then every catalog code is a link with its title
-    And the groups read File, Step, Connection, AI mark, Command, Gate, App, Storage
+    Then the groups read File, Step, Connection, AI mark, Command, Gate, App, Storage, in that order
+    And each group lists its codes in catalog order, each a link with its title
+    And the number of links equals the number of catalog codes
+
+  Scenario: A code with an unknown prefix fails the build
+    # Still passes if: the error named only the prefix, not the code
+    Given a catalog with a code "ZZZ_NEW"
+    When the codes are grouped
+    Then grouping fails and names "ZZZ_NEW"
 
   Scenario Outline: A problem page explains the code
-    # Still passes if: the "For AI tools" heading level changed
+    # Still passes if: the "What to do" heading were reworded
     When the user opens "#/help/problems/<code>"
     Then the only h1 reads "<code>: <title>"
-    And the page shows the catalog message and fix
-    And under "For AI tools" it shows "What it means", "Repair with the tools" and "Ask the user first"
+    And the page shows the catalog summary and fix
+    And under the h2 "For AI tools" it shows the h3s "What it means", "Repair with the tools" and "Ask the user first"
 
     Examples:
-      | code                  | title                                  |
-      | CONN_LOOP             | Connections form a loop                |
-      | FILE_NOT_JSON         | File is not JSON                       |
-      | APP_CLIPBOARD_BLOCKED | Diagnostics could not be copied        |
+      | code                  | title                           |
+      | CONN_LOOP             | Connections form a loop         |
+      | FILE_NOT_JSON         | File is not JSON                |
+      | APP_CLIPBOARD_BLOCKED | Diagnostics could not be copied |
 
-  Scenario: Every code renders
-    # Still passes if: a guide's numbered steps rendered as paragraphs
+  Scenario: Every code renders without placeholders
+    # Still passes if: a guide's inline code lost its code element but kept its text
     Given the catalog and the guides
-    Then rendering each code's page yields its h1, message, fix and three guide sections
-    And a code that does not is named in the failure
+    Then each code's page has its h1, summary, fix, three h3 sections and at least one paragraph or list item under each
+    And no page text outside code elements matches "{name}"
+    And a code that fails is named in the failure
+
+  Scenario: Guide blocks render as elements
+    # Still passes if: the list rendered as ul instead of ol
+    Given guide text with a section heading, a paragraph, a 2-item numbered list and "`inline code`"
+    When it is rendered
+    Then the page has one h3, one paragraph, an ordered list with 2 items, and a code element holding "inline code"
 
   Scenario: Guide text is never HTML
-    # Still passes if: a bold marker were shown with its asterisks
-    Given guide text holding "<img src=x>" and "**bold**"
+    # Still passes if: the renderer stripped the asterisks instead of showing them
+    Given guide text holding "<img src=x>"
     When it is rendered
-    Then the page shows those characters as text and adds no image
+    Then the page shows "<img src=x>" as text and has no img element
+
+  Scenario: The browser and the MCP server read the same guides
+    # Still passes if: one guide's text differed between the two
+    Then the codes the browser bundle loads equal the codes readGuides lists
 
   Scenario Outline: Unknown codes go to the index
-    # Still passes if: the rewrite added the index's trailing slash
+    # Still passes if: the history length were checked before the rewrite settled
     When the user opens "<hash>"
-    Then the address becomes "#/help/problems" with no new history entry
+    Then the address becomes "<target>" with no new history entry
 
     Examples:
-      | hash                         |
-      | #/help/problems/NOPE         |
-      | #/help/problems/conn_loop    |
-      | #/help/problems/__proto__    |
-      | #/help/problems/CONN_LOOP/x  |
+      | hash                        | target                     |
+      | #/help/problems/NOPE        | #/help/problems            |
+      | #/help/problems/conn_loop   | #/help/problems            |
+      | #/help/problems/__proto__   | #/help/problems            |
+      | #/help/problems/CONN_LOOP/x | #/help/problems            |
+      | #/help/problems/            | #/help/problems            |
+      | #/help/problems/CONN_LOOP/  | #/help/problems/CONN_LOOP  |
+
+  Scenario Outline: Problem pages meet the shell checks
+    # Still passes if: focus moved to the h1 only on a direct load
+    When the user navigates to "<page>" from the help index at 320 px wide
+    Then focus is on the h1, axe reports no violations, nothing scrolls sideways, and no request leaves the app's origin
+
+    Examples:
+      | page                                  |
+      | #/help/problems                       |
+      | #/help/problems/APP_CLIPBOARD_BLOCKED |
 
   Scenario: llms.txt points people at the pages
-    # Still passes if: the sentence said "web browser" instead of "browser"
-    Then llms.txt links "https://bailejl.github.io/ai-enabler/#/help/problems" as a page for people that needs a browser
-    And it says an AI uses get_repair_guide
+    # Still passes if: the line sat in a different section
+    Then llms.txt contains "https://bailejl.github.io/ai-enabler/#/help/problems", says the page needs a browser, and names get_repair_guide
 ```
 
 **Steps:**
 
-#### Step 4.1: Guide parser
+#### Step 4.1: problemHash and the docs rewrite
 
 **Complexity**: standard
-**IMPLEMENT**: `parseGuide(text)` in `guideBlocks.js`: drops line 1, `##` → heading, `1. ` runs → list, blank-separated text → paragraph, backtick spans → `{ code }`.
-**TEST**: Fixtures for each block type, the HTML and bold text, and every real guide parses to exactly three headings.
-**REFACTOR**: Share the inline-code split with N17's changelog parser if its shape matches.
-**Files**: `src/shell/help/guideBlocks.js`, `src/shell/help/guideBlocks.test.js`
+**IMPLEMENT**: `problemHash.js`; rewrite every `docs`; `problem.js` exports `docsFor(code)`; `npm run build:plugin`.
+**TEST**: Catalog test per code against `problemHash`; `docsFor` test; `npm run check:plugin`.
+**REFACTOR**: Rename `docsAnchor` to use `problemHash`.
+**Files**: `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
+**Covers**: AC15
+**Commit**: `feat: point each catalog docs link at its help page`
+
+#### Step 4.2: Guide parser
+
+**Complexity**: standard
+**IMPLEMENT**: `guideChecks.js` exports its heading and step constants; `parseGuide(text)` in `guideBlocks.js`.
+**TEST**: Fixtures for each block type and the HTML text; every real guide parses to three sections with a non-empty block each; D2's guide tests still pass.
+**REFACTOR**: Share the backtick-span regex with `guideChecks.js`.
+**Files**: `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`
 **Covers**: AC11, AC12
-**Commit**: `feat: parse repair guides for help pages`
+**Commit**: `feat: parse repair guides into blocks`
 
-#### Step 4.2: Problem routes and grouping
+#### Step 4.3: Problem routes and grouping
 
 **Complexity**: standard
-**IMPLEMENT**: `problems.js`: `PROBLEM_GROUPS`, `groupProblems(catalog)`, `resolveProblemPath(segments, catalog)`; wire into N17's `resolveHelpPath` for the `problems` prefix.
-**TEST**: Grouping order and completeness; `routes.test.js` rows for the index, a code, a trailing slash, and the four unknown hashes.
-**REFACTOR**: Keep `routes.js` free of catalog knowledge.
+**IMPLEMENT**: `problems.js`; extend `resolveHelpPath`; register `problems`; change N17's `problems/X` rows to the new target.
+**TEST**: Grouping order, catalog order, unknown prefix; `routes.test.js` and `pages.test.js` rows for the outline.
+**REFACTOR**: Keep the URL scheme only in `problemHash.js`.
 **Files**: `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/routes.test.js`
 **Covers**: AC10, AC13
 **Commit**: `feat: route problem codes to help pages`
 
-#### Step 4.3: Index and problem pages
+#### Step 4.4: Index and problem pages, lazy
 
-**Complexity**: standard
-**IMPLEMENT**: `guideTexts.js` (glob), `ProblemsIndexPage.jsx`, `ProblemPage.jsx`; `HelpView` renders them for problem routes, with titles "<CODE> · Help · AI Enabler" and "Problems · Help · AI Enabler".
-**TEST**: `ProblemPage.test.jsx` loops every catalog code (AC11 failure names the code); `e2e/problem-pages.spec.js` covers the index count, the outline rows, unknown-hash history length, axe, 320 px reflow and the offline check.
+**Complexity**: complex
+**IMPLEMENT**: `guideTexts.js`, `ProblemsIndexPage.jsx`, `ProblemPage.jsx`; `HelpView` lazy-loads both under `Suspense` and focuses the `h1` after load; titles "<CODE> · Help · AI Enabler" and "Problems · Help · AI Enabler".
+**TEST**: `guideTexts.test.js` (codes equal `readGuides()`); `ProblemPage.test.jsx` loops every code (AC11, no placeholders, names the failing code) and the two renderer scenarios; `e2e/problem-pages.spec.js` for the index, the outline rows, unknown hashes with history length, and the shell checks; `e2e/help.spec.js` row updated; `npm run build` shows the guides outside the entry chunk.
 **REFACTOR**: Extract the inline-parts renderer shared by both pages.
-**Files**: `src/shell/help/guideTexts.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/HelpView.jsx`, `src/index.css`, `e2e/problem-pages.spec.js`
-**Covers**: AC10, AC11, AC13, AC20, AC21
+**Files**: `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/index.css`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
+**Covers**: AC10, AC11, AC12, AC13, AC20, AC21
 **Commit**: `feat: generate a help page for every problem code`
 
-#### Step 4.4: llms.txt link
+#### Step 4.5: llms.txt link
 
 **Complexity**: trivial
-**IMPLEMENT**: One line under the problems section of `public/llms.txt`.
+**IMPLEMENT**: One line in `public/llms.txt`.
 **TEST**: `mcp/docs.test.js` asserts the URL, the browser note and `get_repair_guide`.
 **REFACTOR**: None needed.
 **Files**: `public/llms.txt`, `mcp/docs.test.js`
@@ -390,36 +480,40 @@ Feature: A help page for every problem code
 **Depends-on:** 4
 **Files:** `src/flow/problemsView.js`, `src/flow/problemsView.test.js`, `src/shell/ProblemsPanel.jsx`, `e2e/problem-links.spec.js`
 
+No CSS: the link uses the existing link styles.
+
 **Behavior:**
 
 ```gherkin
 Feature: Each listed problem links to its help page
 
-  Scenario: A rejected import links each problem
-    # Still passes if: the link text were "More help"
-    Given an import of a non-JSON file was rejected
-    Then the problem has a link named "Help for FILE_NOT_JSON"
-    And following it opens "#/help/problems/FILE_NOT_JSON"
+  Scenario: A rejected import links every problem
+    # Still passes if: the links were in a different order from the problems
+    Given an import rejected with CONN_SELF and CONN_DUPLICATE
+    Then the panel has links named "Help for CONN_SELF" and "Help for CONN_DUPLICATE"
+    And following the first opens "#/help/problems/CONN_SELF"
 
-  Scenario: A rejected edit links each problem
-    # Still passes if: only the first of several problems had a link
-    Given an edit that would make a loop was rejected
-    Then the problem has a link named "Help for CONN_LOOP" to its page
-    And Back returns to the project with its map unchanged
+  Scenario: A rejected edit links its problem, and Back returns
+    # Still passes if: Back restored focus to the page body rather than the map
+    Given a project with 3 steps and 2 connections and an edit rejected with CONN_LOOP
+    When the user follows "Help for CONN_LOOP" and then goes Back
+    Then the project shows 3 steps and 2 connections
+    And the rejection panel is no longer shown
 
-  Scenario: The link comes from the catalog
-    # Still passes if: the view built the link from the code instead of docs
-    Given a problems view built from one problem
-    Then its item carries the problem's code and the catalog docs link
+  Scenario: The item's link comes from docs
+    # Still passes if: docsFor were memoized per code
+    Given a catalog whose entry X_OTHER has docs "#/help/problems/X_OTHER_PAGE"
+    When a problems view is built from an X_OTHER problem
+    Then its item carries docs "#/help/problems/X_OTHER_PAGE"
 ```
 
 **Steps:**
 
-#### Step 5.1: Items carry code and docs
+#### Step 5.1: Items carry docs
 
 **Complexity**: trivial
-**IMPLEMENT**: `toItem` adds `code` and `docs` from the catalog.
-**TEST**: `problemsView.test.js`.
+**IMPLEMENT**: `toItem` adds `docs` through `docsFor(code)` (catalog injectable for the test).
+**TEST**: `problemsView.test.js`, including the stub-catalog row.
 **REFACTOR**: None needed.
 **Files**: `src/flow/problemsView.js`, `src/flow/problemsView.test.js`
 **Covers**: AC14, AC15
@@ -428,8 +522,8 @@ Feature: Each listed problem links to its help page
 #### Step 5.2: Panel renders the link
 
 **Complexity**: standard
-**IMPLEMENT**: `ProblemsPanel` renders the "Help" link through the leave guard on the project route.
-**TEST**: `e2e/problem-links.spec.js` import and edit scenarios, axe on the panel.
+**IMPLEMENT**: `ProblemsPanel` renders the "Help" link through the leave-guard mechanism Step 0.1 recorded.
+**TEST**: `e2e/problem-links.spec.js` import and edit scenarios; axe on the panel.
 **REFACTOR**: Keep the list item markup in one place.
 **Files**: `src/shell/ProblemsPanel.jsx`, `e2e/problem-links.spec.js`
 **Covers**: AC14, AC20
@@ -440,29 +534,34 @@ Feature: Each listed problem links to its help page
 **Depends-on:** 4
 **Files:** `src/shell/devAccess.js`, `src/shell/devAccess.test.js`, `src/main.jsx`, `src/shell/help/DevToolsPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `e2e/devtools.spec.js`, `e2e/pages.spec.js`
 
+No CSS: the page uses N17's page and copy-command styles.
+
 **Behavior:**
 
 ```gherkin
 Feature: An AI agent can read the diagnostics
 
   Scenario: The DevTools help page
-    # Still passes if: the command named a pinned version of the server
+    # Still passes if: the steps were a bulleted list instead of numbered
     When the user opens "#/help/devtools"
-    Then it shows the command to add Chrome DevTools MCP
-    And the steps to filter console messages on "source":"aie"
-    And links to the problems index and "AI tools and skills"
+    Then it shows the command "claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest" with a Copy button
+    And it says Chrome is needed, the tab must stay open, and records are cleared on reload
+    And it gives the steps to filter console messages on "source":"aie"
+    And it says window.aie exists only in development builds
+    And it links to the problems index and "AI tools and skills"
 
   Scenario: window.aie in a dev build
-    # Still passes if: diagnostics() returned the records with a different line order across reloads
+    # Still passes if: window.aie were also enumerable
     Given a dev build where one problem has been recorded
     Then window.aie.version is the app version
     And window.aie.diagnostics() equals the text "Copy diagnostics" gives
-    And window.aie cannot be changed
+    And Object.isFrozen(window.aie) is true
 
   Scenario: No window.aie in production
-    # Still passes if: the production bundle held dead code that never runs
+    # Still passes if: the global existed under another name
     Given the production build
     Then window.aie is undefined
+    And no built script contains "installDevAccess"
 ```
 
 **Steps:**
@@ -471,7 +570,7 @@ Feature: An AI agent can read the diagnostics
 
 **Complexity**: standard
 **IMPLEMENT**: `devAccess.js`; `main.jsx` calls it inside `if (import.meta.env.DEV)` with `APP_VERSION` and `() => toJsonl(diagnosticRecords())`.
-**TEST**: Unit test on the frozen object and values; dev e2e in `e2e/devtools.spec.js`; production check in `e2e/pages.spec.js` (the `pages` project).
+**TEST**: Unit test on values and freezing; dev e2e in `e2e/devtools.spec.js`; production check in `e2e/pages.spec.js` (the `pages` project, which runs the built app), including the built-text check.
 **REFACTOR**: None beyond naming.
 **Files**: `src/shell/devAccess.js`, `src/shell/devAccess.test.js`, `src/main.jsx`, `e2e/devtools.spec.js`, `e2e/pages.spec.js`
 **Covers**: AC19
@@ -480,8 +579,8 @@ Feature: An AI agent can read the diagnostics
 #### Step 6.2: DevTools help page
 
 **Complexity**: trivial
-**IMPLEMENT**: Register `devtools` (About group); the page uses N17's copy-command component for `claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest`.
-**TEST**: Page scenario, axe and reflow through the registry loop.
+**IMPLEMENT**: Register `devtools` (About group); the page uses N17's copy-command component.
+**TEST**: Page scenario; the registry loop covers axe, reflow and offline.
 **REFACTOR**: None needed.
 **Files**: `src/shell/help/DevToolsPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `e2e/devtools.spec.js`
 **Covers**: AC18, AC20, AC21
@@ -490,27 +589,25 @@ Feature: An AI agent can read the diagnostics
 ### Slice 7: Usage and changelog
 
 **Depends-on:** 5, 6
-**Files:** `CHANGELOG.md`, `docs/specs/goatcounter.md`, `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/ReportProblemPage.jsx`
+**Files:** `CHANGELOG.md`, `docs/specs/goatcounter.md`, `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`
 
-**Behavior:**
+**Behavior:** Step 0.1 keeps exactly one of the first two scenarios.
 
 ```gherkin
 Feature: D3 is counted and recorded
 
-  Scenario: Usage names exist when counting is live
-    # Still passes if: the event fired before the clipboard write settled
-    Given N14 has merged
+  Scenario: Usage is counted (N14 merged at Step 0.1)
+    # Still passes if: a refused copy then a successful copy counted once in total
     Then "/help/problems/:code" is a route template and "diagnostics-copied" is an event
-    And a successful copy counts "diagnostics-copied" once and a failed copy counts nothing
+    And a successful copy sends "diagnostics-copied" once and a refused copy sends nothing
 
-  Scenario: Usage names are handed to N14 when it has not merged
-    # Still passes if: the note were worded differently
-    Given N14 has not merged
-    Then the GoatCounter spec lists the route template and the event for N14 to add
+  Scenario: Usage is handed to N14 (N14 not merged at Step 0.1)
+    # Still passes if: the two names sat in different sections of the spec
+    Then docs/specs/goatcounter.md contains "/help/problems/:code" and "diagnostics-copied"
 
   Scenario: The changelog says what shipped
-    # Still passes if: the entry sat under Changed instead of Added
-    Then CHANGELOG.md's Unreleased section names Report a problem, problem pages and DevTools access
+    # Still passes if: the problem pages were described in a separate bullet
+    Then CHANGELOG.md's Unreleased "Added" section names problem pages and DevTools access
 ```
 
 **Steps:**
@@ -518,22 +615,22 @@ Feature: D3 is counted and recorded
 #### Step 7.1: Usage per N14 state
 
 **Complexity**: standard
-**IMPLEMENT**: Branch recorded in Step 0.1: either add the template and event to N14's lists and call the sender after a successful copy, or add both to `docs/specs/goatcounter.md`.
-**TEST**: N14 merged: unit tests on its lists and an e2e that a copy counts once. Not merged: the spec diff.
+**IMPLEMENT**: The branch Step 0.1 recorded. Merged: add the template and event to N14's lists and call the sender from `useReportProblem` after a `'copied'` result. Not merged: add both names to `docs/specs/goatcounter.md`.
+**TEST**: Merged: unit tests on N14's lists and the hook's send count. Not merged: the scenario is checked by reading the spec diff at code review.
 **REFACTOR**: None needed.
-**Files**: `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/ReportProblemPage.jsx`, `docs/specs/goatcounter.md`
+**Files**: `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `docs/specs/goatcounter.md`
 **Covers**: AC23
-**Commit**: `feat: count diagnostics copies and problem page views`
+**Commit**: merged: `feat: count diagnostics copies and problem page views`; not merged: `docs: hand D3's usage names to N14`
 
 #### Step 7.2: Changelog
 
 **Complexity**: trivial
-**IMPLEMENT**: Unreleased "Added" entry.
+**IMPLEMENT**: Unreleased "Added" lines for problem pages and DevTools access.
 **TEST**: The D1 changelog test still passes.
 **REFACTOR**: None needed.
 **Files**: `CHANGELOG.md`
 **Covers**: AC22
-**Commit**: `docs: add D3 to the changelog`
+**Commit**: `docs: add D3 problem pages to the changelog`
 
 ## Parallelization
 
@@ -543,8 +640,7 @@ graph TD
   S0 --> S2[Slice 2]
   S1 --> S3[Slice 3]
   S2 --> S3
-  S2 --> S4[Slice 4]
-  S3 --> S4
+  S3 --> S4[Slice 4]
   S4 --> S5[Slice 5]
   S4 --> S6[Slice 6]
   S5 --> S7[Slice 7]
@@ -559,6 +655,8 @@ graph TD
 | 4    | 4                 |
 | 5    | 5, 6              |
 | 6    | 7                 |
+
+PR A ends after Slice 3; PR B is Slices 4–7.
 
 ## Complexity Classification
 
@@ -575,16 +673,20 @@ graph TD
 - [ ] `npm run lint` and `npm run lint:deep` pass
 - [ ] `npm run format:check` passes
 - [ ] `npm run check:plugin` passes
+- [ ] `npm run build` passes
 - [ ] `/code-review` passes
 - [ ] `CHANGELOG.md` updated
 
 ## Risks & Open Questions
 
-- N17 is not built yet. Every slice from 3 on uses its registry, `HelpView`, `bodies.jsx` and leave guard; Step 0.1 corrects the names. If N17 changes the reserved `problems` prefix, Slice 4 adapts to its resolver.
-- `catalog.json` and the plugin bundle: E3a edits both. Whichever merges second rebases and rebuilds; this PR merges alone.
-- Clipboard e2e runs in Chromium only (permissions API). The refused path is stubbed, so it runs in every browser project.
-- Guide bundle size: about 216 KB of Markdown in the main chunk. If the build warns, `guideTexts.js` switches to a lazy glob behind the problem page; recorded here so a reviewer does not treat it as scope creep.
-- Dev-only `error.message` and `error.stack` can appear in copied text from a dev build. Production copies hold `error.name` only (D1).
+- N17 is not built. Slices 3–6 use its registry, `HelpView`, `bodies.jsx`, copy-command component and link guard by the names in N17's approved plan. Step 0.1 fills the seam checklist here and re-runs plan review if any seam differs in more than a name.
+- Step 0.1 seam checklist: (filled at build time).
+- Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
+- Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
+- Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; confirm at this gate.
+- Copied text from a dev build can include `error.message` and `error.stack` on `APP_` records (D1). Production copies hold `error.name` only.
+- Clipboard e2e with real reads runs in Chromium only. The refused and absent paths are stubbed and run in every browser project.
+- `catalog.json` and the plugin bundle: PR A (new code) and PR B (`docs` rewrite) each rebuild and merge alone, one at a time with E3a.
 
 ## Build Progress
 
@@ -600,29 +702,31 @@ graph TD
 - [ ] Slice 1: Record buffer and JSONL
   - [ ] Step 1.1: toJsonl
   - [ ] Step 1.2: Buffer in the sink
-- [ ] Slice 2: Catalog code and docs links
+- [ ] Slice 2: The clipboard code
   - [ ] Step 2.1: APP_CLIPBOARD_BLOCKED and its guide
-  - [ ] Step 2.2: docs points at the problem page
 
 #### Wave 3
 
 - [ ] Slice 3: Report a problem page
-  - [ ] Step 3.1: Copy outcome wording
-  - [ ] Step 3.2: The page with Copy and Download
-  - [ ] Step 3.3: Links into the page
+  - [ ] Step 3.1: Copy wording
+  - [ ] Step 3.2: Clipboard helper
+  - [ ] Step 3.3: Report page state
+  - [ ] Step 3.4: The page
+  - [ ] Step 3.5: Links into the page and changelog
 
 #### Wave 4
 
 - [ ] Slice 4: Problem pages
-  - [ ] Step 4.1: Guide parser
-  - [ ] Step 4.2: Problem routes and grouping
-  - [ ] Step 4.3: Index and problem pages
-  - [ ] Step 4.4: llms.txt link
+  - [ ] Step 4.1: problemHash and the docs rewrite
+  - [ ] Step 4.2: Guide parser
+  - [ ] Step 4.3: Problem routes and grouping
+  - [ ] Step 4.4: Index and problem pages, lazy
+  - [ ] Step 4.5: llms.txt link
 
 #### Wave 5
 
 - [ ] Slice 5: Help links on listed problems
-  - [ ] Step 5.1: Items carry code and docs
+  - [ ] Step 5.1: Items carry docs
   - [ ] Step 5.2: Panel renders the link
 - [ ] Slice 6: DevTools access
   - [ ] Step 6.1: installDevAccess
