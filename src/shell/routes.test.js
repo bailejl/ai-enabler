@@ -3,6 +3,8 @@ import { ROUTE, resolveHash, rewriteTarget, toHash } from './routes.js'
 
 const home = { name: ROUTE.HOME }
 const project = (id) => ({ name: ROUTE.PROJECT, id })
+const helpIndex = { name: ROUTE.HELP }
+const helpPage = (slug) => ({ name: ROUTE.HELP, slug })
 
 describe('resolveHash', () => {
   test.each([
@@ -28,9 +30,40 @@ describe('resolveHash', () => {
   })
 })
 
+describe('resolveHash for help', () => {
+  test.each([
+    ['#/help', helpIndex, '#/help'],
+    ['#/help/', helpIndex, '#/help'],
+    ['#/help/glossary', helpPage('glossary'), '#/help/glossary'],
+    ['#/help/glossary/', helpPage('glossary'), '#/help/glossary'],
+    ['#/help/gloss%61ry', helpPage('glossary'), '#/help/glossary'],
+    ['#/help/nope', helpIndex, '#/help'],
+    ['#/help/Glossary', helpIndex, '#/help'],
+    ['#/help/glossary//', helpIndex, '#/help'],
+    ['#/help//', helpIndex, '#/help'],
+    ['#/help/problems', helpIndex, '#/help'],
+    ['#/help/problems/X', helpIndex, '#/help'],
+    ['#/help/a/b', helpIndex, '#/help'],
+    ['#/help/glossary/b', helpIndex, '#/help'],
+    ['#/help/%E0', helpIndex, '#/help'],
+    ['#/help/glossary%2Fb', helpIndex, '#/help'],
+  ])('%j resolves to %j with hash %j', (hash, route, canonical) => {
+    expect(resolveHash(hash)).toEqual({ route, hash: canonical })
+  })
+
+  test.each(['#/helpful', '#/help-me', '#/helps/glossary'])('%j is not a help link', (hash) => {
+    expect(resolveHash(hash).route).toEqual(home)
+  })
+})
+
 describe('toHash', () => {
   test('home builds "#/"', () => {
     expect(toHash(home)).toBe('#/')
+  })
+
+  test('help builds its index and its pages', () => {
+    expect(toHash(helpIndex)).toBe('#/help')
+    expect(toHash(helpPage('glossary'))).toBe('#/help/glossary')
   })
 
   test.each([
@@ -42,12 +75,17 @@ describe('toHash', () => {
     expect(toHash(project(id))).toBe(hash)
   })
 
-  test.each([home, project('abc'), project('a b'), project('ü'), project('a/b')])(
-    '%j round-trips through its hash',
-    (route) => {
-      expect(resolveHash(toHash(route)).route).toEqual(route)
-    },
-  )
+  test.each([
+    home,
+    project('abc'),
+    project('a b'),
+    project('ü'),
+    project('a/b'),
+    helpIndex,
+    helpPage('glossary'),
+  ])('%j round-trips through its hash', (route) => {
+    expect(resolveHash(toHash(route)).route).toEqual(route)
+  })
 })
 
 describe('rewriteTarget', () => {
@@ -55,11 +93,22 @@ describe('rewriteTarget', () => {
     ['', '#/'],
     ['#/nowhere', '#/'],
     ['#/projects/abc/', '#/projects/abc'],
+    ['#/help/', '#/help'],
+    ['#/help/glossary/', '#/help/glossary'],
+    ['#/help/nope', '#/help'],
+    ['#/help/problems/X', '#/help'],
+    ['#/help/a/b', '#/help'],
+    ['#/help/Glossary', '#/help'],
+    ['#/help/glossary//', '#/help'],
+    ['#/help/%E0', '#/help'],
   ])('non-canonical %j is rewritten to %j', (hash, target) => {
     expect(rewriteTarget(hash)).toBe(target)
   })
 
-  test.each(['#/', '#/projects/abc', '#/projects/a@b'])('canonical %j is left alone', (hash) => {
-    expect(rewriteTarget(hash)).toBeNull()
-  })
+  test.each(['#/', '#/projects/abc', '#/projects/a@b', '#/help', '#/help/glossary'])(
+    'canonical %j is left alone',
+    (hash) => {
+      expect(rewriteTarget(hash)).toBeNull()
+    },
+  )
 })

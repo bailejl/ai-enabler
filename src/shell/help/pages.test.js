@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, test } from 'vitest'
+import {
+  HELP_GROUPS,
+  HELP_PAGES,
+  PLANNED_SLUG_ORDER,
+  helpPage,
+  helpTitle,
+  resolveHelpPath,
+} from './pages.js'
+
+const SPEC_GROUPS = ['Get started', 'Files and links', 'AI tools', 'Learn VSM', 'About']
+const SPEC_SLUGS = [
+  'projects',
+  'map',
+  'connections',
+  'metrics',
+  'import-export',
+  'links',
+  'ai-tools',
+  'vsm-primer',
+  'glossary',
+  'troubleshooting',
+  'whats-new',
+]
+const SLUGS = HELP_PAGES.map(({ slug }) => slug)
+const isAscending = (numbers) =>
+  numbers.every((number, at) => at === 0 || numbers[at - 1] <= number)
+
+describe('the registry', () => {
+  test('slugs are unique and lower case', () => {
+    expect(new Set(SLUGS).size).toBe(SLUGS.length)
+    SLUGS.forEach((slug) => expect(slug).toMatch(/^[a-z]+(-[a-z]+)*$/))
+  })
+
+  test.each(HELP_PAGES)(
+    '$slug has a title, a summary, a known group and a skills list',
+    (entry) => {
+      expect(entry.title.trim()).not.toBe('')
+      expect(entry.summary.trim()).not.toBe('')
+      expect(HELP_GROUPS).toContain(entry.group)
+      expect(Array.isArray(entry.skills)).toBe(true)
+    },
+  )
+
+  test('the groups and the planned slugs are the spec lists, in order', () => {
+    expect(HELP_GROUPS).toEqual(SPEC_GROUPS)
+    expect(PLANNED_SLUG_ORDER).toEqual(SPEC_SLUGS)
+  })
+
+  test('registered pages keep the planned slug order and their groups never go back', () => {
+    const planned = SLUGS.map((slug) => PLANNED_SLUG_ORDER.indexOf(slug))
+    expect(planned).not.toContain(-1)
+    expect(isAscending(planned)).toBe(true)
+    expect(isAscending(HELP_PAGES.map(({ group }) => HELP_GROUPS.indexOf(group)))).toBe(true)
+  })
+
+  test('the registry is frozen', () => {
+    expect(Object.isFrozen(HELP_PAGES)).toBe(true)
+    HELP_PAGES.forEach((entry) => {
+      expect(Object.isFrozen(entry)).toBe(true)
+      expect(Object.isFrozen(entry.skills)).toBe(true)
+    })
+  })
+
+  test('pages.js imports nothing from routes.js', () => {
+    const source = readFileSync(new URL('./pages.js', import.meta.url), 'utf8')
+    expect(source).not.toMatch(/^\s*import .*routes/m)
+  })
+})
+
+describe('helpPage and helpTitle', () => {
+  test('helpPage finds a slug and is null for others', () => {
+    expect(helpPage('glossary').title).toBe('Glossary')
+    expect(helpPage('nope')).toBeNull()
+  })
+
+  test('helpTitle names the index and a page', () => {
+    expect(helpTitle(null)).toBe('Help')
+    expect(helpTitle(helpPage('glossary'))).toBe('Glossary · Help')
+  })
+})
+
+describe('resolveHelpPath', () => {
+  test('no segments is the index', () => {
+    expect(resolveHelpPath([])).toEqual({ index: true })
+  })
+
+  test('a registry slug is its page', () => {
+    expect(resolveHelpPath(['glossary'])).toEqual({ page: helpPage('glossary') })
+  })
+
+  test.each([
+    [['nope']],
+    [['Glossary']],
+    [['problems']],
+    [['problems', 'X']],
+    [['glossary', 'extra']],
+    [['']],
+    [['glossary', '']],
+  ])('%j names no page', (segments) => {
+    expect(resolveHelpPath(segments)).toBeNull()
+  })
+})

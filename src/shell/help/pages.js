@@ -1,0 +1,63 @@
+// The help registry: the one list of help pages. The routes, the index, the menu links and the
+// tests read it. Pure, and it imports nothing from routes.js (routes.js imports from here).
+// Slugs are public URLs: renaming one needs a redirect entry in `resolveHelpPath`.
+
+export const HELP_GROUPS = Object.freeze([
+  'Get started',
+  'Files and links',
+  'AI tools',
+  'Learn VSM',
+  'About',
+])
+
+// Every slug the help section will have, in index order. The registry grows toward this list; a
+// registered page keeps its place in it.
+export const PLANNED_SLUG_ORDER = Object.freeze([
+  'projects',
+  'map',
+  'connections',
+  'metrics',
+  'import-export',
+  'links',
+  'ai-tools',
+  'vsm-primer',
+  'glossary',
+  'troubleshooting',
+  'whats-new',
+])
+
+// The first path segment D3 will serve as `problems/<code>`; it never names a registry page.
+const PROBLEMS_SEGMENT = 'problems'
+
+const toPage = ({ slug, title, summary, group, skills = [] }) =>
+  Object.freeze({ slug, title, summary, group, skills: Object.freeze(skills) })
+
+export const HELP_PAGES = Object.freeze([
+  toPage({
+    slug: 'glossary',
+    title: 'Glossary',
+    summary: 'What each term and rating means.',
+    group: 'Learn VSM',
+  }),
+])
+
+/** The registry page for `slug`, or null. */
+export const helpPage = (slug) => HELP_PAGES.find((entry) => entry.slug === slug) ?? null
+
+const INDEX_TITLE = 'Help'
+
+/** The title text a help view shows in the tab: `Help` for the index, `<Title> · Help` for a page. */
+export const helpTitle = (entry) => (entry ? `${entry.title} · ${INDEX_TITLE}` : INDEX_TITLE)
+
+/**
+ * Resolves the segments after `#/help` to `{ page }`, `{ index: true }`, or null when they name
+ * no page. Slugs are lower case and exact; `problems` is reserved.
+ * @param {string[]} segments
+ */
+export const resolveHelpPath = (segments) => {
+  if (segments.length === 0) return { index: true }
+  const [slug] = segments
+  if (segments.length > 1 || slug === PROBLEMS_SEGMENT) return null
+  const entry = helpPage(slug)
+  return entry ? { page: entry } : null
+}
