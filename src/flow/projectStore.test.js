@@ -62,7 +62,13 @@ describe('project store', () => {
     const saved = await store.save(memoryProject('p1', 'Checkout', 2))
     expect(saved).toEqual({ ok: true, problems: [], modifiedAt: '2026-11-22T10:00:00.000Z' })
     expect((await store.list()).projects).toEqual([
-      { id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z', type: 'software' },
+      {
+        id: 'p1',
+        name: 'Checkout',
+        modifiedAt: '2026-11-22T10:00:00.000Z',
+        type: 'software',
+        revision: 1,
+      },
     ])
     const { text } = await store.read('p1')
     const imported = await parseImport(text)
@@ -74,6 +80,7 @@ describe('project store', () => {
     const adapter = createMemoryStoreAdapter()
     await adapter.put({ id: 'p1', name: 'Invoices', modifiedAt: '2026-11-22T10:00:00.000Z' }, '{}')
     const store = createProjectStore(adapter)
+    await store.read('p1')
     await store.save(makeMemoryProject({ project: { id: 'p1', name: 'Invoices', type: 'office' } }))
     expect(types(await store.list())).toEqual(['office'])
   })
@@ -152,7 +159,7 @@ describe('project store', () => {
   it.each([
     ['put', 'saved', (store) => store.save(memoryProject('p1', 'Checkout')), 'STORE_WRITE_FAILED'],
     ['remove', 'removed', (store) => store.remove('p1'), 'STORE_WRITE_FAILED'],
-    ['getFile', 'read', (store) => store.read('p1'), 'STORE_UNAVAILABLE'],
+    ['getRecord', 'read', (store) => store.read('p1'), 'STORE_UNAVAILABLE'],
     ['listIndex', 'listed', (store) => store.list(), 'STORE_UNAVAILABLE'],
   ])(
     'reports a refused %s when a project is %s, without its name',
@@ -174,7 +181,7 @@ describe('project store', () => {
   it.each([
     ['put', (store) => store.save(memoryProject('p1', 'Checkout'))],
     ['remove', (store) => store.remove('p1')],
-    ['getFile', (store) => store.read('p1')],
+    ['getRecord', (store) => store.read('p1')],
     ['listIndex', (store) => store.list()],
   ])(
     'reports STORE_TAB_OUTDATED when %s finds a newer app holds the storage',

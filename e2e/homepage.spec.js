@@ -697,10 +697,12 @@ test.describe('replacing a card from a file', () => {
       gate.release = resolve
     })
     window.releaseFileReads = () => gate.release()
-    Blob.prototype.text = async function text() {
-      await released
-      return read.call(this)
-    }
+    Blob.prototype.text = new Proxy(read, {
+      apply: async (target, blob, args) => {
+        await released
+        return Reflect.apply(target, blob, args)
+      },
+    })
   }
 
   test('a file still loading replaces the card it was chosen for, not one picked after it', async ({

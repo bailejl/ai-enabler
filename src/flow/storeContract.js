@@ -5,6 +5,9 @@
 
 const entry = (id, name, modifiedAt = '2026-11-22T10:00:00.000Z') => ({ id, name, modifiedAt })
 
+// The entry as listed after `revision` writes of it.
+const at = (stored, revision) => ({ ...stored, revision })
+
 const sameJson = (left, right) => JSON.stringify(left) === JSON.stringify(right)
 
 const byId = (left, right) => left.id.localeCompare(right.id)
@@ -14,7 +17,7 @@ const putThenGet = async (adapter) => {
   const text = await adapter.getFile('a')
   const index = await adapter.listIndex()
   if (text !== 'text a') return `getFile after put returned ${JSON.stringify(text)}`
-  if (!sameJson(index, [entry('a', 'Alpha')]))
+  if (!sameJson(index, [at(entry('a', 'Alpha'), 1)]))
     return `listIndex after put was ${JSON.stringify(index)}`
   return null
 }
@@ -23,7 +26,7 @@ const keepsEntryFields = async (adapter) => {
   const typed = { ...entry('a', 'Alpha'), type: 'office' }
   await adapter.put(typed, 'text a')
   const index = await adapter.listIndex()
-  return sameJson(index, [typed])
+  return sameJson(index, [at(typed, 1)])
     ? null
     : `listIndex kept ${JSON.stringify(index)} of an entry with a type`
 }
@@ -34,7 +37,7 @@ const putReplaces = async (adapter) => {
   const text = await adapter.getFile('a')
   const index = await adapter.listIndex()
   if (text !== 'new') return `getFile after a second put returned ${JSON.stringify(text)}`
-  if (!sameJson(index, [entry('a', 'Beta', '2026-11-23T10:00:00.000Z')])) {
+  if (!sameJson(index, [at(entry('a', 'Beta', '2026-11-23T10:00:00.000Z'), 2)])) {
     return `listIndex after a second put was ${JSON.stringify(index)}`
   }
   return null
@@ -47,7 +50,7 @@ const removeDrops = async (adapter) => {
   const removed = await adapter.getFile('a')
   const index = await adapter.listIndex()
   if (removed !== undefined) return `getFile after remove returned ${JSON.stringify(removed)}`
-  if (!sameJson(index, [entry('b', 'Beta')]))
+  if (!sameJson(index, [at(entry('b', 'Beta'), 1)]))
     return `listIndex after remove was ${JSON.stringify(index)}`
   return null
 }
@@ -56,7 +59,7 @@ const removeUnknown = async (adapter) => {
   await adapter.put(entry('a', 'Alpha'), 'text a')
   await adapter.remove('nope')
   const index = await adapter.listIndex()
-  if (!sameJson(index, [entry('a', 'Alpha')])) {
+  if (!sameJson(index, [at(entry('a', 'Alpha'), 1)])) {
     return `listIndex after removing an unknown id was ${JSON.stringify(index)}`
   }
   return null
@@ -66,7 +69,7 @@ const listsEvery = async (adapter) => {
   await adapter.put(entry('b', 'Beta'), 'text b')
   await adapter.put(entry('a', 'Alpha'), 'text a')
   const index = [...(await adapter.listIndex())].sort(byId)
-  if (!sameJson(index, [entry('a', 'Alpha'), entry('b', 'Beta')])) {
+  if (!sameJson(index, [at(entry('a', 'Alpha'), 1), at(entry('b', 'Beta'), 1)])) {
     return `listIndex with two projects was ${JSON.stringify(index)}`
   }
   return null
@@ -77,8 +80,72 @@ const missingFile = async (adapter) => {
   return text === undefined ? null : `getFile for an unknown id returned ${JSON.stringify(text)}`
 }
 
+// Each row: what is stored first (`seed` puts), the put's expectation, and what it must give.
+const CONDITIONAL_PUTS = [
+  { name: 'a new project when absent is expected', seed: 0, expect: 'absent', revision: 1 },
+  {
+    name: 'an existing project when absent is expected',
+    seed: 1,
+    expect: 'absent',
+    conflict: 'changed',
+  },
+  {
+    name: 'a missing project when present is expected',
+    seed: 0,
+    expect: 'present',
+    conflict: 'missing',
+  },
+  { name: 'an existing project when present is expected', seed: 2, expect: 'present', revision: 3 },
+  { name: 'the revision last seen', seed: 2, expect: 2, revision: 3 },
+  { name: 'an older revision than stored', seed: 2, expect: 1, conflict: 'changed' },
+  { name: 'a revision of a missing project', seed: 0, expect: 1, conflict: 'missing' },
+  { name: 'no expectation over a stored project', seed: 1, expect: undefined, revision: 2 },
+]
+
+const conditionalPut =
+  ({ seed, expect, revision, conflict }) =>
+  async (adapter) => {
+    for (let count = 0; count < seed; count += 1) await adapter.put(entry('a', 'Alpha'), 'before')
+    const outcome = await adapter.put(entry('a', 'Beta'), 'after', { expect })
+    const record = await adapter.getRecord('a')
+    const index = await adapter.listIndex()
+    if (conflict !== undefined) {
+      if (outcome?.conflict !== conflict)
+        return `put gave ${JSON.stringify(outcome)}, not ${conflict}`
+      const kept = seed === 0 ? undefined : { text: 'before', revision: seed }
+      if (!sameJson(record, kept)) return `a refused put left ${JSON.stringify(record)}`
+      return null
+    }
+    if (outcome?.revision !== revision)
+      return `put gave ${JSON.stringify(outcome)}, not ${revision}`
+    if (!sameJson(record, { text: 'after', revision }))
+      return `getRecord gave ${JSON.stringify(record)}`
+    if (!sameJson(index, [at(entry('a', 'Beta'), revision)])) {
+      return `listIndex after the put was ${JSON.stringify(index)}`
+    }
+    return null
+  }
+
+// A new id starts at revision 1.
+const firstPutIsRevisionOne = async (adapter) => {
+  const outcome = await adapter.put(entry('a', 'Alpha'), 'text a')
+  return outcome?.revision === 1 ? null : `a first put gave ${JSON.stringify(outcome)}`
+}
+
+const missingRecord = async (adapter) => {
+  const record = await adapter.getRecord('nope')
+  return record === undefined
+    ? null
+    : `getRecord for an unknown id returned ${JSON.stringify(record)}`
+}
+
 /** The contract's checks by name. Run each on its own fresh adapter. */
 export const STORE_CONTRACT = Object.freeze({
+  ...Object.fromEntries(
+    CONDITIONAL_PUTS.map((row) => [`conditional put of ${row.name}`, conditionalPut(row)]),
+  ),
+  'a first put is revision 1': firstPutIsRevisionOne,
+  'getRecord of an unknown id is undefined': missingRecord,
   'put then get': putThenGet,
   'put keeps every field of the entry': keepsEntryFields,
   'put replaces': putReplaces,

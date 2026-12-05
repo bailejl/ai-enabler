@@ -71,8 +71,8 @@ export const trackStoredWrites = (library, onStored) => {
   }
   return {
     ...library,
-    save: async (memoryProject) =>
-      stored(memoryProject.project.id, await library.save(memoryProject)),
+    save: async (memoryProject, options) =>
+      stored(memoryProject.project.id, await library.save(memoryProject, options)),
     rename: async (id, name) => stored(id, await library.rename(id, name)),
     remove: async (id) => stored(id, await library.remove(id)),
   }

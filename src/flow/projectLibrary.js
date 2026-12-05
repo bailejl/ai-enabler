@@ -62,16 +62,22 @@ export const createProjectLibrary = (
   const openText = async (id, text) => {
     const imported = await parseImport(text)
     if (imported.ok) return { ok: true, problems: [], project: toMemoryProject(imported.file) }
+    return unopenable(id, imported.problems)
+  }
+
+  // A stored file of project `id` that failed the import pipeline with `problems`. It reads the
+  // list for the name, so it must run outside the project's store queue.
+  const unopenable = async (id, problems) => {
     const name = (await entryFor(id))?.name
     return {
       ok: false,
-      problems: [problem('STORE_FILE_INVALID', { untrusted: { id, name } }), ...imported.problems],
+      problems: [problem('STORE_FILE_INVALID', { untrusted: { id, name } }), ...problems],
       ...(name === undefined ? {} : { name }),
     }
   }
 
-  /** Saves the in-memory project; see projectStore's `save`. */
-  const save = (memoryProject) => store.save(memoryProject)
+  /** Saves the in-memory project; see projectStore's `save` for `options`. */
+  const save = (memoryProject, options) => store.save(memoryProject, options)
 
   /**
    * Every saved project's index entry, sorted as projectStore's `list`. It reads only the index,
@@ -90,11 +96,28 @@ export const createProjectLibrary = (
     return saved.ok ? { ok: true, problems: [], project: changed.project } : saved
   }
 
-  /** Renames a stored project through `rename_project` and saves it. */
-  const rename = (id, name) =>
-    withOpenedProject(id, (project) =>
-      applyCommand(project, { name: 'rename_project', args: { name } }, { newId }),
-    )
+  /**
+   * Renames a stored project through `rename_project` and saves it, reading and writing in one
+   * store step, so a save another tab makes in between fails the rename instead of being undone.
+   */
+  const rename = async (id, name) => {
+    // A file that fails to open is reported once the step is done: its name comes from the list,
+    // which waits for the project's queue.
+    const unopened = { problems: null }
+    const renamed = await store.update(id, async (text) => {
+      const imported = await parseImport(text)
+      if (!imported.ok) {
+        unopened.problems = imported.problems
+        return { ok: false, problems: imported.problems }
+      }
+      const command = { name: 'rename_project', args: { name } }
+      const changed = applyCommand(toMemoryProject(imported.file), command, { newId })
+      return changed.ok
+        ? { ok: true, project: changed.project }
+        : { ok: false, problems: changed.problems }
+    })
+    return unopened.problems === null ? renamed : unopenable(id, unopened.problems)
+  }
 
   /**
    * Saves a copy of a stored project with a new id, named "<name> (copy)" with the same type. With
@@ -204,7 +227,7 @@ export const observeLibrary = (library, { onProblems, onFirstSave }) => {
     open: async (id) => observed(await library.open(id)),
     list: async (options) => observed(await library.list(options)),
     create: async (name, type) => written(await library.create(name, type)),
-    save: async (memoryProject) => written(await library.save(memoryProject)),
+    save: async (memoryProject, options) => written(await library.save(memoryProject, options)),
     rename: async (id, name) => written(await library.rename(id, name)),
     duplicate: async (id, options) => written(await library.duplicate(id, options)),
     remove: async (id) => observed(await library.remove(id)),

@@ -5,6 +5,7 @@ import {
   toProjectFile,
   withContentHash,
 } from './projectFile.js'
+import { PUT_CONFLICT, PUT_EXPECT } from './storeRevision.js'
 
 export const SORT = Object.freeze({ modified: 'modified', name: 'name' })
 
@@ -37,6 +38,12 @@ export const STORE_OUTDATED_ERROR = 'StoreOutdatedError'
 const failFrom = (error, code, untrusted) =>
   failWith(error?.name === STORE_OUTDATED_ERROR ? 'STORE_TAB_OUTDATED' : code, untrusted)
 
+// A put refused because the stored project is not the one this tab last saw.
+const CONFLICT_CODES = {
+  [PUT_CONFLICT.missing]: 'STORE_DELETED_ELSEWHERE',
+  [PUT_CONFLICT.changed]: 'STORE_CHANGED_ELSEWHERE',
+}
+
 /**
  * The browser's saved projects over an injected adapter (see memoryStoreAdapter.js for the
  * interface). Every call returns `{ ok, problems, ... }` and never throws.
@@ -46,14 +53,23 @@ const failFrom = (error, code, untrusted) =>
  * that queue too. `list` waits for every pending call before it reads. A failed call never stops
  * the next one.
  *
+ * Another tab has its own store over the same storage. Each store remembers the revision of each
+ * project it last read or wrote, and a save is stored only when the project is still at that
+ * revision; one this store never saw must not be stored yet. A save over a project deleted
+ * elsewhere is STORE_DELETED_ELSEWHERE, over one changed elsewhere STORE_CHANGED_ELSEWHERE, and
+ * neither stores anything.
+ *
  * Adapter failures map to catalog codes: a failed `put` or `remove` is STORE_WRITE_FAILED, a
- * failed `getFile` or `listIndex` is STORE_UNAVAILABLE, and an id that is not stored is
- * STORE_PROJECT_NOT_FOUND.
+ * failed `getRecord`, `getFile` or `listIndex` is STORE_UNAVAILABLE, an id that is not stored is
+ * STORE_PROJECT_NOT_FOUND, and any call once a newer app took the storage over is
+ * STORE_TAB_OUTDATED.
  * @param {object} adapter
  * @param {{ now?: () => Date }} [options] now is injected so modified times are deterministic.
  */
 export const createProjectStore = (adapter, { now = () => new Date() } = {}) => {
   const queues = new Map()
+  // The revision of each project as this store last read or wrote it.
+  const seen = new Map()
 
   const enqueue = (id, task) => {
     const previous = queues.get(id) ?? Promise.resolve()
@@ -70,29 +86,43 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
 
   const settled = () => Promise.all(queues.values())
 
+  // Writes `memoryProject` as changed at `changedAt` when the stored project meets `expect`; runs
+  // inside the project's queue.
+  const write = async (memoryProject, changedAt, expect) => {
+    const header = pickProjectFields(memoryProject.project)
+    const { id, name } = header
+    const modifiedAt = changedAt.toISOString()
+    try {
+      // Hashing needs crypto.subtle, which an insecure origin lacks, so it fails like a write.
+      const text = serializeProjectFile(
+        await withContentHash(toProjectFile({ ...memoryProject, now: changedAt })),
+      )
+      const outcome = await adapter.put({ ...header, modifiedAt }, text, { expect })
+      if (outcome.conflict) return failWith(CONFLICT_CODES[outcome.conflict], { id, name })
+      seen.set(id, outcome.revision)
+      return succeed({ modifiedAt })
+    } catch (error) {
+      return failFrom(error, 'STORE_WRITE_FAILED', { id, name })
+    }
+  }
+
+  // What a save of `id` expects to find: the revision this store last saw, else nothing stored.
+  const expectedFor = (id) => (seen.has(id) ? seen.get(id) : PUT_EXPECT.absent)
+
   /**
    * Saves the in-memory project (`{ project, nodes, edges }`) in the export form, contentHash
    * included, with `modifiedAt` set to the moment of the call. The index entry carries the
-   * project's type, so a list needs no file reads.
+   * project's type, so a list needs no file reads. With `{ overwrite: true }` (Replace from file)
+   * it replaces the stored project whatever its revision, but still never brings back one that is
+   * not stored.
    * @returns {Promise<{ ok: boolean, problems: object[], modifiedAt?: string }>}
    */
-  const save = (memoryProject) => {
+  const save = (memoryProject, { overwrite = false } = {}) => {
     const changedAt = now()
-    const header = pickProjectFields(memoryProject.project)
-    const { id, name } = header
-    return enqueue(id, async () => {
-      const modifiedAt = changedAt.toISOString()
-      try {
-        // Hashing needs crypto.subtle, which an insecure origin lacks, so it fails like a write.
-        const text = serializeProjectFile(
-          await withContentHash(toProjectFile({ ...memoryProject, now: changedAt })),
-        )
-        await adapter.put({ ...header, modifiedAt }, text)
-        return succeed({ modifiedAt })
-      } catch (error) {
-        return failFrom(error, 'STORE_WRITE_FAILED', { id, name })
-      }
-    })
+    const { id } = memoryProject.project
+    return enqueue(id, () =>
+      write(memoryProject, changedAt, overwrite ? PUT_EXPECT.present : expectedFor(id)),
+    )
   }
 
   /**
@@ -109,22 +139,45 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
     }
   }
 
-  /**
-   * The stored text of one project.
-   * @returns {Promise<{ ok: boolean, problems: object[], text?: string }>}
-   */
-  const read = (id) =>
-    enqueue(id, async () => {
-      try {
-        const text = await adapter.getFile(id)
-        return text === undefined ? failWith('STORE_PROJECT_NOT_FOUND', { id }) : succeed({ text })
-      } catch (error) {
-        return failFrom(error, 'STORE_UNAVAILABLE', { id })
-      }
-    })
+  // Reads the record of `id` inside its queue and remembers its revision.
+  const readRecord = async (id) => {
+    try {
+      const record = await adapter.getRecord(id)
+      if (record === undefined) return failWith('STORE_PROJECT_NOT_FOUND', { id })
+      seen.set(id, record.revision)
+      return succeed({ text: record.text })
+    } catch (error) {
+      return failFrom(error, 'STORE_UNAVAILABLE', { id })
+    }
+  }
 
   /**
-   * Removes one project and its index entry.
+   * The stored text of one project. This store's next save of it expects the revision read here.
+   * @returns {Promise<{ ok: boolean, problems: object[], text?: string }>}
+   */
+  const read = (id) => enqueue(id, () => readRecord(id))
+
+  /**
+   * Reads project `id`, hands its text to `change`, and saves the project `change` resolves to, in
+   * one turn of the project's queue. `change(text)` resolves to `{ ok: true, project }` or a
+   * refusal `{ ok: false, problems }`, which is returned and saves nothing. A save another tab made
+   * after the read makes the write STORE_CHANGED_ELSEWHERE.
+   * @returns {Promise<{ ok: boolean, problems: object[], project?: object }>}
+   */
+  const update = (id, change) => {
+    const changedAt = now()
+    return enqueue(id, async () => {
+      const read = await readRecord(id)
+      if (!read.ok) return read
+      const changed = await change(read.text)
+      if (!changed.ok) return changed
+      const saved = await write(changed.project, changedAt, expectedFor(id))
+      return saved.ok ? succeed({ project: changed.project }) : saved
+    })
+  }
+
+  /**
+   * Removes one project and its index entry, whatever its revision: a delete is the user's call.
    * @returns {Promise<{ ok: boolean, problems: object[] }>}
    */
   const remove = (id) =>
@@ -138,11 +191,12 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       }
       try {
         await adapter.remove(id)
+        seen.delete(id)
         return succeed()
       } catch (error) {
         return failFrom(error, 'STORE_WRITE_FAILED', { id })
       }
     })
 
-  return { save, list, read, remove }
+  return { save, list, read, update, remove }
 }

@@ -1,5 +1,6 @@
 import { STORE_OUTDATED_ERROR } from '../flow/projectStore.js'
 import { STORE_LAYOUT } from '../flow/storeLayout.js'
+import { checkPut, revisionOf } from '../flow/storeRevision.js'
 
 const { database, version, indexStore, filesStore } = STORE_LAYOUT
 
@@ -96,10 +97,23 @@ export const createIndexedDbAdapter = (db, { onOutdated = () => {} } = {}) => {
   return {
     listIndex: () => run('readonly', ({ index }) => requestResult(index.getAll())),
     getFile: (id) => run('readonly', ({ files }) => requestResult(files.get(id))),
-    put: (entry, text) =>
+    getRecord: (id) =>
+      run('readonly', async ({ index, files }) => {
+        const [entry, text] = await Promise.all([
+          requestResult(index.get(id)),
+          requestResult(files.get(id)),
+        ])
+        return entry === undefined ? undefined : { text, revision: revisionOf(entry) }
+      }),
+    // The check reads the entry inside the write's own transaction, waiting only on its request,
+    // so no other tab's write can land between the check and the write.
+    put: (entry, text, { expect } = {}) =>
       run('readwrite', async ({ index, files }) => {
-        index.put({ ...entry })
+        const outcome = checkPut(await requestResult(index.get(entry.id)), expect)
+        if (outcome.conflict) return outcome
+        index.put({ ...entry, revision: outcome.revision })
         files.put(text, entry.id)
+        return outcome
       }),
     remove: (id) =>
       run('readwrite', async ({ index, files }) => {

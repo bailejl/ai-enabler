@@ -694,5 +694,29 @@
     "owner": "app",
     "status": "active",
     "since": "0.2.0"
+  },
+  "STORE_CHANGED_ELSEWHERE": {
+    "code": "STORE_CHANGED_ELSEWHERE",
+    "severity": "error",
+    "title": "Project changed in another tab",
+    "summary": "The project was saved in another tab after this tab read it, so this tab's change was not saved over it.",
+    "message": "This project was changed in another tab. Reload the page to see the latest version.",
+    "fix": "Export the project to keep this tab's version, then reload the page.",
+    "docs": "#store-changed-elsewhere",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
+  },
+  "STORE_DELETED_ELSEWHERE": {
+    "code": "STORE_DELETED_ELSEWHERE",
+    "severity": "error",
+    "title": "Project deleted in another tab",
+    "summary": "The project was deleted in another tab, so this tab's change was not saved and the project was not brought back.",
+    "message": "This project was deleted in another tab.",
+    "fix": "Export the project to keep this tab's copy, then use Import project on the homepage to save it again.",
+    "docs": "#store-deleted-elsewhere",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
   }
 }

@@ -173,7 +173,9 @@ export const useHomepage = ({ announce }) => {
   const saveReplacement = useCallback(
     async (replacement) => {
       const { id } = replacement.project
-      const saved = await library.save(replacement)
+      // Replace from file is the user's call over whatever is stored, but never brings back a
+      // project deleted in another tab.
+      const saved = await library.save(replacement, { overwrite: true })
       if (!saved.ok) {
         announce(notSavedAnnouncement(saved.problems))
         failed(id, saved.problems)
