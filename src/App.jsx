@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef } from 'react'
 import '@xyflow/react/dist/style.css'
 import Header, { APP_NAME } from './shell/Header.jsx'
+import HelpView from './shell/help/HelpView.jsx'
 import HomePage from './shell/HomePage.jsx'
 import ProjectMissing from './shell/ProjectMissing.jsx'
 import { useHomepage } from './shell/useHomepage.js'
@@ -212,11 +213,17 @@ function HomeRoute() {
   )
 }
 
+function RouteView({ route }) {
+  if (route.name === ROUTE.PROJECT) return <ProjectRoute key={route.id} id={route.id} />
+  if (route.name === ROUTE.HELP) return <HelpView slug={route.slug} />
+  return <HomeRoute />
+}
+
 export default function App() {
   const route = useRoute()
   return (
     <StoreProvider>
-      {route.name === ROUTE.PROJECT ? <ProjectRoute key={route.id} id={route.id} /> : <HomeRoute />}
+      <RouteView route={route} />
     </StoreProvider>
   )
 }

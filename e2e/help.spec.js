@@ -1,0 +1,151 @@
+import { test, expect } from './fixtures.js'
+import { scan } from './axe.js'
+import { glossary } from '../src/shell/glossary.js'
+import { HELP_GROUPS, HELP_PAGES } from '../src/shell/help/pages.js'
+import { forEachHelpPage, helpHeading, helpPagesNav, openHelp } from './help.js'
+import { expectHash } from './views.js'
+
+const setHash = (page, hash) =>
+  page.evaluate((next) => {
+    window.location.hash = next
+  }, hash)
+const historyLength = (page) => page.evaluate(() => window.history.length)
+const homeHeading = (page) => page.getByRole('heading', { level: 1, name: 'AI Enabler' })
+
+test('the help index lists every page by group with its summary', async ({ page }) => {
+  await openHelp(page)
+  await expect(helpHeading(page, 'Help')).toBeVisible()
+  await expect(page).toHaveTitle('Help · AI Enabler')
+  const groups = HELP_GROUPS.map((group) => ({
+    group,
+    pages: HELP_PAGES.filter((entry) => entry.group === group),
+  })).filter(({ pages }) => pages.length > 0)
+  const sections = page.locator('main section')
+  await expect(sections).toHaveCount(groups.length)
+  for (const [at, { group, pages }] of groups.entries()) {
+    const section = sections.nth(at)
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText(group)
+    await expect(section.getByRole('listitem')).toHaveText(
+      pages.map(({ title, summary }) => `${title} ${summary}`),
+    )
+    for (const { slug, title } of pages) {
+      await expect(section.getByRole('link', { name: title })).toHaveAttribute(
+        'href',
+        `#/help/${slug}`,
+      )
+    }
+  }
+})
+
+forEachHelpPage('a help page loads directly and survives a reload', async (page, entry) => {
+  const expectPage = async () => {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(helpHeading(page, entry.title)).toBeVisible()
+    await expect(page).toHaveTitle(`${entry.title} · Help · AI Enabler`)
+    const current = helpPagesNav(page).locator('[aria-current="page"]')
+    await expect(current).toHaveCount(1)
+    await expect(current).toHaveText(entry.title)
+  }
+  await openHelp(page, entry.slug)
+  await expectPage()
+  await page.reload()
+  await expectPage()
+})
+
+for (const hash of [
+  '#/help/nope',
+  '#/help/problems/X',
+  '#/help/a/b',
+  '#/help/Glossary',
+  '#/help/glossary//',
+  '#/help/%E0',
+]) {
+  test(`${hash} goes to the help index without a new history entry`, async ({ page }) => {
+    await page.goto('/#/')
+    await expect(homeHeading(page)).toBeVisible()
+    const before = await historyLength(page)
+    await setHash(page, hash)
+    await expect(helpHeading(page, 'Help')).toBeVisible()
+    await expectHash(page, '#/help')
+    expect(await historyLength(page)).toBe(before + 1)
+    await page.goBack()
+    await expect(homeHeading(page)).toBeVisible()
+    await expectHash(page, '#/')
+  })
+}
+
+test('a trailing slash is dropped', async ({ page }) => {
+  await page.goto('/#/help/')
+  await expect(helpHeading(page, 'Help')).toBeVisible()
+  await expectHash(page, '#/help')
+  await setHash(page, '#/help/glossary/')
+  await expect(helpHeading(page, 'Glossary')).toBeVisible()
+  await expectHash(page, '#/help/glossary')
+})
+
+test('focus moves to the heading on load, on a link and on going back', async ({ page }) => {
+  await openHelp(page, 'glossary')
+  await expect(helpHeading(page, 'Glossary')).toBeFocused()
+  await helpPagesNav(page).getByRole('link', { name: 'Help', exact: true }).click()
+  await expect(helpHeading(page, 'Help')).toBeFocused()
+  await helpPagesNav(page).getByRole('link', { name: 'Glossary' }).click()
+  await expect(helpHeading(page, 'Glossary')).toBeFocused()
+  await page.goBack()
+  await expect(helpHeading(page, 'Help')).toBeFocused()
+})
+
+test('"Skip to page" moves focus to the page body', async ({ page }) => {
+  await openHelp(page, 'glossary')
+  const skip = page.getByRole('link', { name: 'Skip to page' })
+  // Focus starts on the heading, below the link, so the link is focused directly.
+  await skip.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await expectHash(page, '#/help/glossary')
+})
+
+test('the index and every page work with no request outside the origin', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL).origin
+  const outside = []
+  await page.route(
+    (url) => url.protocol.startsWith('http') && url.origin !== origin,
+    (route) => {
+      outside.push(route.request().url())
+      return route.abort()
+    },
+  )
+  for (const slug of [undefined, ...HELP_PAGES.map((entry) => entry.slug)]) {
+    await openHelp(page, slug)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  }
+  expect(outside).toEqual([])
+})
+
+test('the index has no accessibility violations', async ({ page }) => {
+  await openHelp(page)
+  expect(await scan(page)).toEqual([])
+})
+
+forEachHelpPage('a help page has no accessibility violations', async (page, entry) => {
+  await openHelp(page, entry.slug)
+  expect(await scan(page)).toEqual([])
+})
+
+test('the glossary page lists every term with its definition', async ({ page }) => {
+  await openHelp(page, 'glossary')
+  await expect(page.locator('dt')).toHaveText(glossary.map(({ term }) => term))
+  await expect(page.locator('dd')).toHaveText(glossary.map(({ definition }) => definition))
+  for (const term of ['PT', 'LT', '%C&A', 'Queue', 'Flow efficiency']) {
+    await expect(page.locator('dt').filter({ hasText: term }).first()).toBeVisible()
+  }
+})
+
+test('every help route links home', async ({ page }) => {
+  await openHelp(page, 'glossary')
+  await page.getByRole('link', { name: 'Go to the homepage' }).click()
+  await expect(homeHeading(page)).toBeVisible()
+  await expectHash(page, '#/')
+})

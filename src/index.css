@@ -23,6 +23,8 @@
   --dialog-padding: 1rem;
   --status-padding: 0.5rem 1rem;
   --problems-list-max-height: 5rem;
+  --help-nav-width: 12rem;
+  --help-width: 60rem;
 }
 
 html,
@@ -78,6 +80,63 @@ body,
 .page__heading:focus {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* A help page: the pages list beside the body, above it on a narrow screen. */
+.help {
+  display: grid;
+  grid-template-columns: var(--help-nav-width) minmax(0, 1fr);
+  align-items: start;
+  max-width: var(--help-width);
+}
+
+.help__wide {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.help__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help__list li {
+  padding-block: 0.25rem;
+}
+
+.help__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--header-gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.help__group h2 {
+  margin: 0;
+}
+
+.help__summary {
+  display: block;
+}
+
+.help__term {
+  margin-bottom: 0.5rem;
+}
+
+.help__term dt {
+  font-weight: 600;
+}
+
+.help__term dd {
+  margin: 0;
+}
+
+@media (max-width: 639px) {
+  .help {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .projects {
@@ -555,7 +614,9 @@ body,
   color: var(--tile-text);
 }
 
-.visually-hidden {
+/* "Skip to page" shows only while it has focus. */
+.visually-hidden,
+.help__skip:not(:focus) {
   position: absolute;
   width: 1px;
   height: 1px;
