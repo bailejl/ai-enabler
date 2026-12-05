@@ -101,19 +101,19 @@ describe('findEdgeProblems', () => {
     )
 
   const edgeReadsForReverseChain = (chainLength) => {
-    const reads = { count: 0 }
+    const read = vi.fn()
     const countedEdge = (source, target) => ({
       get source() {
-        reads.count += 1
+        read()
         return source
       },
       get target() {
-        reads.count += 1
+        read()
         return target
       },
     })
     findEdgeProblems(reverseChain(chainLength, countedEdge))
-    return reads.count
+    return read.mock.calls.length
   }
 
   // The edge index is a Map, so its lookups count the steps of each walk.
