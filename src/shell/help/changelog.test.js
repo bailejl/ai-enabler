@@ -1,0 +1,112 @@
+import { describe, expect, test } from 'vitest'
+import changelogText from '../../../CHANGELOG.md?raw'
+import { parseChangelog } from './changelog.js'
+
+const plain = (text) => [{ text }]
+const joined = (parts) => parts.map(({ text, code }) => text ?? code).join('')
+
+describe('parseChangelog', () => {
+  test('reads the real CHANGELOG.md: Unreleased first, then 0.1.0 with its date and Added items', () => {
+    const versions = parseChangelog(changelogText)
+    expect(versions.map(({ version }) => version).slice(0, 2)).toEqual(['Unreleased', '0.1.0'])
+    expect(versions[0].date).toBe('')
+    const released = versions[1]
+    expect(released.date).toBe('2026-11-22')
+    expect(released.sections.map(({ heading }) => heading)).toEqual(['Added'])
+    expect(released.sections[0].items.map(joined)).toEqual([
+      'GitHub Pages deploy of the app.',
+      'AI contract with the MCP server, so an AI client can read and edit a map through typed tools.',
+      'Coded console diagnostics: one single-line JSON record per problem, with an error boundary and global handlers that code every crash.',
+    ])
+  })
+
+  test.each([
+    ['empty text', ''],
+    ['text with no version heading', '# Changelog\n\nSome words.\n\n### Added\n\n- An item.\n'],
+  ])('%s has no versions', (_name, text) => {
+    expect(parseChangelog(text)).toEqual([])
+  })
+
+  test('an Unreleased version with no entries has no sections', () => {
+    expect(parseChangelog('## [Unreleased]\n\n## [0.1.0] - 2026-11-22\n')).toEqual([
+      { version: 'Unreleased', date: '', sections: [] },
+      { version: '0.1.0', date: '2026-11-22', sections: [] },
+    ])
+  })
+
+  test('an Unreleased version with entries lists them under its sections', () => {
+    const text = '## [Unreleased]\n\n### Added\n\n- One.\n- Two.\n\n### Fixed\n\n- Three.\n'
+    expect(parseChangelog(text)).toEqual([
+      {
+        version: 'Unreleased',
+        date: '',
+        sections: [
+          { heading: 'Added', items: [plain('One.'), plain('Two.')] },
+          { heading: 'Fixed', items: [plain('Three.')] },
+        ],
+      },
+    ])
+  })
+
+  test('an empty section keeps its heading with no items', () => {
+    const text = '## [Unreleased]\n\n### Added\n\n### Changed\n\n- A change.\n'
+    expect(parseChangelog(text)[0].sections).toEqual([
+      { heading: 'Added', items: [] },
+      { heading: 'Changed', items: [plain('A change.')] },
+    ])
+  })
+
+  test('an indented continuation line joins its item with a space', () => {
+    const text = '## [0.1.0] - 2026-11-22\n\n### Added\n\n- First line\n  second line.\n- Next.\n'
+    expect(parseChangelog(text)[0].sections[0].items).toEqual([
+      plain('First line second line.'),
+      plain('Next.'),
+    ])
+  })
+
+  test('a nested bullet joins its parent item', () => {
+    const text = '## [0.1.0] - 2026-11-22\n\n### Added\n\n- Parent\n  - child.\n- Next.\n'
+    expect(parseChangelog(text)[0].sections[0].items).toEqual([
+      plain('Parent child.'),
+      plain('Next.'),
+    ])
+  })
+
+  test('a link and bold text keep their words', () => {
+    const text =
+      '## [0.1.0]\n\n### Added\n\n- See [the guide](https://example.com/g) for **bold** news.\n'
+    expect(parseChangelog(text)[0].sections[0].items).toEqual([
+      plain('See the guide for bold news.'),
+    ])
+  })
+
+  test('a heading with no date has an empty date', () => {
+    expect(parseChangelog('## [0.2.0]\n')[0]).toEqual({ version: '0.2.0', date: '', sections: [] })
+  })
+
+  test('a backtick span is a code part', () => {
+    const text = '## [Unreleased]\n\n### Added\n\n- The `rename_project` command and `x`.\n'
+    expect(parseChangelog(text)[0].sections[0].items).toEqual([
+      [
+        { text: 'The ' },
+        { code: 'rename_project' },
+        { text: ' command and ' },
+        { code: 'x' },
+        { text: '.' },
+      ],
+    ])
+  })
+
+  test('lines before a section, blank lines and link definitions are ignored', () => {
+    const text =
+      '## [Unreleased]\n\n- Orphan item.\n\nA paragraph.\n\n### Added\n\n- Kept.\n\n[Unreleased]: https://example.com\n'
+    expect(parseChangelog(text)[0].sections).toEqual([
+      { heading: 'Added', items: [plain('Kept.')] },
+    ])
+  })
+
+  test('Windows line endings read the same', () => {
+    const text = '## [Unreleased]\r\n\r\n### Added\r\n\r\n- One\r\n  and two.\r\n'
+    expect(parseChangelog(text)[0].sections[0].items).toEqual([plain('One and two.')])
+  })
+})
