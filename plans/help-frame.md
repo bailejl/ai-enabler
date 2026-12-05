@@ -20,7 +20,7 @@ Add a help section inside the app at `#/help` and `#/help/<page>`: one page per 
 
 - `src/shell/help/pages.js` is pure and imports nothing from `routes.js`; `routes.js` imports `resolveHelpPath(segments)` from it. The `problems` prefix is reserved in `pages.js` (resolves to null until D3 extends the resolver). Registry slugs are stable public URLs.
 - Page bodies live in `src/shell/help/bodies.jsx` as a slug → component map. A body may use hooks, so N14's Privacy page can hold state.
-- One owner each, hoisted above the route switch in `App.jsx`: the announcer (`useAnnouncer` + `Announcer`) and the document title (`useDocumentTitle(route, ...)`). `Header.jsx` stops setting the title. Focus to `h1` on a route change goes through one `useRouteFocus` hook, used by the help view and adopted by E1's views.
+- Follow E1's page pattern (decided 2026-12-05): each page owns its announcer and sets its tab title, and focuses its `h1` when it opens, first load included. Help pages use E1's plain `page` layout (no app header) with a "Go to the homepage" link. The header, with its Help link and chips, is in the project view only.
 - Every in-app help link is built with `toHash`, never a literal string. Every link that can leave a project (header Help, footer What's new, left menu, chips) calls E1's `useLeaveGuard`. The header chips read `helpPage('map').skills`.
 
 ## Acceptance Criteria
@@ -28,7 +28,7 @@ Add a help section inside the app at `#/help` and `#/help/<page>`: one page per 
 - [ ] AC1 `#/help` shows an `h1` "Help" and every registry page as a link followed by its registry summary, under the groups Get started, Files and links, AI tools, Learn VSM, About, in the spec's order. Title "Help · AI Enabler".
 - [ ] AC2 For every registry slug, `#/help/<slug>` loaded directly shows that page with its title as the only `h1` and the title "<Page title> · Help · AI Enabler", and a reload shows the same.
 - [ ] AC3 `#/help/nope`, `#/help/problems/X`, `#/help/a/b`, `#/help/Glossary` (slugs are lower case), `#/help/glossary//` and `#/help/%E0` rewrite to `#/help` with no new history entry; `#/help/` rewrites to `#/help` and `#/help/map/` to `#/help/map`.
-- [ ] AC4 Every hash change that lands on a help route (from the index, the left menu, the footer, a chip, Back or Forward) moves focus to the page `h1`; a first page load does not move focus. The "Help pages" list marks the current page with `aria-current="page"`.
+- [ ] AC4 Every help page focuses its `h1` when it opens: on first load and on every hash change that lands on it (from the index, the left menu, the footer, a chip, Back or Forward). The "Help pages" list marks the current page with `aria-current="page"`.
 - [ ] AC5 With every request outside the app's own origin aborted, every registry page renders and no help route requests anything outside the origin.
 - [ ] AC6 Every page in the spec's Pages table exists and shows the key phrases in Slice 3's and Slice 4's Examples tables; actions are named with the app's on-screen labels.
 - [ ] AC7 The `projects` page holds E1's three lines (saved automatically in this browser; two tabs, last change wins; clearing site data deletes projects), and E1's help-line test reads them there.
@@ -40,8 +40,8 @@ Add a help section inside the app at `#/help` and `#/help/<page>`: one page per 
 - [ ] AC13 `map` (aie-guide, aie-review), `metrics` (aie-review) and `import-export` (aie-guide) each show a "Works with" section with each skill's name, purpose and a link to `#/help/ai-tools`; pages without skills show no such section.
 - [ ] AC14 The project view header shows a group labelled "Works with" with two links, `aie-guide` and `aie-review`, named "Works with aie-guide: help" and "Works with aie-review: help", each to `#/help/map`. Home and help routes show no chips.
 - [ ] AC15 Every skill named in the registry is a folder in `plugin/skills/` holding a `SKILL.md`, every such folder is named by at least one page, and no rendered help page names an `aie-…` skill that is not a folder.
-- [ ] AC16 Home, project, project-not-found, cannot-open and help routes show a `footer` landmark with "AI Enabler <package.json version>" and a "What's new" link to `#/help/whats-new`. The crash screen has no footer: it replaces the app tree and offers Reload.
-- [ ] AC17 The header shows a "Help" link to `#/help` on home, project, project-not-found and help routes; on help routes it shows the brand link home and no project name, Import, Export or chips.
+- [ ] AC16 Home, project, project-not-found, cannot-open and help routes show a `footer` landmark with "AI Enabler <package.json version>", a "What's new" link to `#/help/whats-new` and a "Help" link to `#/help`. The crash screen has no footer: it replaces the app tree and offers Reload.
+- [ ] AC17 The project view's header shows a "Help" link to `#/help`. Help pages have no app header and show a "Go to the homepage" link.
 - [ ] AC18 The project route's left "Help" navigation holds the links Help (`#/help`), The map (`#/help/map`), VSM primer (`#/help/vsm-primer`), Glossary (`#/help/glossary`) and AI tools and skills (`#/help/ai-tools`), with no collapsible sections; ui-shell AC4–AC6 are marked superseded.
 - [ ] AC19 `public/llms.txt` links `https://bailejl.github.io/ai-enabler/#/help/vsm-primer` and `…/#/help/glossary` as pages for people that need a browser; `mcp/docs.test.js` and `npm run check:plugin` pass.
 - [ ] AC20 Every help route, the footer and the chips pass axe from Slice 1 on; tabbing through the help index, a help page with a Copy button, the footer and the project header reaches every link and button in page order, each with a visible focus outline; at 320 px, `ai-tools`, `whats-new` and the project header have no horizontal scroll, the "Help pages" list sits above the body, and a "Skip to page" link moves focus to the body.
@@ -57,7 +57,7 @@ All slices run in order: each one adds to the help registry, so they share `src/
 ### Slice 1: Help routes, view and glossary
 
 **Depends-on:** none
-**Files:** `plans/help-frame.md`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/bodies.test.js`, `src/shell/help/GlossaryPage.jsx`, `src/shell/help/GlossaryPage.test.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/useRouteFocus.js`, `src/shell/useDocumentTitle.js`, `src/shell/useDocumentTitle.test.js`, `src/shell/routes.js`, `src/shell/routes.test.js`, `src/shell/Header.jsx`, `src/App.jsx`, `src/index.css`, `e2e/help.spec.js`, `e2e/help.js`
+**Files:** `plans/help-frame.md`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/bodies.test.js`, `src/shell/help/GlossaryPage.jsx`, `src/shell/help/GlossaryPage.test.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/routes.js`, `src/shell/routes.test.js`, `src/shell/Header.jsx`, `src/App.jsx`, `src/index.css`, `e2e/help.spec.js`, `e2e/help.js`
 
 **Behavior:**
 
@@ -102,36 +102,26 @@ Feature: Help routes
     When the user opens "#/help/" and then "#/help/glossary/"
     Then the address shows "#/help" and then "#/help/glossary"
 
-  Scenario: A direct load leaves focus alone
-    # Still passes if: the heading has no visible focus style
-    When the user loads "#/help/glossary" directly
-    Then focus is on the page body, not the heading
-
   Scenario: Moving into and within help moves focus to the heading
     # Still passes if: the heading has no visible focus style
+    When the user loads "#/help/glossary" directly
+    Then focus is on the "Glossary" heading
     Given a project is open
     When the user follows the header Help link
     Then focus is on the "Help" heading
     When the user follows the Glossary link and then goes back
     Then focus is on the "Glossary" heading and then on the "Help" heading
 
-  Scenario Outline: The header has a Help link on every route
+  Scenario: The project header links to help
     # Still passes if: the Help link sits before the brand
-    When the user opens <route>
+    Given a project is open
     Then the header has a "Help" link to "#/help"
 
-    Examples:
-      | route                 |
-      | the homepage          |
-      | a project             |
-      | a missing project     |
-      | the help index        |
-
-  Scenario: The header hides project actions on help pages
-    # Still passes if: the brand link has a different label
+  Scenario: Help pages have a way home and no project header
+    # Still passes if: the homepage link is worded differently
     Given a project is open
     When the user follows the header Help link
-    Then the header shows the brand link home and no project name, Import or Export
+    Then the help index shows a "Go to the homepage" link and no project name, Import or Export
 
   Scenario: Opening help from a project loses no change
     # Still passes if: help opens with a different page heading
@@ -186,19 +176,19 @@ Feature: Help routes
 #### Step 1.3: Help view, index and glossary page
 
 **Complexity**: complex
-**IMPLEMENT**: Hoist the announcer and add `useDocumentTitle` in `App.jsx` above the route switch; `Header.jsx` stops writing the title. Add `useRouteFocus` (focus `h1` on hash changes, not first load). `HelpView.jsx` renders a "Skip to page" link, a "Help pages" navigation (current page `aria-current="page"`), then the index or the body from `bodies.jsx`, with one `h1`. `GlossaryPage.jsx` renders `glossary.js` as a `dl`. `App.jsx` renders `HelpView` for `ROUTE.HELP`. `e2e/help.js` adds `openHelp`, `helpPagesNav` and `forEachHelpPage` (loops the registry).
-**TEST**: `bodies.test.js` (slugs ⇔ body keys); `GlossaryPage.test.jsx` (each term a `dt`, each definition a `dd`); `useDocumentTitle.test.js` (home, project, help index, help page titles); `e2e/help.spec.js`: index with summaries, per-slug load/title/reload loop, unknown-link outline with history length, trailing slash, focus on entry and Back, offline loop (`page.route` aborts and records other origins), axe loop, failed-save round trip.
-**REFACTOR**: E1's views adopt `useRouteFocus`; remove their own focus code.
-**Files**: `src/shell/help/HelpView.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/bodies.test.js`, `src/shell/help/GlossaryPage.jsx`, `src/shell/help/GlossaryPage.test.jsx`, `src/shell/useRouteFocus.js`, `src/shell/useDocumentTitle.js`, `src/shell/useDocumentTitle.test.js`, `src/shell/Header.jsx`, `src/App.jsx`, `src/index.css`, `e2e/help.spec.js`, `e2e/help.js`
+**IMPLEMENT**: `HelpView.jsx` follows E1's `page` layout: it sets its own title, has its own announcer, focuses its `h1` on open (first load included), and shows a "Go to the homepage" link, a "Skip to page" link, a "Help pages" navigation (current page `aria-current="page"`), then the index or the body from `bodies.jsx`, with one `h1`. `GlossaryPage.jsx` renders `glossary.js` as a `dl`. `App.jsx` renders `HelpView` for `ROUTE.HELP`. `e2e/help.js` adds `openHelp`, `helpPagesNav` and `forEachHelpPage` (loops the registry).
+**TEST**: `bodies.test.js` (slugs ⇔ body keys); `GlossaryPage.test.jsx` (each term a `dt`, each definition a `dd`); `e2e/help.spec.js`: index with summaries, per-slug load/title/reload loop, unknown-link outline with history length, trailing slash, focus on entry and Back, offline loop (`page.route` aborts and records other origins), axe loop, failed-save round trip.
+**REFACTOR**: Extract a shared focus-and-title helper only if HelpView repeats E1's code verbatim.
+**Files**: `src/shell/help/HelpView.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/bodies.test.js`, `src/shell/help/GlossaryPage.jsx`, `src/shell/help/GlossaryPage.test.jsx`, `src/shell/Header.jsx`, `src/App.jsx`, `src/index.css`, `e2e/help.spec.js`, `e2e/help.js`
 **Covers**: AC1, AC2, AC4, AC5, AC9, AC20, AC22, AC23
 **Commit**: `feat: show help pages with the glossary`
 
 #### Step 1.4: Header Help link
 
 **Complexity**: standard
-**IMPLEMENT**: `Header.jsx` shows a "Help" link (`toHash`) on every route. On the help route it renders without project name, Import or Export. Header parts come in as props.
-**TEST**: e2e outline over home, project, missing project and help; help-route header scenario.
-**REFACTOR**: No route branching inside the header.
+**IMPLEMENT**: `Header.jsx` (project view) shows a "Help" link (`toHash`) that calls the leave guard's `guardLink`.
+**TEST**: e2e project-header Help link and the help-page homepage link.
+**REFACTOR**: Share the guarded-link props with the brand link.
 **Files**: `src/shell/Header.jsx`, `src/App.jsx`, `e2e/help.spec.js`
 **Covers**: AC17
 **Commit**: `feat: link help from the header`
@@ -216,7 +206,7 @@ Feature: Version footer and What's new
   Scenario Outline: Every app route shows the version
     # Still passes if: the footer text is centred instead of left-aligned
     When the user opens <route>
-    Then a footer shows "AI Enabler" with the app's version and a "What's new" link
+    Then a footer shows "AI Enabler" with the app's version, a "What's new" link and a "Help" link
 
     Examples:
       | route                  |
@@ -266,7 +256,7 @@ Feature: Version footer and What's new
 #### Step 2.2: What's new page and footer
 
 **Complexity**: standard
-**IMPLEMENT**: Register `whats-new`; `WhatsNewPage.jsx` takes changelog text as a prop and renders the parsed versions, with "No changes yet." for an empty version; `bodies.jsx` wires in `../../CHANGELOG.md?raw`. `Footer.jsx` is a `footer` element, one line, the last row of the shell below the metrics bar on the project route: `AI Enabler {APP_VERSION}` and a "What's new" link. `App.jsx` renders it on every route; the crash screen is outside the app tree.
+**IMPLEMENT**: Register `whats-new`; `WhatsNewPage.jsx` takes changelog text as a prop and renders the parsed versions, with "No changes yet." for an empty version; `bodies.jsx` wires in `../../CHANGELOG.md?raw`. `Footer.jsx` is a `footer` element, one line, the last row of the shell below the metrics bar on the project route: `AI Enabler {APP_VERSION}`, a "What's new" link and a "Help" link, both through the leave guard on the project route. `App.jsx` renders it on every route; the crash screen is outside the app tree.
 **TEST**: `WhatsNewPage.test.jsx` with a fixture whose Unreleased is empty; `Footer.test.jsx` (text from `APP_VERSION`, link target); e2e outline reading the version from `package.json`; crash-screen scenario; What's new order and 0.1.0 entries.
 **REFACTOR**: Version text built in one place.
 **Files**: `src/shell/help/WhatsNewPage.jsx`, `src/shell/help/WhatsNewPage.test.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/Footer.jsx`, `src/shell/Footer.test.jsx`, `src/App.jsx`, `src/index.css`, `e2e/help.spec.js`
@@ -648,7 +638,7 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 - **Resolved blocker**: Slice 6 - AC20 keyboard reachability and focus outline had no scenario; added.
 - **Resolved blocker**: Slice 4 - Works-with covered one page only; now an outline over three pages plus a no-section case.
 - **Resolved blocker**: Slice 1 - the help route unmounts the project shell, so a failed-save change could be lost; AC22, two round-trip scenarios and a Step 1.1 stop condition added.
-- Design warnings applied: `resolveHelpPath` in `pages.js` for D3; bodies may hold state for N14; announcer and document title hoisted; one `useRouteFocus`; slugs ⇔ bodies test; `HelpView` moved under `help/`; chips from the registry; links through `toHash`; pure `copyOutcome`.
+- Design warnings applied: `resolveHelpPath` in `pages.js` for D3; bodies may hold state for N14; announcer, title and focus follow E1 per page (decided 2026-12-05); slugs ⇔ bodies test; `HelpView` moved under `help/`; chips from the registry; links through `toHash`; pure `copyOutcome`.
 - UX warnings applied: crash screen excluded from the footer by rule (it replaces the app tree); distinct Copy names with visible outcome text, missing-API failure and text selection; wrapping commands and header at 320 px; "Skip to page"; focus rule for every entry into help; footer landmark and position; "No changes yet." for empty sections.
 - Acceptance warnings applied: per-slug load, title, reload, offline and axe loops from Slice 1; pinned registry order (AC24); AC3 edge outcomes; three-command copy outline; command strings checked against manifests; AC12 positive and negative cases; version read from `package.json`; primer headings and units as literals; menu links with targets.
 - Strategic: approved. Slices 1–3 noted as a coherent cut. Not applied: adding a "help updated" line to later items' gates; `plans/mvp-order.md` already carries that rule.
