@@ -132,25 +132,48 @@ test('the project route with chips and footer has no axe violations', async ({ p
   expect(await scan(page)).toEqual([])
 })
 
+// About 15% wider text than the default font, more than the gap between macOS and Linux fonts.
+const WIDER_TEXT = '0.15em'
+
+const expectHeaderInViewport = async (page) => {
+  for (const skill of helpPage('map').skills) {
+    await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
+  }
+  const header = page.getByRole('banner')
+  const actions = [
+    header.getByRole('link', { name: 'Help', exact: true }),
+    header.getByRole('button', { name: 'Import project (JSON)', exact: true }),
+    header.getByRole('button', { name: 'Export project (JSON)', exact: true }),
+  ]
+  for (const action of actions) {
+    await expect(action).toBeInViewport({ ratio: 1 })
+  }
+  const overflow = await page.evaluate(() => {
+    const header = document.querySelector('header')
+    return {
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      header: header.scrollWidth - header.clientWidth,
+    }
+  })
+  expect(overflow).toEqual({ page: 0, header: 0 })
+}
+
 // 320 is the narrowest supported width; 640 is the first with the menu beside the map; 800 is the
-// first where the header's actions share the name's row.
-for (const width of [NARROW_VIEWPORT.width, 640, 800]) {
+// first where the header's actions can share the name's row; 1024 is a common desktop width.
+for (const width of [NARROW_VIEWPORT.width, 640, 800, 1024]) {
   test.describe(`the header chips at ${width} pixels`, () => {
     test.use({ viewport: { ...NARROW_VIEWPORT, width } })
 
     test('wrap inside the viewport with no horizontal scroll', async ({ page }) => {
       await openStarterView(page)
-      for (const skill of helpPage('map').skills) {
-        await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
-      }
-      const overflow = await page.evaluate(() => {
-        const header = document.querySelector('header')
-        return {
-          page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          header: header.scrollWidth - header.clientWidth,
-        }
-      })
-      expect(overflow).toEqual({ page: 0, header: 0 })
+      await expectHeaderInViewport(page)
+    })
+
+    // CI's Linux fonts run wider than macOS ones, so the layout must not rely on exact text widths.
+    test('still fit when every header text is wider', async ({ page }) => {
+      await openStarterView(page)
+      await page.addStyleTag({ content: `header * { letter-spacing: ${WIDER_TEXT} }` })
+      await expectHeaderInViewport(page)
     })
   })
 }
