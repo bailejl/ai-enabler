@@ -2,6 +2,8 @@ import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { cardByTitle, cards, connect, dragStep, edgeBetween } from './canvas.js'
 import { flushConsole, recordsIn } from './console.js'
+import { problem } from '../src/flow/diagnostics/problem.js'
+import { STORE_LAYOUT } from '../src/flow/storeLayout.js'
 import {
   FILES_STORE,
   abortFileWrites,
@@ -516,4 +518,50 @@ test('a tab left open from before project types cannot save over a typed project
     .poll(() => newTab.evaluate(async () => (await indexedDB.databases())[0]?.version))
     .toBeGreaterThan(PRE_TYPE_DATABASE_VERSION)
   expect(await page.evaluate(saveAsOldBuild, layout)).toBe('refused')
+})
+
+// Runs in the page as a newer build: opens the database one version up, then lets it go.
+const openAsNewerBuild = ({ database, version }) =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open(database, version + 1)
+    request.onsuccess = () => {
+      request.result.close()
+      resolve(null)
+    }
+    request.onerror = () => reject(request.error)
+  })
+
+// Runs in the page: one stored file, read at whatever version the database now has.
+const readAtAnyVersion = ({ database, filesStore, id }) =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open(database)
+    request.onsuccess = () => {
+      const db = request.result
+      const read = db.transaction(filesStore).objectStore(filesStore).get(id)
+      read.onsuccess = () => {
+        db.close()
+        resolve(read.result ?? null)
+      }
+      read.onerror = () => reject(read.error)
+    }
+    request.onerror = () => reject(request.error)
+  })
+
+test('a newer version in another tab makes this tab say it is out of date and stop saving', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_PROJECT_NOT_FOUND', 'STORE_TAB_OUTDATED'])
+  const OUTDATED = problem('STORE_TAB_OUTDATED').message
+  expect(OUTDATED).toBe('This tab is out of date. Reload the page to keep saving.')
+  await page.goto('/#/projects/none')
+  await seedProjects(page, [await starterRecordAs('p1', { name: 'Checkout' })])
+  await page.goto('/#/projects/p1')
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
+  const before = await readStored(page, 'p1')
+  await page.evaluate(openAsNewerBuild, STORE_LAYOUT)
+  await expect(page.getByRole('status').filter({ hasText: OUTDATED })).toBeVisible()
+  await deleteStep(page, 'Idea')
+  await expect(announcer(page)).toHaveText(`Not saved. ${OUTDATED}`)
+  expect(await page.evaluate(readAtAnyVersion, { ...STORE_LAYOUT, id: 'p1' })).toBe(before)
 })

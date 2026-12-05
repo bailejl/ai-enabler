@@ -682,5 +682,17 @@
     "owner": "app",
     "status": "active",
     "since": "0.2.0"
+  },
+  "STORE_TAB_OUTDATED": {
+    "code": "STORE_TAB_OUTDATED",
+    "severity": "error",
+    "title": "This tab is out of date",
+    "summary": "A newer version of the app opened in another tab, so this tab stopped saving to the browser's project storage.",
+    "message": "This tab is out of date. Reload the page to keep saving.",
+    "fix": "Export the project to keep any change made since the last save, then reload the page.",
+    "docs": "#store-tab-outdated",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
   }
 }

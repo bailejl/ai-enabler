@@ -31,6 +31,7 @@ const NO_TOOL_CODES = [
   'STORE_PROJECT_NOT_FOUND',
   'STORE_FILE_INVALID',
   'STORE_TYPE_MISMATCH',
+  'STORE_TAB_OUTDATED',
 ]
 
 // The three codes project types add.

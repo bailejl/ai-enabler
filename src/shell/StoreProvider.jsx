@@ -40,15 +40,23 @@ const reportingLibrary = (library) =>
 // Opened once per page, so React StrictMode's second mount neither opens the database again nor
 // reports STORE_UNAVAILABLE twice.
 const ready = { promise: null }
+// Set once a newer version of the app takes the database over; each mounted provider listens.
+const outdated = { isOutdated: false, listeners: new Set() }
+const markOutdated = () => {
+  outdated.isOutdated = true
+  outdated.listeners.forEach((listener) => listener())
+}
 const openStoreOnce = () => {
-  ready.promise ??= openStoreAdapter().then(({ adapter, persistent, problems }) => {
-    problems.forEach(report)
-    return {
-      status: STORE_STATUS.ready,
-      library: reportingLibrary(createProjectLibrary(createProjectStore(adapter))),
-      persistent,
-    }
-  })
+  ready.promise ??= openStoreAdapter({ onOutdated: markOutdated }).then(
+    ({ adapter, persistent, problems }) => {
+      problems.forEach(report)
+      return {
+        status: STORE_STATUS.ready,
+        library: reportingLibrary(createProjectLibrary(createProjectStore(adapter))),
+        persistent,
+      }
+    },
+  )
   return ready.promise
 }
 
@@ -68,6 +76,12 @@ export function StoreProvider({ children }) {
     return () => {
       live.current = false
     }
+  }, [])
+  useEffect(() => {
+    const onOutdated = () => dispatchStoreStatus({ type: STORE_STATUS_EVENT.tabOutdated })
+    if (outdated.isOutdated) onOutdated()
+    outdated.listeners.add(onOutdated)
+    return () => outdated.listeners.delete(onOutdated)
   }, [])
   // Every write that works clears that project's failed save, whichever page made it.
   const library = useMemo(

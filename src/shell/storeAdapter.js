@@ -6,14 +6,19 @@ import { createIndexedDbAdapter, openProjectsDatabase } from './indexedDbAdapter
  * Picks the store adapter once: IndexedDB when the browser opens it, else the memory adapter with
  * STORE_UNAVAILABLE. `persistent` is false for the memory adapter, whose projects go with the tab.
  * Never rejects.
- * @param {{ factory?: IDBFactory }} [options] factory is injected for tests.
+ * `onOutdated` is called when a newer version of the app takes the database over.
+ * @param {{ factory?: IDBFactory, onOutdated?: () => void }} [options] factory is injected for
+ *   tests.
  * @returns {Promise<{ adapter: object, persistent: boolean, problems: object[] }>}
  */
-export const openStoreAdapter = async ({ factory = globalThis.indexedDB } = {}) => {
+export const openStoreAdapter = async ({
+  factory = globalThis.indexedDB,
+  onOutdated = () => {},
+} = {}) => {
   try {
     if (!factory) throw new Error('no indexedDB')
     const db = await openProjectsDatabase(factory)
-    return { adapter: createIndexedDbAdapter(db), persistent: true, problems: [] }
+    return { adapter: createIndexedDbAdapter(db, { onOutdated }), persistent: true, problems: [] }
   } catch {
     return {
       adapter: createMemoryStoreAdapter(),

@@ -1,3 +1,4 @@
+import { STORE_OUTDATED_ERROR } from '../flow/projectStore.js'
 import { STORE_LAYOUT } from '../flow/storeLayout.js'
 
 const { database, version, indexStore, filesStore } = STORE_LAYOUT
@@ -70,22 +71,40 @@ export const openProjectsDatabase = (factory) =>
     request.onblocked = () => fail(new Error('blocked'))
   })
 
+const outdatedError = () =>
+  Object.assign(new Error('a newer version of the app holds the projects database'), {
+    name: STORE_OUTDATED_ERROR,
+  })
+
 /**
  * The project store adapter over an open projects database (see memoryStoreAdapter.js for the
  * interface). Request-to-promise plumbing only: ordering and error mapping live in the store.
+ * When a newer version of the app opens the database in another tab, the connection closes,
+ * `onOutdated` is called once, and every later call rejects with STORE_OUTDATED_ERROR.
  * @param {IDBDatabase} db
+ * @param {{ onOutdated?: () => void }} [options]
  */
-export const createIndexedDbAdapter = (db) => ({
-  listIndex: () => inTransaction(db, 'readonly', ({ index }) => requestResult(index.getAll())),
-  getFile: (id) => inTransaction(db, 'readonly', ({ files }) => requestResult(files.get(id))),
-  put: (entry, text) =>
-    inTransaction(db, 'readwrite', async ({ index, files }) => {
-      index.put({ ...entry })
-      files.put(text, entry.id)
-    }),
-  remove: (id) =>
-    inTransaction(db, 'readwrite', async ({ index, files }) => {
-      index.delete(id)
-      files.delete(id)
-    }),
-})
+export const createIndexedDbAdapter = (db, { onOutdated = () => {} } = {}) => {
+  const connection = { isOutdated: false }
+  db.onversionchange = () => {
+    db.close()
+    connection.isOutdated = true
+    onOutdated()
+  }
+  const run = (mode, work) =>
+    connection.isOutdated ? Promise.reject(outdatedError()) : inTransaction(db, mode, work)
+  return {
+    listIndex: () => run('readonly', ({ index }) => requestResult(index.getAll())),
+    getFile: (id) => run('readonly', ({ files }) => requestResult(files.get(id))),
+    put: (entry, text) =>
+      run('readwrite', async ({ index, files }) => {
+        index.put({ ...entry })
+        files.put(text, entry.id)
+      }),
+    remove: (id) =>
+      run('readwrite', async ({ index, files }) => {
+        index.delete(id)
+        files.delete(id)
+      }),
+  }
+}

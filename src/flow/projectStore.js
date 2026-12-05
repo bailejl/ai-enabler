@@ -28,6 +28,16 @@ const succeed = (fields = {}) => ({ ok: true, problems: [], ...fields })
 const failWith = (code, untrusted) => ({ ok: false, problems: [problem(code, { untrusted })] })
 
 /**
+ * The `name` of the error an adapter rejects with once a newer version of the app has taken the
+ * storage over: every later call of this tab is STORE_TAB_OUTDATED.
+ */
+export const STORE_OUTDATED_ERROR = 'StoreOutdatedError'
+
+// An adapter failure as `code`, unless the adapter says this tab is out of date.
+const failFrom = (error, code, untrusted) =>
+  failWith(error?.name === STORE_OUTDATED_ERROR ? 'STORE_TAB_OUTDATED' : code, untrusted)
+
+/**
  * The browser's saved projects over an injected adapter (see memoryStoreAdapter.js for the
  * interface). Every call returns `{ ok, problems, ... }` and never throws.
  *
@@ -79,8 +89,8 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
         )
         await adapter.put({ ...header, modifiedAt }, text)
         return succeed({ modifiedAt })
-      } catch {
-        return failWith('STORE_WRITE_FAILED', { id, name })
+      } catch (error) {
+        return failFrom(error, 'STORE_WRITE_FAILED', { id, name })
       }
     })
   }
@@ -94,8 +104,8 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
     try {
       const entries = await adapter.listIndex()
       return succeed({ projects: [...entries].sort(COMPARATORS[sort] ?? byModifiedNewestFirst) })
-    } catch {
-      return failWith('STORE_UNAVAILABLE', {})
+    } catch (error) {
+      return failFrom(error, 'STORE_UNAVAILABLE', {})
     }
   }
 
@@ -108,8 +118,8 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       try {
         const text = await adapter.getFile(id)
         return text === undefined ? failWith('STORE_PROJECT_NOT_FOUND', { id }) : succeed({ text })
-      } catch {
-        return failWith('STORE_UNAVAILABLE', { id })
+      } catch (error) {
+        return failFrom(error, 'STORE_UNAVAILABLE', { id })
       }
     })
 
@@ -123,14 +133,14 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
         if ((await adapter.getFile(id)) === undefined) {
           return failWith('STORE_PROJECT_NOT_FOUND', { id })
         }
-      } catch {
-        return failWith('STORE_UNAVAILABLE', { id })
+      } catch (error) {
+        return failFrom(error, 'STORE_UNAVAILABLE', { id })
       }
       try {
         await adapter.remove(id)
         return succeed()
-      } catch {
-        return failWith('STORE_WRITE_FAILED', { id })
+      } catch (error) {
+        return failFrom(error, 'STORE_WRITE_FAILED', { id })
       }
     })
 

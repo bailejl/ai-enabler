@@ -1,20 +1,39 @@
 // The storage problems the app shows: the problems of the last failed save, kept until a save of
 // the same project works, and shown only with that project open.
 
-export const INITIAL_STORE_STATUS = Object.freeze({ failedSaves: Object.freeze({}) })
+import { problem } from './diagnostics/problem.js'
+
+export const INITIAL_STORE_STATUS = Object.freeze({
+  failedSaves: Object.freeze({}),
+  isOutdated: false,
+})
 
 export const STORE_STATUS_EVENT = Object.freeze({
   saveFailed: 'saveFailed',
   saveSucceeded: 'saveSucceeded',
+  tabOutdated: 'tabOutdated',
 })
 
+const TAB_OUTDATED = 'STORE_TAB_OUTDATED'
+
 /**
- * State: `{ failedSaves: { [id]: problems } }`, one entry per project whose last save failed.
- * Events: `{ type: 'saveFailed', id, problems }`, `{ type: 'saveSucceeded', id }`.
+ * State: `{ failedSaves: { [id]: problems }, isOutdated }`, one entry per project whose last save
+ * failed; `isOutdated` once a newer version of the app took the storage over (it never clears:
+ * only a reload makes this tab current again).
+ * Events: `{ type: 'saveFailed', id, problems }`, `{ type: 'saveSucceeded', id }`,
+ * `{ type: 'tabOutdated' }`. A failed save whose first problem is STORE_TAB_OUTDATED also marks the
+ * tab out of date.
  */
 export const reduceStoreStatus = (state, event) => {
+  if (event.type === STORE_STATUS_EVENT.tabOutdated) {
+    return state.isOutdated ? state : { ...state, isOutdated: true }
+  }
   if (event.type === STORE_STATUS_EVENT.saveFailed) {
-    return { failedSaves: { ...state.failedSaves, [event.id]: event.problems } }
+    return {
+      ...state,
+      failedSaves: { ...state.failedSaves, [event.id]: event.problems },
+      isOutdated: state.isOutdated || event.problems[0]?.code === TAB_OUTDATED,
+    }
   }
   if (
     event.type === STORE_STATUS_EVENT.saveSucceeded &&
@@ -23,7 +42,7 @@ export const reduceStoreStatus = (state, event) => {
     const failedSaves = Object.fromEntries(
       Object.entries(state.failedSaves).filter(([id]) => id !== event.id),
     )
-    return { failedSaves }
+    return { ...state, failedSaves }
   }
   return state
 }
@@ -71,6 +90,19 @@ export const storeProblemsOf = (state, id) =>
  */
 export const showsStoreNotice = ({ persistent, storeStatus }, openId) =>
   !persistent || (openId !== null && Object.hasOwn(storeStatus.failedSaves, openId))
+
+export const NOT_SAVED_NOTICE = 'Not saved in this browser. Export to keep your work.'
+
+/**
+ * The lasting notice's text, or null when none shows: the out-of-date tab's message first (on every
+ * page), then "Not saved in this browser" when `showsStoreNotice`.
+ * @param {{ persistent: boolean, storeStatus: object }} store
+ * @param {string | null} openId
+ */
+export const storeNoticeText = (store, openId) => {
+  if (store.storeStatus.isOutdated) return problem(TAB_OUTDATED).message
+  return showsStoreNotice(store, openId) ? NOT_SAVED_NOTICE : null
+}
 
 /**
  * True when leaving the open project inside the app asks first: its last change is not stored.

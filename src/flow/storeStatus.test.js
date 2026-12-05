@@ -3,11 +3,13 @@ import { makeMemoryProject } from './testHelpers.js'
 import { problem } from './diagnostics/problem.js'
 import {
   INITIAL_STORE_STATUS,
+  NOT_SAVED_NOTICE,
   STORE_STATUS_EVENT,
   asksBeforeLeaving,
   notSavedAnnouncement,
   reduceStoreStatus,
   showsStoreNotice,
+  storeNoticeText,
   storeProblemsOf,
   toStoreStatusEvent,
   trackStoredWrites,
@@ -80,6 +82,46 @@ describe('showsStoreNotice', () => {
     expect(showsStoreNotice(store(true, run(failed('p2'))), 'p1')).toBe(false)
     expect(showsStoreNotice(store(true, run(failed('p2'))), null)).toBe(false)
     expect(showsStoreNotice(store(true), 'p1')).toBe(false)
+  })
+})
+
+describe('storeNoticeText for an out-of-date tab', () => {
+  const store = (storeStatus, persistent = true) => ({ persistent, storeStatus })
+  const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
+  const OUTDATED_TEXT = 'This tab is out of date. Reload the page to keep saving.'
+  const outdatedSave = (id) => ({
+    type: STORE_STATUS_EVENT.saveFailed,
+    id,
+    problems: [problem('STORE_TAB_OUTDATED')],
+  })
+
+  it('shows nothing while the tab is current and every save worked', () => {
+    expect(storeNoticeText(store(INITIAL_STORE_STATUS), 'p1')).toBeNull()
+  })
+
+  it('says "Not saved in this browser" for a failed save', () => {
+    expect(storeNoticeText(store(run(failed('p1'))), 'p1')).toBe(NOT_SAVED_NOTICE)
+    expect(NOT_SAVED_NOTICE).toBe('Not saved in this browser. Export to keep your work.')
+  })
+
+  it('says the tab is out of date on every page once a newer app takes over', () => {
+    expect(storeNoticeText(store(run(outdated)), null)).toBe(OUTDATED_TEXT)
+    expect(storeNoticeText(store(run(outdated)), 'p1')).toBe(OUTDATED_TEXT)
+  })
+
+  it('marks the tab out of date when a save reports it, and keeps the failed save', () => {
+    const state = run(outdatedSave('p1'))
+    expect(storeNoticeText(store(state), null)).toBe(OUTDATED_TEXT)
+    expect(asksBeforeLeaving(state, 'p1')).toBe(true)
+  })
+
+  it('stays out of date after a later save of the project works', () => {
+    expect(run(outdated, failed('p1'), succeeded('p1')).isOutdated).toBe(true)
+  })
+
+  it('leaves an out-of-date state unchanged when told again', () => {
+    const once = run(outdated)
+    expect(reduceStoreStatus(once, outdated)).toBe(once)
   })
 })
 
