@@ -163,14 +163,17 @@ describe('KNOWN_FIELDS', () => {
     { name: 'update_step', args: { stepId: 'missing', name: 'X' } },
     { name: 'set_step_metrics', args: { stepId: 7 } },
     { name: 'remove_step', args: { stepId: 'missing' } },
+    { name: 'move_step', args: { stepId: 'missing', x: 1, y: 2 } },
+    { name: 'move_step', args: { stepId: 'a', x: 'left', y: 2 } },
     { name: 'disconnect', args: { sourceId: 1, targetId: 2 } },
     { name: 'disconnect', args: { sourceId: 'missing', targetId: 'b' } },
     { name: 'disconnect', args: { sourceId: 'a', targetId: 'missing' } },
     { name: 'connect', args: { sourceId: 1, targetId: 2 } },
     { name: 'connect', args: { sourceId: 'missing', targetId: 'b' } },
   ]
-  // create_project sets no `field` of its own: a blank name is caught by the validator inputs.
-  const commandsWithoutField = ['create_project']
+  // create_project and rename_project set no `field` of their own: a blank name is caught by the
+  // validator inputs.
+  const commandsWithoutField = ['create_project', 'rename_project']
 
   const fieldsOf = (problems) => problems.map((found) => found.field).filter(Boolean)
   const collected = [
