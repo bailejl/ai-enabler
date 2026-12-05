@@ -87,6 +87,13 @@ describe('parseChangelog', () => {
     ])
   })
 
+  test('link and bold marks inside a code span stay as written', () => {
+    const text = '## [0.1.0]\n\n### Added\n\n- Run `see [a](b) and **c**` as is.\n'
+    expect(parseChangelog(text)[0].sections[0].items).toEqual([
+      [{ text: 'Run ' }, { code: 'see [a](b) and **c**' }, { text: ' as is.' }],
+    ])
+  })
+
   test('an item that starts and ends with a code span has no empty text parts', () => {
     const text = '## [0.1.0]\n\n### Added\n\n- `a` leads and ends with `b`\n'
     expect(parseChangelog(text)[0].sections[0].items).toEqual([

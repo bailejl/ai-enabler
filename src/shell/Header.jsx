@@ -1,15 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { projectTypeLabel } from '../flow/projectType.js'
 import FileInput from './FileInput.jsx'
+import HelpLink from './help/HelpLink.jsx'
 import { helpPage } from './help/pages.js'
 import WorksWith, { WORKS_WITH_VARIANT } from './help/WorksWith.jsx'
-import { ROUTE, toHash } from './routes.js'
-
-export const APP_NAME = 'AI Enabler'
+import { APP_NAME, toDocumentTitle } from './documentTitle.js'
 
 const MAP_SKILLS = helpPage('map').skills
-
-export const toDocumentTitle = (pageTitle) => `${pageTitle} · ${APP_NAME}`
 
 export default function Header({
   projectName,
@@ -41,9 +38,9 @@ export default function Header({
       </span>
       <span className="header__type">{projectTypeLabel(projectType)}</span>
       <div className="header__actions">
-        <a className="header__link" href={toHash({ name: ROUTE.HELP })} onClick={onLinkClick}>
+        <HelpLink className="header__link" onClick={onLinkClick}>
           Help
-        </a>
+        </HelpLink>
         <button
           ref={importButtonRef}
           type="button"

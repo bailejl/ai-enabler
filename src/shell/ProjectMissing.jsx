@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react'
 import { OPEN_OUTCOME } from '../flow/projectLibrary.js'
 import { toProblemsView } from '../flow/problemsView.js'
 import { formatCount } from '../flow/text.js'
-import { toDocumentTitle } from './Header.jsx'
+import { toDocumentTitle } from './documentTitle.js'
 import ProblemsPanel from './ProblemsPanel.jsx'
 import { ROUTE } from './routes.js'
 import StoreNotice from './StoreNotice.jsx'
 import { themeStyle } from './tokens.js'
+import { useRouteHeading } from './useRouteHeading.js'
 
 const themeProperties = themeStyle()
 const NOT_FOUND = 'Project not found'
@@ -22,11 +22,7 @@ const headingFor = (outcome) =>
  */
 export default function ProjectMissing({ outcome }) {
   const heading = headingFor(outcome)
-  const headingRef = useRef(null)
-  useEffect(() => {
-    document.title = toDocumentTitle(heading)
-    headingRef.current?.focus()
-  }, [heading])
+  const headingRef = useRouteHeading(toDocumentTitle(heading))
   return (
     <div className="page" style={themeProperties} data-route={ROUTE.PROJECT}>
       <main className="page__body">

@@ -6,6 +6,9 @@ const SECTION_LINE = /^### +(.*?)\s*$/
 const ITEM_LINE = /^- +(.*?)\s*$/
 const CONTINUATION_LINE = /^\s+(?:[-*+]\s+)?(\S.*?)\s*$/
 const CODE_SPAN = /`([^`]+)`/
+// Stands in for a code span while marks are stripped. A changelog never holds this character.
+const CODE_MARK = '\u0000'
+const CODE_SLOT = new RegExp(`${CODE_MARK}(\\d+)${CODE_MARK}`)
 const LINK = /\[([^\]]*)\]\([^)]*\)/g
 const BOLD = /\*\*(.+?)\*\*/g
 
@@ -27,13 +30,23 @@ const classify = (line) => {
 const stripMarks = (text) => text.replace(LINK, '$1').replace(BOLD, '$1')
 
 // An item's text as parts: `{ text }` for plain words and `{ code }` for a backtick span. Links
-// and bold keep their words and lose their marks, also around a code span.
-const toParts = (text) =>
-  stripMarks(text)
-    .split(CODE_SPAN)
-    // Splitting on a capture group puts the code spans at the odd positions.
-    .map((piece, at) => (at % 2 === 1 ? { code: piece } : { text: piece }))
-    .filter((part) => part.code !== undefined || part.text !== '')
+// and bold keep their words and lose their marks, also around a code span. Each code span is set
+// aside behind a numbered slot first, so its own text keeps any brackets or asterisks.
+const toParts = (text) => {
+  // Splitting on a capture group puts the code spans at the odd positions.
+  const pieces = text.split(CODE_SPAN)
+  const codes = pieces.filter((piece, at) => at % 2 === 1)
+  const slotted = pieces
+    .map((piece, at) => (at % 2 === 1 ? `${CODE_MARK}${(at - 1) / 2}${CODE_MARK}` : piece))
+    .join('')
+  return (
+    stripMarks(slotted)
+      .split(CODE_SLOT)
+      // Splitting on a capture group puts the slot numbers at the odd positions.
+      .map((piece, at) => (at % 2 === 1 ? { code: codes[Number(piece)] } : { text: piece }))
+      .filter((part) => part.code !== undefined || part.text !== '')
+  )
+}
 
 const replaceLast = (list, change) =>
   list.map((member, at) => (at === list.length - 1 ? change(member) : member))

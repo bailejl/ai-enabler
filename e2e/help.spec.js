@@ -1,20 +1,21 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { PACKAGE_VERSION } from './console.js'
 import { glossary } from '../src/shell/glossary.js'
+import { parseChangelog } from '../src/shell/help/changelog.js'
 import { HELP_GROUPS, HELP_PAGES, WHATS_NEW_SLUG } from '../src/shell/help/pages.js'
 import { cardByTitle, cards } from './canvas.js'
-import { forEachHelpPage, helpHeading, helpPagesNav, openHelp } from './help.js'
-import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
 import {
-  STARTER_FIXTURE,
-  STARTER_ID,
-  STARTER_STEP_COUNT,
-  confirmDialog,
-  expectHash,
-  fixtureRecord,
-  openStarterView,
-} from './views.js'
+  forEachHelpPage,
+  helpHeading,
+  helpPagesNav,
+  openHelp,
+  openStarterWithWritesRefused,
+} from './help.js'
+import { seedProjects } from './store.js'
+import { STARTER_STEP_COUNT, confirmDialog, expectHash, openStarterView } from './views.js'
 
 const setHash = (page, hash) =>
   page.evaluate((next) => {
@@ -204,22 +205,11 @@ test('opening help from a project loses no change', async ({ page }) => {
 
 // Opens the starter project with file writes refused, then deletes Idea and waits for the failed
 // save to show.
-const deleteStepWithWritesRefused = async (page) => {
-  await page.addInitScript(abortFileWrites, FILES_STORE)
-  await page.goto('/#/')
-  await page.evaluate(() => {
-    window.allowFileWrites = true
+const deleteStepWithWritesRefused = (page) =>
+  openStarterWithWritesRefused(page, async () => {
+    await deleteStep(page, 'Idea')
+    await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
   })
-  await seedProjects(page, [fixtureRecord(STARTER_FIXTURE)])
-  await page.evaluate(() => {
-    window.allowFileWrites = false
-  })
-  await page.goto(`/#/projects/${STARTER_ID}`)
-  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
-  await deleteStep(page, 'Idea')
-  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
-  await expect(page.getByRole('region', { name: 'Storage problems' })).toBeVisible()
-}
 
 test('help after a failed save asks first, and Stay keeps the change', async ({
   page,
@@ -335,16 +325,26 @@ test("What's new lists Unreleased first, then 0.1.0 with its entries", async ({ 
   await expect(entries.filter({ hasText: 'Coded console diagnostics' })).toBeVisible()
 })
 
-test("What's new lists the help section under Unreleased, Added", async ({ page }) => {
+const CHANGELOG_PATH = path.join(import.meta.dirname, '..', 'CHANGELOG.md')
+// Read from CHANGELOG.md itself, so cutting a release never breaks this test.
+const [newestVersion] = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
+
+test("What's new shows the newest version's sections and items from CHANGELOG.md", async ({
+  page,
+}) => {
   await openHelp(page, WHATS_NEW_SLUG)
-  const unreleased = page
+  const version = page
     .getByRole('main')
     .locator('section.whats-new__version')
-    .filter({ has: page.getByRole('heading', { level: 2, name: 'Unreleased', exact: true }) })
-  const added = unreleased
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { level: 3, name: 'Added', exact: true }) })
-  await expect(added.getByRole('listitem').filter({ hasText: /help/i })).not.toHaveCount(0)
+    .filter({
+      has: page.getByRole('heading', { level: 2, name: newestVersion.version, exact: true }),
+    })
+  await expect(version.getByRole('heading', { level: 3 })).toHaveText(
+    newestVersion.sections.map(({ heading }) => heading),
+  )
+  await expect(version.getByRole('listitem')).toHaveCount(
+    newestVersion.sections.flatMap(({ items }) => items).length,
+  )
 })
 
 test('the project footer links ask before leaving after a failed save', async ({

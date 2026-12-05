@@ -5,7 +5,6 @@ import { SKILLS } from './skills.js'
 
 // Step 1.1's record in plans/help-frame.md: D2 (repair guides) is merged. Set it false and the
 // repair-guide line goes; e2e/help.js holds the same fact for the tests.
-const HAS_REPAIR_GUIDES = true
 
 /**
  * The AI tools and skills help page: installing the `aie` plugin, the local server, where project
@@ -18,9 +17,9 @@ export default function AiToolsPage({ announce }) {
       <section>
         <h2>Install the aie plugin</h2>
         <p>
-          The aie plugin for Claude Code gives an AI assistant an MCP server and the skills below
-          for building and reviewing value stream maps. Run these two commands in Claude Code, one
-          after the other:
+          The aie plugin for Claude Code gives an AI tool an MCP server and the skills below for
+          building and reviewing value stream maps. Run these two commands in Claude Code, one after
+          the other:
         </p>
         <ol>
           <li>
@@ -76,7 +75,7 @@ export default function AiToolsPage({ announce }) {
       </section>
       <section>
         <h2>Skills</h2>
-        <p>The plugin includes these skills. Ask your assistant in plain words.</p>
+        <p>The plugin includes these skills. Ask your AI tool in plain words.</p>
         {SKILLS.map(({ name, purpose, examplePrompt }) => (
           <div key={name}>
             <h3>{name}</h3>
@@ -87,15 +86,13 @@ export default function AiToolsPage({ announce }) {
           </div>
         ))}
       </section>
-      {HAS_REPAIR_GUIDES && (
-        <section>
-          <h2>Repair guides</h2>
-          <p>
-            When a tool reports a problem, an AI tool can call <code>get_repair_guide</code> to look
-            up the repair guide for any problem code.
-          </p>
-        </section>
-      )}
+      <section>
+        <h2>Repair guides</h2>
+        <p>
+          When a tool reports a problem, an AI tool can call <code>get_repair_guide</code> to look
+          up the repair guide for any problem code.
+        </p>
+      </section>
     </>
   )
 }

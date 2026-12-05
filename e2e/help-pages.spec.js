@@ -6,18 +6,14 @@ import {
 } from '../src/shell/help/commands.js'
 import { HELP_PAGES } from '../src/shell/help/pages.js'
 import { SKILLS } from '../src/shell/help/skills.js'
-import { HAS_PROBLEMS_PANEL, HAS_REPAIR_GUIDES, openHelp, pagePhrases } from './help.js'
+import { expectPagePhrases, openHelp } from './help.js'
 import { seedProjects } from './store.js'
 import { STARTER_FIXTURE, fixtureRecord } from './views.js'
 
 // The key phrases of each feature page: one row of the plan's Slice 3 Examples table each. A row
-// names a page by its title and two phrases the page must show.
+// names a page by its title and two phrases the page must show. The Projects rows on saving and on
+// the homepage actions are checked by their own tests below.
 const FEATURE_PHRASES = [
-  ['Projects', 'saved automatically in this browser', 'the last change wins'],
-  ['Projects', "Clearing this site's data deletes its projects", 'Replace from file'],
-  ['Projects', 'New project', 'Import project'],
-  ['Projects', 'Rename', 'Duplicate'],
-  ['Projects', 'Delete', 'Export'],
   ['The map', 'Drag a step', 'minimap'],
   ['Connect and delete', "Connections can't form a loop", 'Backspace or Delete'],
   ['Metrics', 'Flow efficiency', 'Total PT ÷ total LT'],
@@ -30,22 +26,24 @@ const FEATURE_PHRASES = [
 
 const slugOf = (title) => HELP_PAGES.find((entry) => entry.title === title).slug
 
-for (const [title, first, second] of FEATURE_PHRASES) {
-  test(`${title} help page shows "${first}" and "${second}"`, async ({ page }) => {
-    await pagePhrases(page, slugOf(title), [first, second])
-  })
-}
+// One page load per feature page, with every row for that page checked on it.
+const phrasesByTitle = Map.groupBy(FEATURE_PHRASES, ([title]) => title)
 
-// AC12: the page covers R4's problems panel exactly when R4 was merged at the Step 1.1 snapshot.
-const PROBLEMS_PANEL_LINE = 'Problems are listed with what to do about each'
+test('each feature help page shows its key phrases', async ({ page }) => {
+  for (const [title, rows] of phrasesByTitle) {
+    await expectPagePhrases(
+      page,
+      slugOf(title),
+      rows.flatMap(([, first, second]) => [first, second]),
+    )
+  }
+})
 
-test(`Troubleshooting ${HAS_PROBLEMS_PANEL ? 'covers' : 'leaves out'} the problems panel`, async ({
-  page,
-}) => {
-  await openHelp(page, slugOf('When something goes wrong'))
-  const body = page.getByRole('main')
-  if (HAS_PROBLEMS_PANEL) await expect(body).toContainText(PROBLEMS_PANEL_LINE)
-  else await expect(body).not.toContainText(PROBLEMS_PANEL_LINE)
+// AC12: R4's problems panel is on main, so the page covers it.
+test('Troubleshooting covers the problems panel', async ({ page }) => {
+  await expectPagePhrases(page, slugOf('When something goes wrong'), [
+    'Problems are listed with what to do about each',
+  ])
 })
 
 test('Projects help says how saving works', async ({ page }) => {
@@ -76,7 +74,7 @@ test('the Projects page names the actions the homepage shows', async ({ page }) 
       page.locator('.projects__list > li').getByRole('button', { name: action, exact: true }),
     ).toBeVisible()
   }
-  await pagePhrases(page, 'projects', [
+  await expectPagePhrases(page, 'projects', [
     'New project',
     'Import project',
     'Sort by',
@@ -86,7 +84,7 @@ test('the Projects page names the actions the homepage shows', async ({ page }) 
   ])
 })
 
-const AI_TOOLS = 'ai-tools'
+const AI_TOOLS_SLUG = 'ai-tools'
 const COPIED_TEXT = 'Copied'
 const FAILED_TEXT = 'Copy failed. Select the command and copy it.'
 
@@ -108,7 +106,7 @@ test.describe('Copy buttons', () => {
 
   for (const [button, command] of COPY_CASES) {
     test(`${button} copies exactly "${command}"`, async ({ page }) => {
-      await openHelp(page, AI_TOOLS)
+      await openHelp(page, AI_TOOLS_SLUG)
       await expect(page.locator('code', { hasText: command })).toHaveText(command)
       await copyButton(page, button).click()
       await expect(copyBlock(page, button)).toContainText(COPIED_TEXT)
@@ -134,10 +132,10 @@ const FAILING_CLIPBOARDS = [
   ],
 ]
 
-for (const [clipboard, breakClipboard] of FAILING_CLIPBOARDS) {
-  test(`a failed copy selects the command when the browser ${clipboard}`, async ({ page }) => {
+for (const [clipboardFault, breakClipboard] of FAILING_CLIPBOARDS) {
+  test(`a failed copy selects the command when the browser ${clipboardFault}`, async ({ page }) => {
     await page.addInitScript(breakClipboard)
-    await openHelp(page, AI_TOOLS)
+    await openHelp(page, AI_TOOLS_SLUG)
     expect(await selectedText(page)).toBe('')
     await copyButton(page, 'Copy plugin install command').click()
     await expect(copyBlock(page, 'Copy plugin install command')).toContainText(FAILED_TEXT)
@@ -147,8 +145,35 @@ for (const [clipboard, breakClipboard] of FAILING_CLIPBOARDS) {
   })
 }
 
+test('a slow failed copy never replaces the outcome of a later press that worked', async ({
+  page,
+}) => {
+  // The first write is rejected only after the second one has answered.
+  await page.addInitScript(() => {
+    const calls = { count: 0 }
+    navigator.clipboard.writeText = () => {
+      calls.count += 1
+      if (calls.count > 1) return Promise.resolve()
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          reject(new Error('slow'))
+          window.slowWriteRejected = true
+        }, 300)
+      })
+    }
+  })
+  await openHelp(page, AI_TOOLS_SLUG)
+  const button = copyButton(page, 'Copy plugin install command')
+  await button.click()
+  await button.click()
+  await expect(copyBlock(page, 'Copy plugin install command')).toContainText(COPIED_TEXT)
+  await page.waitForFunction(() => window.slowWriteRejected === true)
+  await expect(copyBlock(page, 'Copy plugin install command')).toContainText(COPIED_TEXT)
+  await expect(announced(page, FAILED_TEXT)).toHaveCount(0)
+})
+
 test('AI tools and skills shows each skill, the install steps and the files', async ({ page }) => {
-  await pagePhrases(page, AI_TOOLS, [
+  await expectPagePhrases(page, AI_TOOLS_SLUG, [
     './projects/',
     'llms.txt',
     'AGENTS.md',
@@ -159,17 +184,12 @@ test('AI tools and skills shows each skill, the install steps and the files', as
   )
 })
 
-// AC12: the page names the repair-guide tool exactly when D2 was merged at the Step 1.1 snapshot.
-test(`AI tools and skills ${HAS_REPAIR_GUIDES ? 'names' : 'leaves out'} the repair guide`, async ({
-  page,
-}) => {
-  await openHelp(page, AI_TOOLS)
-  const body = page.getByRole('main')
-  const lines = ['get_repair_guide', 'repair guide for any problem code']
-  for (const line of lines) {
-    if (HAS_REPAIR_GUIDES) await expect(body).toContainText(line)
-    else await expect(body).not.toContainText(line)
-  }
+// AC12: D2's repair guides are on main, so the page names the tool.
+test('AI tools and skills names the repair guide', async ({ page }) => {
+  await expectPagePhrases(page, AI_TOOLS_SLUG, [
+    'get_repair_guide',
+    'repair guide for any problem code',
+  ])
 })
 
 const PRIMER_HEADINGS = [

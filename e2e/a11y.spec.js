@@ -274,16 +274,19 @@ const AI_TOOLS_COPY_LABELS = [
   'Copy local server command',
 ]
 const AI_TOOLS_SLUG = 'ai-tools'
+const openAiTools = (page) => openHelp(page, AI_TOOLS_SLUG)
 const helpFocusStops = [
   {
     name: 'the header Help link',
     surface: 'headerBackground',
+    route: 'the project route',
     open: openStarterView,
     find: (page) => page.getByRole('banner').getByRole('link', { name: 'Help', exact: true }),
   },
   ...helpPage('map').skills.map((skill) => ({
     name: `the ${skill} header chip`,
     surface: 'headerBackground',
+    route: 'the project route',
     open: openStarterView,
     find: (page) =>
       page
@@ -294,25 +297,29 @@ const helpFocusStops = [
   ...["What's new", 'Help'].map((name) => ({
     name: `the footer ${name} link`,
     surface: 'headerBackground',
+    route: 'the project route',
     open: openStarterView,
     find: (page) => page.locator('footer').getByRole('link', { name, exact: true }),
   })),
   ...['Skip to page', 'Go to the homepage'].map((name) => ({
     name: `the ${name} link`,
     surface: 'pageBackground',
-    open: (page) => openHelp(page, AI_TOOLS_SLUG),
+    route: 'AI tools and skills',
+    open: openAiTools,
     find: (page) => page.getByRole('link', { name, exact: true }),
   })),
   ...HELP_PAGES.map(({ title }) => ({
     name: `the ${title} link in the Help pages list`,
     surface: 'pageBackground',
-    open: (page) => openHelp(page, AI_TOOLS_SLUG),
+    route: 'AI tools and skills',
+    open: openAiTools,
     find: (page) => helpPagesNav(page).getByRole('link', { name: title, exact: true }),
   })),
   ...AI_TOOLS_COPY_LABELS.map((label) => ({
     name: `the ${label} button`,
     surface: 'pageBackground',
-    open: (page) => openHelp(page, AI_TOOLS_SLUG),
+    route: 'AI tools and skills',
+    open: openAiTools,
     find: (page) => page.getByRole('button', { name: label, exact: true }),
   })),
 ]
@@ -327,13 +334,13 @@ const readTabStops = (page) =>
     const isShown = (element) =>
       element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden'
     const stops = [...document.querySelectorAll(selector)].filter(isShown)
-    const focused = stops.indexOf(document.activeElement)
-    const style = focused < 0 ? null : getComputedStyle(stops[focused])
+    const focusedIndex = stops.indexOf(document.activeElement)
+    const style = focusedIndex < 0 ? null : getComputedStyle(stops[focusedIndex])
     return {
       count: stops.length,
       names: stops.map((stop) => stop.getAttribute('aria-label') ?? stop.textContent.trim()),
-      focused,
-      isFocusVisible: focused >= 0 && stops[focused].matches(':focus-visible'),
+      focusedIndex,
+      isFocusVisible: focusedIndex >= 0 && stops[focusedIndex].matches(':focus-visible'),
       outlineWidth: style ? parseFloat(style.outlineWidth) : 0,
     }
   }, TAB_STOP_SELECTOR)
@@ -341,22 +348,27 @@ const readTabStops = (page) =>
 // Tabs from the top of the page until every link and button has had focus, or the presses run out.
 // Returns the stops reached in the order they were reached; other tab stops, such as cards, are
 // passed over.
+const tabOnward = async (page, count, presses, reached) => {
+  if (presses >= MAX_PAGE_TAB_PRESSES || reached.length >= count) return reached
+  await page.keyboard.press('Tab')
+  const stops = await readTabStops(page)
+  const next =
+    stops.focusedIndex >= 0
+      ? [...reached, { ...stops, name: stops.names[stops.focusedIndex] }]
+      : reached
+  return tabOnward(page, count, presses + 1, next)
+}
+
 const tabThroughLinksAndButtons = async (page) => {
   await focusTop(page)
   const { count } = await readTabStops(page)
-  const reached = []
-  for (let press = 0; press < MAX_PAGE_TAB_PRESSES && reached.length < count; press += 1) {
-    await page.keyboard.press('Tab')
-    const stops = await readTabStops(page)
-    if (stops.focused >= 0) reached.push({ ...stops, name: stops.names[stops.focused] })
-  }
-  return { count, reached }
+  return { count, reached: await tabOnward(page, count, 0, []) }
 }
 
 const expectEveryLinkAndButtonInPageOrder = async (page) => {
   const { count, reached } = await tabThroughLinksAndButtons(page)
   expect(count).toBeGreaterThan(0)
-  expect(reached.map(({ focused }) => focused)).toEqual([...Array(count).keys()])
+  expect(reached.map(({ focusedIndex }) => focusedIndex)).toEqual([...Array(count).keys()])
   expect(
     reached
       .filter(({ isFocusVisible, outlineWidth }) => !isFocusVisible || outlineWidth <= 0)
@@ -427,12 +439,19 @@ test.describe('every control shows a visible focus indicator', () => {
     })
   }
 
-  for (const { name, surface, open, find } of helpFocusStops) {
-    test(`${name} has a solid 2px+ ring with 3:1 contrast on ${surface}`, async ({ page }) => {
+  // One page load per route: every help stop on it is focused and checked in turn.
+  for (const [open, stops] of Map.groupBy(helpFocusStops, (stop) => stop.open)) {
+    test(`the help controls on ${stops[0].route} have a solid 2px+ ring with 3:1 contrast`, async ({
+      page,
+    }) => {
       await open(page)
-      await focusTop(page)
-      await focusByKeyboard(page, find(page))
-      await expectVisibleFocusRing(page, surface, find)
+      for (const { name, surface, find } of stops) {
+        await test.step(`${name} on ${surface}`, async () => {
+          await focusTop(page)
+          await focusByKeyboard(page, find(page))
+          await expectVisibleFocusRing(page, surface, find)
+        })
+      }
     })
   }
 

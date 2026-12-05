@@ -3,11 +3,9 @@
 
 import { expect, test } from './fixtures.js'
 import { HELP_PAGES } from '../src/shell/help/pages.js'
-
-// What merged before this branch (the Step 1.1 record in plans/help-frame.md), so tests never
-// read git state. Both are on main.
-export const HAS_PROBLEMS_PANEL = true
-export const HAS_REPAIR_GUIDES = true
+import { cards } from './canvas.js'
+import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
+import { STARTER_FIXTURE, STARTER_ID, STARTER_STEP_COUNT, fixtureRecord } from './views.js'
 
 export const helpPagesNav = (page) => page.getByRole('navigation', { name: 'Help pages' })
 export const helpHeading = (page, name) => page.getByRole('heading', { level: 1, name })
@@ -30,7 +28,27 @@ export const forEachHelpPage = (name, run) => {
 }
 
 /** Opens help page `slug` and checks its body shows every phrase. */
-export const pagePhrases = async (page, slug, phrases) => {
+export const expectPagePhrases = async (page, slug, phrases) => {
   await openHelp(page, slug)
   for (const phrase of phrases) await expect(page.getByRole('main')).toContainText(phrase)
+}
+
+/**
+ * Opens the starter project with file writes refused, runs `change` (an edit the app then fails to
+ * save) and waits for the failed save to show.
+ */
+export const openStarterWithWritesRefused = async (page, change) => {
+  await page.addInitScript(abortFileWrites, FILES_STORE)
+  await page.goto('/#/')
+  await page.evaluate(() => {
+    window.allowFileWrites = true
+  })
+  await seedProjects(page, [fixtureRecord(STARTER_FIXTURE)])
+  await page.evaluate(() => {
+    window.allowFileWrites = false
+  })
+  await page.goto(`/#/projects/${STARTER_ID}`)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
+  await change(page)
+  await expect(page.getByRole('region', { name: 'Storage problems' })).toBeVisible()
 }

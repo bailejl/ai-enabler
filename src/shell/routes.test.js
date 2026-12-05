@@ -4,7 +4,7 @@ import { ROUTE, resolveHash, rewriteTarget, toHash } from './routes.js'
 const home = { name: ROUTE.HOME }
 const project = (id) => ({ name: ROUTE.PROJECT, id })
 const helpIndex = { name: ROUTE.HELP }
-const helpPage = (slug) => ({ name: ROUTE.HELP, slug })
+const helpRoute = (slug) => ({ name: ROUTE.HELP, slug })
 
 describe('resolveHash', () => {
   test.each([
@@ -34,9 +34,9 @@ describe('resolveHash for help', () => {
   test.each([
     ['#/help', helpIndex, '#/help'],
     ['#/help/', helpIndex, '#/help'],
-    ['#/help/glossary', helpPage('glossary'), '#/help/glossary'],
-    ['#/help/glossary/', helpPage('glossary'), '#/help/glossary'],
-    ['#/help/gloss%61ry', helpPage('glossary'), '#/help/glossary'],
+    ['#/help/glossary', helpRoute('glossary'), '#/help/glossary'],
+    ['#/help/glossary/', helpRoute('glossary'), '#/help/glossary'],
+    ['#/help/gloss%61ry', helpRoute('glossary'), '#/help/glossary'],
     ['#/help/nope', helpIndex, '#/help'],
     ['#/help/Glossary', helpIndex, '#/help'],
     ['#/help/glossary//', helpIndex, '#/help'],
@@ -63,7 +63,7 @@ describe('toHash', () => {
 
   test('help builds its index and its pages', () => {
     expect(toHash(helpIndex)).toBe('#/help')
-    expect(toHash(helpPage('glossary'))).toBe('#/help/glossary')
+    expect(toHash(helpRoute('glossary'))).toBe('#/help/glossary')
   })
 
   test.each([
@@ -82,7 +82,7 @@ describe('toHash', () => {
     project('ü'),
     project('a/b'),
     helpIndex,
-    helpPage('glossary'),
+    helpRoute('glossary'),
   ])('%j round-trips through its hash', (route) => {
     expect(resolveHash(toHash(route)).route).toEqual(route)
   })

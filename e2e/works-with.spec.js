@@ -4,16 +4,8 @@ import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { HELP_PAGES, helpPage } from '../src/shell/help/pages.js'
 import { skillByName } from '../src/shell/help/skills.js'
-import { helpHeading, openHelp } from './help.js'
-import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
-import {
-  STARTER_FIXTURE,
-  STARTER_ID,
-  STARTER_STEP_COUNT,
-  confirmDialog,
-  fixtureRecord,
-  openStarterView,
-} from './views.js'
+import { helpHeading, openHelp, openStarterWithWritesRefused } from './help.js'
+import { STARTER_STEP_COUNT, confirmDialog, openStarterView } from './views.js'
 import { cardByTitle, cards } from './canvas.js'
 
 const WORKS_WITH = 'Works with'
@@ -95,20 +87,10 @@ test('a header chip after a failed save asks first, and Stay keeps the project',
   diagnostics,
 }) => {
   diagnostics.expect(['STORE_WRITE_FAILED'])
-  await page.addInitScript(abortFileWrites, FILES_STORE)
-  await page.goto('/#/')
-  await page.evaluate(() => {
-    window.allowFileWrites = true
+  await openStarterWithWritesRefused(page, async () => {
+    await cardByTitle(page, 'Idea').click()
+    await page.keyboard.press('Backspace')
   })
-  await seedProjects(page, [fixtureRecord(STARTER_FIXTURE)])
-  await page.evaluate(() => {
-    window.allowFileWrites = false
-  })
-  await page.goto(`/#/projects/${STARTER_ID}`)
-  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
-  await cardByTitle(page, 'Idea').click()
-  await page.keyboard.press('Backspace')
-  await expect(page.getByRole('region', { name: 'Storage problems' })).toBeVisible()
   await chipOf(page, 'aie-guide').click()
   await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
   await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
@@ -178,24 +160,36 @@ for (const width of [NARROW_VIEWPORT.width, 640, 800, 1024]) {
   })
 }
 
-test('every skill a help page names is a plugin skill folder, and every folder is named', async ({
-  page,
-}) => {
-  const folders = readdirSync(path.join(PLUGIN_DIR, 'skills'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-  const { mcpServers } = JSON.parse(readFileSync(path.join(PLUGIN_DIR, '.mcp.json'), 'utf8'))
-  const allowed = new Set([...folders, ...Object.keys(mcpServers)])
-  const named = new Set()
-  const unknownByPage = {}
-  for (const { slug } of HELP_PAGES) {
+const SKILL_FOLDERS = readdirSync(path.join(PLUGIN_DIR, 'skills'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+const MCP_SERVERS = Object.keys(
+  JSON.parse(readFileSync(path.join(PLUGIN_DIR, '.mcp.json'), 'utf8')).mcpServers,
+)
+
+// Every `aie-*` name each help page shows, as rendered, keyed by slug.
+// Pages open one at a time, in registry order.
+const namesByPage = (page) =>
+  HELP_PAGES.reduce(async (soFar, { slug }) => {
+    const done = await soFar
     await openHelp(page, slug)
     const text = (await page.locator('body').innerText()).replaceAll(PLUGIN_INSTALL_NAME, '')
-    const names = [...new Set(text.match(SKILL_NAME_PATTERN) ?? [])]
-    names.forEach((name) => named.add(name))
-    unknownByPage[slug] = names.filter((name) => !allowed.has(name))
-  }
+    return { ...done, [slug]: [...new Set(text.match(SKILL_NAME_PATTERN) ?? [])] }
+  }, Promise.resolve({}))
+
+test('every skill a help page names is a plugin skill folder or MCP server', async ({ page }) => {
+  const allowed = new Set([...SKILL_FOLDERS, ...MCP_SERVERS])
+  const unknownByPage = Object.fromEntries(
+    Object.entries(await namesByPage(page)).map(([slug, names]) => [
+      slug,
+      names.filter((name) => !allowed.has(name)),
+    ]),
+  )
   expect(Object.values(unknownByPage).flat()).toEqual([])
-  expect(folders.length).toBeGreaterThan(0)
-  expect(folders.filter((folder) => !named.has(folder))).toEqual([])
+})
+
+test('every plugin skill folder is named on some help page', async ({ page }) => {
+  const named = new Set(Object.values(await namesByPage(page)).flat())
+  expect(SKILL_FOLDERS.length).toBeGreaterThan(0)
+  expect(SKILL_FOLDERS.filter((folder) => !named.has(folder))).toEqual([])
 })

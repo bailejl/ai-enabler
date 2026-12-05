@@ -108,11 +108,16 @@ test.describe('the glossary page', () => {
     await expect(page.locator('dt')).toHaveCount(REQUIRED_TERMS.length)
   })
 
-  for (const [term, definition] of REQUIRED_TERMS) {
-    test(`defines ${term}`, async ({ page }) => {
-      const entry = page.locator('dl > div').filter({ has: page.getByText(term, { exact: true }) })
-      await expect(entry.locator('dd')).toBeVisible()
-      await expect(entry.locator('dd')).toHaveText(definition)
-    })
-  }
+  // One page load: each term is a step, so a failure names the term.
+  test('defines every required term', async ({ page }) => {
+    for (const [term, definition] of REQUIRED_TERMS) {
+      await test.step(term, async () => {
+        const entry = page
+          .locator('dl > div')
+          .filter({ has: page.getByText(term, { exact: true }) })
+        await expect(entry.locator('dd')).toBeVisible()
+        await expect(entry.locator('dd')).toHaveText(definition)
+      })
+    }
+  })
 })

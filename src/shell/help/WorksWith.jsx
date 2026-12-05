@@ -1,4 +1,3 @@
-import { ROUTE, toHash } from '../routes.js'
 import HelpLink from './HelpLink.jsx'
 import { skillByName } from './skills.js'
 
@@ -33,22 +32,21 @@ function Section({ skills }) {
 // The project header's group: one link per skill to the map help. `onLinkClick` is the leave
 // guard's `guardLink`, as for the header's other links.
 function HeaderGroup({ skills, onLinkClick }) {
-  const mapHash = toHash({ name: ROUTE.HELP, slug: MAP_SLUG })
   return (
     <div className="works-with works-with--header" role="group" aria-label={GROUP_LABEL}>
       <span className="works-with__label" aria-hidden="true">
         {GROUP_LABEL}
       </span>
       {skills.map((name) => (
-        <a
+        <HelpLink
           key={name}
+          slug={MAP_SLUG}
           className="works-with__chip"
-          href={mapHash}
           aria-label={`${GROUP_LABEL} ${name}: help`}
           onClick={onLinkClick}
         >
           {name}
-        </a>
+        </HelpLink>
       ))}
     </div>
   )

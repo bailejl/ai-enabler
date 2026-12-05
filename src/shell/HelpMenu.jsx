@@ -1,15 +1,12 @@
+import HelpLink from './help/HelpLink.jsx'
 import { helpPage, INDEX_TITLE } from './help/pages.js'
-import { ROUTE, toHash } from './routes.js'
 
 // The index first, then the pages a project's reader needs most, in the order the menu shows them.
 const MENU_PAGES = ['map', 'vsm-primer', 'glossary', 'ai-tools']
 
 const MENU_LINKS = Object.freeze([
-  { text: INDEX_TITLE, href: toHash({ name: ROUTE.HELP }) },
-  ...MENU_PAGES.map((slug) => ({
-    text: helpPage(slug).title,
-    href: toHash({ name: ROUTE.HELP, slug }),
-  })),
+  { text: INDEX_TITLE, slug: undefined },
+  ...MENU_PAGES.map((slug) => ({ text: helpPage(slug).title, slug })),
 ])
 
 /**
@@ -21,11 +18,11 @@ export default function HelpMenu({ onLinkClick }) {
   return (
     <nav aria-label="Help" className="menu">
       <ul className="menu__links">
-        {MENU_LINKS.map(({ text, href }) => (
-          <li key={href}>
-            <a href={href} onClick={onLinkClick}>
+        {MENU_LINKS.map(({ text, slug }) => (
+          <li key={text}>
+            <HelpLink slug={slug} onClick={onLinkClick}>
               {text}
-            </a>
+            </HelpLink>
           </li>
         ))}
       </ul>

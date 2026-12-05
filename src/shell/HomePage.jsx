@@ -12,7 +12,7 @@ import { SORT } from '../flow/projectStore.js'
 import Announcer from './Announcer.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import FileInput from './FileInput.jsx'
-import { APP_NAME } from './Header.jsx'
+import { APP_NAME } from './documentTitle.js'
 import ImportConfirm from './ImportConfirm.jsx'
 import ImportStatus from './ImportStatus.jsx'
 import ProjectCard from './ProjectCard.jsx'
@@ -21,6 +21,7 @@ import { ROUTE } from './routes.js'
 import StoreNotice from './StoreNotice.jsx'
 import StoreProblems from './StoreProblems.jsx'
 import { themeStyle } from './tokens.js'
+import { useRouteHeading } from './useRouteHeading.js'
 
 const themeProperties = themeStyle()
 export const EMPTY_LIST_TEXT = 'No projects yet. Create one or import a project file.'
@@ -60,7 +61,7 @@ export default function HomePage({
   replace,
   isStoreReady,
 }) {
-  const headingRef = useRef(null)
+  const headingRef = useRouteHeading(APP_NAME)
   const newProjectRef = useRef(null)
   const bodyRef = useRef(null)
   const replaceInputRef = useRef(null)
@@ -71,10 +72,6 @@ export default function HomePage({
     replaceInputRef.current.click()
   }
   const sortId = useId()
-  useEffect(() => {
-    document.title = APP_NAME
-    headingRef.current?.focus()
-  }, [])
   const { list, sort, dialog, actionProblems, focus } = state
   useEffect(() => {
     if (!focus) return

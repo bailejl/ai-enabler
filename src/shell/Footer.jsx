@@ -1,4 +1,4 @@
-import { APP_NAME } from './Header.jsx'
+import { APP_NAME } from './documentTitle.js'
 import { WHATS_NEW_SLUG } from './help/pages.js'
 import { ROUTE, toHash } from './routes.js'
 import { APP_VERSION } from './version.js'

@@ -10,7 +10,7 @@ export const FAILED = 'failed'
  * @param {string} text
  * @returns {Promise<'copied' | 'failed'>}
  */
-export const copyOutcome = async (clipboard, text) => {
+export const copyToClipboard = async (clipboard, text) => {
   if (typeof clipboard?.writeText !== 'function') return FAILED
   try {
     await clipboard.writeText(text)

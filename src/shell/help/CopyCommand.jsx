@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { COPIED, copyOutcome } from './copyOutcome.js'
+import { COPIED, copyToClipboard } from './copyOutcome.js'
 
 /** How long the outcome text stays beside the button. */
 const OUTCOME_SHOWN_MS = 5000
@@ -24,6 +24,8 @@ const selectContents = (node) => {
  */
 export default function CopyCommand({ command, label, announce }) {
   const codeRef = useRef(null)
+  // Counts presses, so a slow answer to an earlier press never replaces a later press's outcome.
+  const pressRef = useRef(0)
   // A new object on every press, so a repeat press restarts the timer.
   const [outcome, setOutcome] = useState(null)
   useEffect(() => {
@@ -32,9 +34,11 @@ export default function CopyCommand({ command, label, announce }) {
     return () => clearTimeout(timer)
   }, [outcome])
   const copy = async () => {
-    const isCopied = (await copyOutcome(navigator.clipboard, command)) === COPIED
-    // The page may have closed while the clipboard answered.
-    if (!codeRef.current) return
+    pressRef.current += 1
+    const press = pressRef.current
+    const isCopied = (await copyToClipboard(navigator.clipboard, command)) === COPIED
+    // The page may have closed, or the button been pressed again, while the clipboard answered.
+    if (!codeRef.current || press !== pressRef.current) return
     const text = isCopied ? COPIED_TEXT : FAILED_TEXT
     if (!isCopied) selectContents(codeRef.current)
     setOutcome({ text })

@@ -1,28 +1,18 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import Announcer from '../Announcer.jsx'
-import { toDocumentTitle } from '../Header.jsx'
+import { toDocumentTitle } from '../documentTitle.js'
 import { ROUTE, toHash } from '../routes.js'
 import StoreNotice from '../StoreNotice.jsx'
 import { themeStyle } from '../tokens.js'
 import { useAnnouncer } from '../useAnnouncer.js'
+import { useRouteHeading } from '../useRouteHeading.js'
 import { HELP_BODIES } from './bodies.jsx'
+import HelpLink from './HelpLink.jsx'
 import { HELP_GROUPS, HELP_PAGES, INDEX_TITLE, helpPage, helpTitle } from './pages.js'
 import WorksWith, { WORKS_WITH_VARIANT } from './WorksWith.jsx'
 
-// The help index's address, built like every other in-app help link.
-const indexHash = toHash({ name: ROUTE.HELP })
-
 const themeProperties = themeStyle()
 const homeHash = toHash({ name: ROUTE.HOME })
-const pageHash = (entry) => toHash({ name: ROUTE.HELP, slug: entry.slug })
-
-function PageLink({ hash, current, children }) {
-  return (
-    <a href={hash} aria-current={current ? 'page' : undefined}>
-      {children}
-    </a>
-  )
-}
 
 // The registry's pages under their groups. A group with no page yet is left out.
 function HelpIndex() {
@@ -35,7 +25,7 @@ function HelpIndex() {
         <ul className="help__list" role="list">
           {pages.map((entry) => (
             <li key={entry.slug}>
-              <PageLink hash={pageHash(entry)}>{entry.title}</PageLink>{' '}
+              <HelpLink slug={entry.slug}>{entry.title}</HelpLink>{' '}
               <span className="help__summary">{entry.summary}</span>
             </li>
           ))}
@@ -54,13 +44,9 @@ function HelpIndex() {
 export default function HelpView({ slug }) {
   const entry = helpPage(slug)
   const Body = entry ? HELP_BODIES[entry.slug] : HelpIndex
-  const headingRef = useRef(null)
+  const headingRef = useRouteHeading(toDocumentTitle(helpTitle(entry)))
   const bodyRef = useRef(null)
   const { message, announce } = useAnnouncer()
-  useEffect(() => {
-    document.title = toDocumentTitle(helpTitle(entry))
-    headingRef.current?.focus()
-  }, [entry])
   const skipToPage = (event) => {
     event.preventDefault()
     bodyRef.current?.focus()
@@ -69,24 +55,22 @@ export default function HelpView({ slug }) {
     <div className="page" style={themeProperties} data-route={ROUTE.HELP}>
       <div className="page__body help">
         <p className="help__wide">
-          <a href={entry ? pageHash(entry) : indexHash} className="help__skip" onClick={skipToPage}>
+          <HelpLink slug={entry?.slug} className="help__skip" onClick={skipToPage}>
             Skip to page
-          </a>{' '}
+          </HelpLink>{' '}
           <a href={homeHash}>Go to the homepage</a>
         </p>
         <StoreNotice className="help__wide" />
         <nav aria-label="Help pages">
           <ul className="help__list" role="list">
             <li>
-              <PageLink hash={indexHash} current={entry === null}>
-                {INDEX_TITLE}
-              </PageLink>
+              <HelpLink isCurrent={entry === null}>{INDEX_TITLE}</HelpLink>
             </li>
             {HELP_PAGES.map((candidate) => (
               <li key={candidate.slug}>
-                <PageLink hash={pageHash(candidate)} current={candidate === entry}>
+                <HelpLink slug={candidate.slug} isCurrent={candidate === entry}>
                   {candidate.title}
-                </PageLink>
+                </HelpLink>
               </li>
             ))}
           </ul>
