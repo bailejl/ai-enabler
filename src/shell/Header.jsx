@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { projectTypeLabel } from '../flow/projectType.js'
 import FileInput from './FileInput.jsx'
+import { helpPage } from './help/pages.js'
+import WorksWith, { WORKS_WITH_VARIANT } from './help/WorksWith.jsx'
 import { HELP_HASH } from './routes.js'
 
 export const APP_NAME = 'AI Enabler'
+
+const MAP_SKILLS = helpPage('map').skills
 
 export const toDocumentTitle = (pageTitle) => `${pageTitle} · ${APP_NAME}`
 
@@ -58,6 +62,11 @@ export default function Header({
         >
           Export
         </button>
+        <WorksWith
+          skills={MAP_SKILLS}
+          variant={WORKS_WITH_VARIANT.HEADER}
+          onLinkClick={onLinkClick}
+        />
       </div>
     </header>
   )

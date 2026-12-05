@@ -159,7 +159,8 @@ test('a help page links home', async ({ page }) => {
 })
 
 // The project view's header, which is the only header; help and the homepage have none.
-const headerHelpLink = (page) => page.getByRole('banner').getByRole('link', { name: 'Help' })
+const headerHelpLink = (page) =>
+  page.getByRole('banner').getByRole('link', { name: 'Help', exact: true })
 const deleteStep = async (page, title) => {
   await cardByTitle(page, title).click()
   await page.keyboard.press('Backspace')

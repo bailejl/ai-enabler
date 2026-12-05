@@ -1,0 +1,169 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test, expect } from './fixtures.js'
+import { scan } from './axe.js'
+import { HELP_PAGES, helpPage } from '../src/shell/help/pages.js'
+import { skillByName } from '../src/shell/help/skills.js'
+import { helpHeading, openHelp } from './help.js'
+import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
+import {
+  STARTER_FIXTURE,
+  STARTER_ID,
+  STARTER_STEP_COUNT,
+  confirmDialog,
+  fixtureRecord,
+  openStarterView,
+} from './views.js'
+import { cardByTitle, cards } from './canvas.js'
+
+const WORKS_WITH = 'Works with'
+const NARROW_VIEWPORT = { width: 320, height: 640 }
+const PLUGIN_DIR = path.join(import.meta.dirname, '..', 'plugin')
+const SKILL_NAME_PATTERN = /aie-[a-z-]+/g
+const PLUGIN_INSTALL_NAME = 'aie@ai-enabler'
+
+const titleOf = (slug) => helpPage(slug).title
+const sectionOf = (page) => page.getByRole('region', { name: WORKS_WITH })
+const chipsOf = (page) => page.getByRole('banner').getByRole('group', { name: WORKS_WITH })
+const chipOf = (page, skill) =>
+  chipsOf(page).getByRole('link', { name: `${WORKS_WITH} ${skill}: help`, exact: true })
+
+const PAGES_WITH_SKILLS = [
+  ['The map', 'map', ['aie-guide', 'aie-review']],
+  ['Metrics', 'metrics', ['aie-review']],
+  ['Import and export', 'import-export', ['aie-guide']],
+]
+const PAGES_WITHOUT_SKILLS = ['projects', 'connections', 'links', 'glossary', 'ai-tools']
+
+for (const [title, slug, skills] of PAGES_WITH_SKILLS) {
+  test(`${title} help page says which skills work with it`, async ({ page }) => {
+    await openHelp(page, slug)
+    const section = sectionOf(page)
+    await expect(section.getByRole('heading', { level: 2, name: WORKS_WITH })).toBeVisible()
+    await expect(section.getByRole('listitem')).toHaveCount(skills.length)
+    for (const name of skills) {
+      const item = section.getByRole('listitem').filter({ hasText: name })
+      await expect(item).toContainText(skillByName(name).purpose)
+    }
+    const install = section.getByRole('link', { name: 'install steps' })
+    await expect(install).toHaveAttribute('href', '#/help/ai-tools')
+    await install.click()
+    await expect(helpHeading(page, titleOf('ai-tools'))).toBeFocused()
+  })
+}
+
+for (const slug of PAGES_WITHOUT_SKILLS) {
+  test(`${titleOf(slug)} help page has no Works with section`, async ({ page }) => {
+    await openHelp(page, slug)
+    await expect(sectionOf(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: WORKS_WITH })).toHaveCount(0)
+  })
+}
+
+test('the project header has a Works with group with a link per skill to the map help', async ({
+  page,
+}) => {
+  await openStarterView(page)
+  const mapSkills = helpPage('map').skills
+  await expect(chipsOf(page).getByRole('link')).toHaveCount(mapSkills.length)
+  for (const skill of mapSkills) {
+    await expect(chipOf(page, skill)).toHaveText(skill)
+    await expect(chipOf(page, skill)).toHaveAttribute('href', '#/help/map')
+  }
+})
+
+test('the Works with group follows Export in the header', async ({ page }) => {
+  await openStarterView(page)
+  const exportBox = await page
+    .getByRole('button', { name: 'Export project (JSON)', exact: true })
+    .boundingBox()
+  const groupBox = await chipsOf(page).boundingBox()
+  const isAfterExport =
+    groupBox.y > exportBox.y + exportBox.height || groupBox.x >= exportBox.x + exportBox.width
+  expect(isAfterExport).toBe(true)
+})
+
+test('following a header chip opens the map help with focus on its heading', async ({ page }) => {
+  await openStarterView(page)
+  await chipOf(page, 'aie-review').click()
+  await expect(helpHeading(page, titleOf('map'))).toBeFocused()
+  await expect(page).toHaveURL(/#\/help\/map$/)
+})
+
+test('a header chip after a failed save asks first, and Stay keeps the project', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await page.addInitScript(abortFileWrites, FILES_STORE)
+  await page.goto('/#/')
+  await page.evaluate(() => {
+    window.allowFileWrites = true
+  })
+  await seedProjects(page, [fixtureRecord(STARTER_FIXTURE)])
+  await page.evaluate(() => {
+    window.allowFileWrites = false
+  })
+  await page.goto(`/#/projects/${STARTER_ID}`)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
+  await cardByTitle(page, 'Idea').click()
+  await page.keyboard.press('Backspace')
+  await expect(page.getByRole('region', { name: 'Storage problems' })).toBeVisible()
+  await chipOf(page, 'aie-guide').click()
+  await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
+  await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(helpHeading(page, titleOf('map'))).toHaveCount(0)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+})
+
+test('there are no chips on the homepage or the help index', async ({ page }) => {
+  await page.goto('/#/')
+  await expect(page.getByRole('heading', { level: 1, name: 'AI Enabler' })).toBeVisible()
+  await expect(page.getByRole('group', { name: WORKS_WITH })).toHaveCount(0)
+  await openHelp(page)
+  await expect(page.getByRole('group', { name: WORKS_WITH })).toHaveCount(0)
+})
+
+test('the project route with chips has no axe violations', async ({ page }) => {
+  await openStarterView(page)
+  await expect(chipsOf(page)).toBeVisible()
+  expect(await scan(page)).toEqual([])
+})
+
+test.describe('the header chips at 320 pixels', () => {
+  test.use({ viewport: NARROW_VIEWPORT })
+
+  test('wrap inside the viewport with no horizontal scroll', async ({ page }) => {
+    await openStarterView(page)
+    for (const skill of helpPage('map').skills) {
+      await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
+    }
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }))
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+  })
+})
+
+test('every skill a help page names is a plugin skill folder, and every folder is named', async ({
+  page,
+}) => {
+  const folders = readdirSync(path.join(PLUGIN_DIR, 'skills'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+  const { mcpServers } = JSON.parse(readFileSync(path.join(PLUGIN_DIR, '.mcp.json'), 'utf8'))
+  const allowed = new Set([...folders, ...Object.keys(mcpServers)])
+  const named = new Set()
+  const unknownByPage = {}
+  for (const { slug } of HELP_PAGES) {
+    await openHelp(page, slug)
+    const text = (await page.locator('body').innerText()).replaceAll(PLUGIN_INSTALL_NAME, '')
+    const names = [...new Set(text.match(SKILL_NAME_PATTERN) ?? [])]
+    names.forEach((name) => named.add(name))
+    unknownByPage[slug] = names.filter((name) => !allowed.has(name))
+  }
+  expect(Object.values(unknownByPage).flat()).toEqual([])
+  expect(folders.length).toBeGreaterThan(0)
+  expect(folders.filter((folder) => !named.has(folder))).toEqual([])
+})

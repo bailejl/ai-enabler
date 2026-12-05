@@ -7,6 +7,7 @@ import { themeStyle } from '../tokens.js'
 import { useAnnouncer } from '../useAnnouncer.js'
 import { HELP_BODIES } from './bodies.jsx'
 import { HELP_GROUPS, HELP_PAGES, INDEX_TITLE, helpPage, helpTitle } from './pages.js'
+import WorksWith, { WORKS_WITH_VARIANT } from './WorksWith.jsx'
 
 const themeProperties = themeStyle()
 const homeHash = toHash({ name: ROUTE.HOME })
@@ -92,6 +93,9 @@ export default function HelpView({ slug }) {
             {entry ? entry.title : INDEX_TITLE}
           </h1>
           <Body announce={announce} />
+          {entry?.skills.length > 0 && (
+            <WorksWith skills={entry.skills} variant={WORKS_WITH_VARIANT.SECTION} />
+          )}
         </main>
         <Announcer message={message} />
       </div>

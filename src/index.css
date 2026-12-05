@@ -355,6 +355,23 @@ body,
   color: inherit;
 }
 
+/* The skills that work with the map, after Export. The group and the actions wrap rather than
+   widen the header. */
+.works-with--header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--header-gap);
+}
+
+.works-with__chip {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  color: inherit;
+  white-space: nowrap;
+}
+
 .dialog {
   max-width: 28rem;
   padding: 0;
@@ -589,6 +606,7 @@ body,
 
   .header__actions {
     flex-basis: 100%;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
 
