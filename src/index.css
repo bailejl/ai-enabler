@@ -440,10 +440,7 @@ body,
 @media (max-width: 639px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--header-height) auto auto auto auto auto auto minmax(
-        var(--canvas-min-height),
-        1fr
-      );
+    grid-template-rows: auto auto auto auto auto auto auto minmax(var(--canvas-min-height), 1fr);
     grid-template-areas:
       'header'
       'notice'
@@ -457,10 +454,25 @@ body,
     min-height: 100%;
   }
 
-  /* Tighter spacing keeps Import and Export inside a 320px viewport. */
+  /* Import and Export take a row of their own, so the first row holds only the mark, brand, name and
+     type label. The name fills that row and shrinks first, then the brand, so a wide fallback font can
+     no longer push the type label, Import or Export out of a 320px viewport. */
   .header {
     --header-gap: 0.375rem;
     --header-padding: 0.5rem;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    min-height: var(--header-height);
+    padding-block: 0.375rem;
+  }
+
+  .header__project {
+    flex: 1 1000 0;
+  }
+
+  .header__actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
   }
 
   .header .button {
