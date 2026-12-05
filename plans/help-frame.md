@@ -710,8 +710,8 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 #### Wave 5
 
 - [ ] Slice 5: VSM primer and llms.txt links
-  - [ ] Step 5.1: VSM primer page
-  - [ ] Step 5.2: Link the primer and glossary from llms.txt
+  - [x] Step 5.1: VSM primer page
+  - [x] Step 5.2: Link the primer and glossary from llms.txt
 
 #### Wave 6
 
