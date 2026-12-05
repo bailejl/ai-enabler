@@ -459,3 +459,61 @@ test.describe('leaving a project with a change that is not saved', () => {
     await expect(storeNotice(page)).toHaveCount(0)
   })
 })
+
+// A tab opened before project types shipped holds a connection at the database version that build
+// used, closing it when a newer version asks, as that build's openProjectsDatabase did (#57).
+const PRE_TYPE_DATABASE_VERSION = 1
+
+// Runs in the page as the old build: opens the database it knew and keeps the connection open.
+const openAsOldBuild = ({ database, version, indexStore, filesStore }) =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open(database, version)
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(indexStore, { keyPath: 'id' })
+      request.result.createObjectStore(filesStore)
+    }
+    request.onsuccess = () => {
+      const db = request.result
+      db.onversionchange = () => db.close()
+      window.oldBuildDb = db
+      resolve(null)
+    }
+    request.onerror = () => reject(request.error)
+  })
+
+// Runs in the page as the old build's save: the index entry and file with no project type.
+const saveAsOldBuild = ({ indexStore, filesStore }) =>
+  new Promise((resolve) => {
+    try {
+      const transaction = window.oldBuildDb.transaction([indexStore, filesStore], 'readwrite')
+      transaction.objectStore(indexStore).put({ id: 'p1', name: 'Invoices', modifiedAt: 'old' })
+      transaction.objectStore(filesStore).put('{"project":{"id":"p1","name":"Invoices"}}', 'p1')
+      transaction.oncomplete = () => resolve('saved')
+      transaction.onerror = () => resolve('refused')
+      transaction.onabort = () => resolve('refused')
+    } catch {
+      resolve('refused')
+    }
+  })
+
+test('a tab left open from before project types cannot save over a typed project', async ({
+  page,
+  context,
+}) => {
+  const layout = {
+    database: 'ai-enabler',
+    version: PRE_TYPE_DATABASE_VERSION,
+    indexStore: 'index',
+    filesStore: FILES_STORE,
+  }
+  // A page on the app's origin that runs no app code stands in for the old build.
+  await page.goto('/llms.txt')
+  await page.evaluate(openAsOldBuild, layout)
+  const newTab = await context.newPage()
+  await newTab.goto('/#/')
+  // The new build has opened the database once it lists at the new version.
+  await expect
+    .poll(() => newTab.evaluate(async () => (await indexedDB.databases())[0]?.version))
+    .toBeGreaterThan(PRE_TYPE_DATABASE_VERSION)
+  expect(await page.evaluate(saveAsOldBuild, layout)).toBe('refused')
+})
