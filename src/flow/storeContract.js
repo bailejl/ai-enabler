@@ -19,6 +19,15 @@ const putThenGet = async (adapter) => {
   return null
 }
 
+const keepsEntryFields = async (adapter) => {
+  const typed = { ...entry('a', 'Alpha'), type: 'office' }
+  await adapter.put(typed, 'text a')
+  const index = await adapter.listIndex()
+  return sameJson(index, [typed])
+    ? null
+    : `listIndex kept ${JSON.stringify(index)} of an entry with a type`
+}
+
 const putReplaces = async (adapter) => {
   await adapter.put(entry('a', 'Alpha'), 'old')
   await adapter.put(entry('a', 'Beta', '2026-11-23T10:00:00.000Z'), 'new')
@@ -71,6 +80,7 @@ const missingFile = async (adapter) => {
 /** The contract's checks by name. Run each on its own fresh adapter. */
 export const STORE_CONTRACT = Object.freeze({
   'put then get': putThenGet,
+  'put keeps every field of the entry': keepsEntryFields,
   'put replaces': putReplaces,
   'remove drops': removeDrops,
   'remove of an unknown id changes nothing': removeUnknown,

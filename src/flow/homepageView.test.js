@@ -3,15 +3,16 @@ import { projectHref, toCardItems } from './homepageView.js'
 
 describe('toCardItems', () => {
   const entries = [
-    { id: 'b', name: 'B', modifiedAt: '2026-11-22T10:00:00.000Z' },
-    { id: 'a', name: 'A', modifiedAt: '2026-11-21T09:00:00.000Z' },
+    { id: 'b', name: 'B', modifiedAt: '2026-11-22T10:00:00.000Z', type: 'office' },
+    { id: 'a', name: 'A', modifiedAt: '2026-11-21T09:00:00.000Z', type: 'software' },
   ]
 
-  it('gives each entry its name, date text in the zone, ISO time and link, in the given order', () => {
+  it('gives each entry its name, type label, date text in the zone, ISO time and link, in order', () => {
     expect(toCardItems(entries, { timeZone: 'UTC' })).toEqual([
       {
         id: 'b',
         name: 'B',
+        typeLabel: 'Office',
         modifiedAt: '2026-11-22T10:00:00.000Z',
         modifiedText: '22 Nov 2026, 10:00',
         href: '#/projects/b',
@@ -19,6 +20,7 @@ describe('toCardItems', () => {
       {
         id: 'a',
         name: 'A',
+        typeLabel: 'Software',
         modifiedAt: '2026-11-21T09:00:00.000Z',
         modifiedText: '21 Nov 2026, 09:00',
         href: '#/projects/a',
@@ -36,6 +38,14 @@ describe('toCardItems', () => {
       timeZone: 'UTC',
     })
     expect(item.modifiedText).toBe('not a time')
+  })
+
+  it.each([
+    ['has no type', undefined],
+    ['has an unknown type', 'hardware'],
+  ])('shows Software for an entry that %s', (_case, type) => {
+    const [item] = toCardItems([{ id: 'a', name: 'A', modifiedAt: 'x', type }], { timeZone: 'UTC' })
+    expect(item.typeLabel).toBe('Software')
   })
 
   it('lists nothing for no entries', () => {

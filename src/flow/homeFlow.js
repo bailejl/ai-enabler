@@ -1,5 +1,6 @@
 import { toRejection } from './problemsView.js'
 import { SORT } from './projectStore.js'
+import { DEFAULT_PROJECT_TYPE, isProjectType } from './projectType.js'
 import { formatCount } from './text.js'
 
 // The homepage as a pure reducer: the list and its sort, the dialogs, the problems of a refused
@@ -11,6 +12,7 @@ export const HOME_EVENT = Object.freeze({
   listLoaded: 'listLoaded',
   sortChanged: 'sortChanged',
   createOpened: 'createOpened',
+  projectTypeChosen: 'projectTypeChosen',
   renameOpened: 'renameOpened',
   deleteOpened: 'deleteOpened',
   dialogCancelled: 'dialogCancelled',
@@ -75,8 +77,13 @@ const HANDLERS = {
   [HOME_EVENT.sortChanged]: (state, { sort }) => ({ ...state, sort }),
   [HOME_EVENT.createOpened]: (state) => ({
     ...state,
-    dialog: { type: DIALOG.create, problems: [] },
+    dialog: { type: DIALOG.create, projectType: DEFAULT_PROJECT_TYPE, problems: [] },
   }),
+  // Only the create dialog has a type to choose, and only a known type can be chosen.
+  [HOME_EVENT.projectTypeChosen]: (state, { projectType }) =>
+    state.dialog?.type === DIALOG.create && isProjectType(projectType)
+      ? { ...state, dialog: { ...state.dialog, projectType } }
+      : state,
   [HOME_EVENT.renameOpened]: (state, { id, name }) => ({
     ...state,
     dialog: { type: DIALOG.rename, id, name, problems: [] },
@@ -126,12 +133,13 @@ const HANDLERS = {
 
 /**
  * State: `{ list: { status: 'loading' | 'ready', projects, problems }, sort, dialog,
- * actionProblems, focus }`, where `dialog` is null, `{ type: 'create', problems }`,
+ * actionProblems, focus }`, where `dialog` is null, `{ type: 'create', projectType, problems }`,
  * `{ type: 'rename', id, name, problems }` or `{ type: 'delete', id, name }`, and `focus` is null
  * or `{ target, id? }` (a new object each time, so the same target can take focus again).
  * Events: `{ type: 'listLoaded', projects, problems? }` (the index entries, in order, and the
  * problems of a list that could not be read), `{ type: 'sortChanged', sort }`,
- * `{ type: 'createOpened' }`, `{ type: 'renameOpened', id, name }`,
+ * `{ type: 'createOpened' }` (the chosen `projectType` starts at the default), `{ type:
+ * 'projectTypeChosen', projectType }`, `{ type: 'renameOpened', id, name }`,
  * `{ type: 'deleteOpened', id, name }`, `{ type: 'dialogCancelled' }`,
  * `{ type: 'nameRefused', id?, problems }` (id for a rename), `{ type: 'renamed', id }`,
  * `{ type: 'duplicated', id, copyId }`, `{ type: 'deleted', id, focus }` (see `focusAfterRemove`),

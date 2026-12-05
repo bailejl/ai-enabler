@@ -96,6 +96,25 @@ body,
   font: inherit;
 }
 
+.dialog__types {
+  min-width: 0;
+  margin: 0.5rem 0;
+  padding: 0.5rem;
+  border: 1px solid var(--tile-border);
+  border-radius: 0.25rem;
+}
+
+.dialog__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: var(--header-padding);
+}
+
+.dialog__hint {
+  margin: 0.5rem 0 0;
+}
+
 .projects__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -129,10 +148,23 @@ body,
   color: var(--card-text);
 }
 
+.project-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  min-width: 0;
+}
+
 .project-card__name {
   font-weight: 600;
   overflow-wrap: anywhere;
   color: inherit;
+}
+
+/* The type is text, never truncated and never told by colour alone. */
+.project-card__type {
+  flex: none;
 }
 
 /* React Flow's stylesheet removes the outline from nodes and edges (specificity 0,3,0). */
@@ -168,10 +200,11 @@ body,
   stroke-width: 2;
 }
 
-/* The brand gives up width only after the project name is fully truncated, so a wide fallback
-   font can never push Import and Export out of view. */
+/* The project name shrinks a thousand times faster than the brand, so the brand gives up width
+   only after the name is fully truncated. The type label and the actions never shrink, so a wide
+   fallback font can never push the label, Import or Export out of view. */
 .header__brand {
-  flex: 0 0.001 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -187,9 +220,16 @@ body,
 }
 
 .header__project {
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The type label never shrinks or cuts: the name gives up width first. */
+.header__type {
+  flex: none;
   white-space: nowrap;
 }
 

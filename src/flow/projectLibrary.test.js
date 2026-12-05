@@ -101,6 +101,18 @@ describe('project library create', () => {
     expect((await library.open('new-id')).project).toEqual(empty)
   })
 
+  it('creates a project of the type it is given', async () => {
+    const { library } = libraryCreating()
+    const created = await library.create('Invoices', 'office')
+    expect(created.project.project.type).toBe('office')
+    expect((await library.open('new-id')).project.project.type).toBe('office')
+  })
+
+  it('creates a software project when no type is given', async () => {
+    const { library } = libraryCreating()
+    expect((await library.create('Checkout')).project.project.type).toBe('software')
+  })
+
   it('rejects a blank name and saves nothing', async () => {
     const { library, store } = libraryCreating()
     expect(codes(await library.create('  '))).toEqual(['FILE_PROJECT_NAME_EMPTY'])
@@ -437,6 +449,11 @@ describe('observeLibrary', () => {
     await observed.create('Checkout')
     await observed.save(memoryProject('p1', 'Checkout'))
     expect(seen).toEqual({ problems: [], firstSaves: 1 })
+  })
+
+  it('passes the type of a create through', async () => {
+    const { observed } = observedLibrary()
+    expect((await observed.create('Invoices', 'office')).project.project.type).toBe('office')
   })
 
   it('does not count a failed save as the first save', async () => {

@@ -97,10 +97,15 @@ export const useHomepage = ({ announce }) => {
   )
   const cancelDialog = useCallback(() => dispatch({ type: HOME_EVENT.dialogCancelled }), [dispatch])
 
+  const chooseType = useCallback(
+    (projectType) => dispatch({ type: HOME_EVENT.projectTypeChosen, projectType }),
+    [dispatch],
+  )
+
   // A create that works opens the new project's link; a refused one keeps the dialog open.
   const create = useCallback(
     async (name) => {
-      const created = await library.create(name)
+      const created = await library.create(name, latestState.current.dialog.projectType)
       if (created.ok) window.location.hash = projectHref(created.project.project.id)
       else dispatch({ type: HOME_EVENT.nameRefused, problems: created.problems })
     },
@@ -250,6 +255,7 @@ export const useHomepage = ({ announce }) => {
     openRename,
     openDelete,
     cancelDialog,
+    chooseType,
     create,
     rename: (name) => runExclusive(() => rename(name)),
     duplicate: (id, name) => runExclusive(() => duplicate(id, name)),

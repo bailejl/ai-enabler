@@ -62,6 +62,7 @@ function Shell({ routeName, initial }) {
   }, [])
   const {
     projectName,
+    projectType,
     steps,
     nodes,
     edges,
@@ -91,6 +92,7 @@ function Shell({ routeName, initial }) {
     <div className="shell" style={themeProperties} data-route={routeName}>
       <Header
         projectName={projectName}
+        projectType={projectType}
         onExport={handleExport}
         onImportFile={importFile}
         importButtonRef={importButtonRef}
@@ -199,6 +201,7 @@ function HomeRoute() {
       onOpenRename={home.openRename}
       onOpenDelete={home.openDelete}
       onCancelDialog={home.cancelDialog}
+      onChooseType={home.chooseType}
       onCreate={home.create}
       onRename={home.rename}
       onDuplicate={home.duplicate}

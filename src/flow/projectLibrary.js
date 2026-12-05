@@ -115,12 +115,13 @@ export const createProjectLibrary = (
   }
 
   /**
-   * Creates an empty project named `name` through `create_project` and saves it. A name the
-   * command rejects or a failed write changes nothing.
+   * Creates an empty project named `name` of project type `type` (the command's default when
+   * absent) through `create_project` and saves it. A name or type the command rejects or a failed
+   * write changes nothing.
    * @returns {Promise<{ ok: boolean, problems: object[], project?: object }>}
    */
-  const create = async (name) => {
-    const created = applyCommand(null, { name: 'create_project', args: { name } }, { newId })
+  const create = async (name, type) => {
+    const created = applyCommand(null, { name: 'create_project', args: { name, type } }, { newId })
     if (!created.ok) return { ok: false, problems: created.problems }
     const saved = await store.save(created.project)
     return saved.ok ? { ok: true, problems: [], project: created.project } : saved
@@ -190,7 +191,7 @@ export const observeLibrary = (library, { onProblems, onFirstSave }) => {
   return {
     open: async (id) => observed(await library.open(id)),
     list: async (options) => observed(await library.list(options)),
-    create: async (name) => written(await library.create(name)),
+    create: async (name, type) => written(await library.create(name, type)),
     save: async (memoryProject) => written(await library.save(memoryProject)),
     rename: async (id, name) => written(await library.rename(id, name)),
     duplicate: async (id) => written(await library.duplicate(id)),

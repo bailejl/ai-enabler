@@ -48,6 +48,7 @@ export default function HomePage({
   onOpenRename,
   onOpenDelete,
   onCancelDialog,
+  onChooseType,
   onCreate,
   onRename,
   onDuplicate,
@@ -176,6 +177,8 @@ export default function HomePage({
           title="New project"
           submitText="Create"
           problems={dialog.problems}
+          type={dialog.projectType}
+          onTypeChange={onChooseType}
           onSubmit={onCreate}
           onCancel={onCancelDialog}
         />

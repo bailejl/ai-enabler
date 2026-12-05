@@ -57,12 +57,13 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
 
   /**
    * Saves the in-memory project (`{ project, nodes, edges }`) in the export form, contentHash
-   * included, with `modifiedAt` set to the moment of the call.
+   * included, with `modifiedAt` set to the moment of the call. The index entry carries the
+   * project's type, so a list needs no file reads.
    * @returns {Promise<{ ok: boolean, problems: object[], modifiedAt?: string }>}
    */
   const save = (memoryProject) => {
     const changedAt = now()
-    const { id, name } = memoryProject.project
+    const { id, name, type } = memoryProject.project
     return enqueue(id, async () => {
       const modifiedAt = changedAt.toISOString()
       try {
@@ -70,7 +71,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
         const text = serializeProjectFile(
           await withContentHash(toProjectFile({ ...memoryProject, now: changedAt })),
         )
-        await adapter.put({ id, name, modifiedAt }, text)
+        await adapter.put({ id, name, modifiedAt, type }, text)
         return succeed({ modifiedAt })
       } catch {
         return failWith('STORE_WRITE_FAILED', { id, name })

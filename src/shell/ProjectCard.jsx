@@ -1,8 +1,8 @@
 import CardMenu from './CardMenu.jsx'
 
 /**
- * One saved project on the homepage: its name as the link that opens it, its modified date and
- * its "More actions" menu. The list reads only the index, so every card offers every action; one
+ * One saved project on the homepage: its name as the link that opens it, its type as text after
+ * the name (read as "<name>, <Type>"), its modified date and its "More actions" menu. The list reads only the index, so every card offers every action; one
  * that needs a stored file that cannot be opened is refused with its problems.
  * `data-focus` marks the link and the menu button so the homepage can move focus to them.
  */
@@ -24,14 +24,20 @@ export default function ProjectCard({
   ]
   return (
     <li className="project-card">
-      <a
-        className="project-card__name"
-        href={item.href}
-        aria-label={`Open ${name}`}
-        data-focus={`card:${id}`}
-      >
-        {name}
-      </a>
+      <div className="project-card__title">
+        <a
+          className="project-card__name"
+          href={item.href}
+          aria-label={`Open ${name}`}
+          data-focus={`card:${id}`}
+        >
+          {name}
+        </a>
+        <span className="project-card__type">
+          <span className="visually-hidden">, </span>
+          {item.typeLabel}
+        </span>
+      </div>
       <span className="project-card__modified">
         Modified <time dateTime={item.modifiedAt}>{item.modifiedText}</time>
       </span>

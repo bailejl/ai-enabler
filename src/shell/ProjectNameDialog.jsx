@@ -1,9 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { PROJECT_TYPES, projectTypeLabel } from '../flow/projectType.js'
+
+export const FIXED_TYPE_TEXT =
+  'Fixed after creation. To switch later, duplicate the project as the other type.'
 
 /**
  * A modal dialog with one required project name field, for create and rename. `problems` are the
  * problems of the last refused submit: the field is marked invalid and described by them, and
  * focus returns to it. Mounted only while open, so closing it is unmounting it.
+ * Given a `type` (the chosen project type) and `onTypeChange`, it also shows the "Project type"
+ * choice, which create passes and rename does not.
  */
 export default function ProjectNameDialog({
   title,
@@ -11,6 +17,8 @@ export default function ProjectNameDialog({
   submitText,
   initialName = '',
   problems,
+  type,
+  onTypeChange,
   onSubmit,
   onCancel,
 }) {
@@ -20,6 +28,8 @@ export default function ProjectNameDialog({
   const headingId = useId()
   const fieldId = useId()
   const problemsId = useId()
+  const typeGroupName = useId()
+  const typeHintId = useId()
 
   useEffect(() => {
     dialogRef.current.showModal()
@@ -73,6 +83,26 @@ export default function ProjectNameDialog({
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? problemsId : undefined}
         />
+        {type !== undefined && (
+          <fieldset className="dialog__types" aria-describedby={typeHintId}>
+            <legend>Project type</legend>
+            {PROJECT_TYPES.map((value) => (
+              <label key={value} className="dialog__type">
+                <input
+                  type="radio"
+                  name={typeGroupName}
+                  value={value}
+                  checked={value === type}
+                  onChange={() => onTypeChange(value)}
+                />
+                {projectTypeLabel(value)}
+              </label>
+            ))}
+            <p id={typeHintId} className="dialog__hint">
+              {FIXED_TYPE_TEXT}
+            </p>
+          </fieldset>
+        )}
         {isInvalid && (
           <ul id={problemsId} className="dialog__problems">
             {problems.map(({ message }, index) => (

@@ -531,7 +531,7 @@ Plan tier: complex (3 waves, a complex step, a schema bump). Reviewers: Acceptan
 #### Wave 3
 
 - [ ] Slice 2: Type in the app
-  - [ ] Step 2.1: Type choice in the create dialog
-  - [ ] Step 2.2: Type badge on cards and in the header
+  - [x] Step 2.1: Type choice in the create dialog
+  - [x] Step 2.2: Type badge on cards and in the header
   - [ ] Step 2.3: Duplicate as the other type
   - [ ] Step 2.4: Refuse a replace from a file of the other type

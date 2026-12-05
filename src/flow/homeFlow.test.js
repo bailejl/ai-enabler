@@ -12,6 +12,7 @@ import {
   isEmptyList,
   reduceHome,
 } from './homeFlow.js'
+import { DEFAULT_PROJECT_TYPE } from './projectType.js'
 import { SORT } from './projectStore.js'
 
 const entry = (id) => ({ id, name: id.toUpperCase(), modifiedAt: '2026-11-22T10:00:00.000Z' })
@@ -59,10 +60,54 @@ describe('reduceHome create dialog', () => {
   const refused = [{ code: 'FILE_PROJECT_NAME_EMPTY' }]
 
   it('opens with no problems', () => {
-    expect(run({ type: HOME_EVENT.createOpened }).dialog).toEqual({
+    expect(run({ type: HOME_EVENT.createOpened }).dialog).toMatchObject({
       type: DIALOG.create,
       problems: [],
     })
+  })
+
+  it('opens with the default project type chosen', () => {
+    expect(run({ type: HOME_EVENT.createOpened }).dialog.projectType).toBe(DEFAULT_PROJECT_TYPE)
+  })
+
+  it('changes the chosen type on a choice', () => {
+    const state = run(
+      { type: HOME_EVENT.createOpened },
+      { type: HOME_EVENT.projectTypeChosen, projectType: 'office' },
+    )
+    expect(state.dialog.projectType).toBe('office')
+  })
+
+  it('keeps the chosen type when the create is refused', () => {
+    const state = run(
+      { type: HOME_EVENT.createOpened },
+      { type: HOME_EVENT.projectTypeChosen, projectType: 'office' },
+      { type: HOME_EVENT.nameRefused, problems: refused },
+    )
+    expect(state.dialog).toMatchObject({ projectType: 'office', problems: refused })
+  })
+
+  it('resets the chosen type to the default on every open', () => {
+    const state = run(
+      { type: HOME_EVENT.createOpened },
+      { type: HOME_EVENT.projectTypeChosen, projectType: 'office' },
+      { type: HOME_EVENT.dialogCancelled },
+      { type: HOME_EVENT.createOpened },
+    )
+    expect(state.dialog.projectType).toBe(DEFAULT_PROJECT_TYPE)
+  })
+
+  it('ignores a choice when no create dialog is open', () => {
+    const state = run({ type: HOME_EVENT.projectTypeChosen, projectType: 'office' })
+    expect(state.dialog).toBeNull()
+  })
+
+  it('ignores a choice that is not a project type', () => {
+    const state = run(
+      { type: HOME_EVENT.createOpened },
+      { type: HOME_EVENT.projectTypeChosen, projectType: 'hardware' },
+    )
+    expect(state.dialog.projectType).toBe(DEFAULT_PROJECT_TYPE)
   })
 
   it('stays open with the problems of a refused create', () => {
@@ -70,7 +115,7 @@ describe('reduceHome create dialog', () => {
       { type: HOME_EVENT.createOpened },
       { type: HOME_EVENT.nameRefused, problems: refused },
     )
-    expect(state.dialog).toEqual({ type: DIALOG.create, problems: refused })
+    expect(state.dialog).toMatchObject({ type: DIALOG.create, problems: refused })
   })
 
   it('closes on cancel and hands focus to New project', () => {

@@ -44,6 +44,8 @@ const names = (result) => result.projects.map(({ name }) => name)
 
 const ids = (result) => result.projects.map(({ id }) => id)
 
+const types = (result) => result.projects.map(({ type }) => type)
+
 const seeded = async (projects, options = {}) => {
   const adapter = createMemoryStoreAdapter()
   for (const [id, name, modifiedAt] of projects) {
@@ -60,12 +62,20 @@ describe('project store', () => {
     const saved = await store.save(memoryProject('p1', 'Checkout', 2))
     expect(saved).toEqual({ ok: true, problems: [], modifiedAt: '2026-11-22T10:00:00.000Z' })
     expect((await store.list()).projects).toEqual([
-      { id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z' },
+      { id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z', type: 'software' },
     ])
     const { text } = await store.read('p1')
     const imported = await parseImport(text)
     expect(imported).toMatchObject({ ok: true, edited: false })
     expect(imported.file.project).toEqual({ id: 'p1', name: 'Checkout', type: 'software' })
+  })
+
+  it('writes the project type into the index entry on every save', async () => {
+    const store = createProjectStore(createMemoryStoreAdapter())
+    await store.save(makeMemoryProject({ project: { id: 'p1', name: 'Invoices', type: 'office' } }))
+    expect(types(await store.list())).toEqual(['office'])
+    await store.save(makeMemoryProject({ project: { id: 'p1', name: 'Invoices', type: 'office' } }))
+    expect(types(await store.list())).toEqual(['office'])
   })
 
   it('lists by last modified, newest first', async () => {
