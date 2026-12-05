@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { connectionProblem, findEdgeProblems, isValidConnection, reachable } from './connections.js'
 
 const edge = (source, target) => ({ id: `${source}-${target}`, source, target })
@@ -90,8 +90,16 @@ describe('findEdgeProblems', () => {
     expect(findEdgeProblems(edges)).toEqual([{ kind: 'loop', edge: edges[2] }])
   })
 
-  // Counts reads of each edge's source and target instead of timing the run, so machine load
-  // cannot fail it. A reverse-ordered chain makes every loop check walk the rest of the chain.
+  // These count work instead of timing the run, so machine load cannot fail them. In a
+  // reverse-ordered chain every loop check walks the whole chain accepted so far, so the walk is
+  // quadratic by design; the guards keep edge reads linear and the walk no worse than quadratic.
+  const SMALL_CHAIN = 200
+  const DOUBLED_CHAIN = 2 * SMALL_CHAIN
+  const reverseChain = (chainLength, makeEdge) =>
+    Array.from({ length: chainLength }, (_, i) =>
+      makeEdge(`step-${chainLength - i - 1}`, `step-${chainLength - i}`),
+    )
+
   const edgeReadsForReverseChain = (chainLength) => {
     const reads = { count: 0 }
     const countedEdge = (source, target) => ({
@@ -104,17 +112,38 @@ describe('findEdgeProblems', () => {
         return target
       },
     })
-    const edges = Array.from({ length: chainLength }, (_, i) =>
-      countedEdge(`step-${chainLength - i - 1}`, `step-${chainLength - i}`),
-    )
-    expect(findEdgeProblems(edges)).toEqual([])
+    findEdgeProblems(reverseChain(chainLength, countedEdge))
     return reads.count
   }
 
-  it('reads each edge a fixed number of times, so doubling a chain at most doubles the reads', () => {
-    expect(edgeReadsForReverseChain(400)).toBeLessThanOrEqual(2 * edgeReadsForReverseChain(200))
+  // The edge index is a Map, so its lookups count the steps of each walk.
+  const indexLookupsForReverseChain = (chainLength) => {
+    const edges = reverseChain(chainLength, edge)
+    const lookups = vi.spyOn(Map.prototype, 'get')
+    findEdgeProblems(edges)
+    const count = lookups.mock.calls.length
+    lookups.mockRestore()
+    return count
+  }
+
+  it('reports nothing for a reverse-ordered chain', () => {
+    expect(findEdgeProblems(reverseChain(SMALL_CHAIN, edge))).toEqual([])
   })
 
+  it('reads edges linearly: doubling the chain at most doubles the reads', () => {
+    expect(edgeReadsForReverseChain(DOUBLED_CHAIN)).toBeLessThanOrEqual(
+      2 * edgeReadsForReverseChain(SMALL_CHAIN),
+    )
+  })
+
+  // Quadratic growth gives 4x when the chain doubles; a cubic walk would give 8x.
+  it('walks at most quadratically: doubling the chain at most quadruples the lookups', () => {
+    const smallLookups = indexLookupsForReverseChain(SMALL_CHAIN)
+    expect(smallLookups).toBeGreaterThan(0)
+    expect(indexLookupsForReverseChain(DOUBLED_CHAIN)).toBeLessThanOrEqual(4 * smallLookups)
+  })
+
+  // Deep enough to overflow a recursive walk, which is why the loop check uses its own stack.
   it('finds the loop that closes a 5,000-step chain', () => {
     const chainLength = 5000
     const chain = Array.from({ length: chainLength - 1 }, (_, i) =>
