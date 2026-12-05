@@ -90,11 +90,37 @@ describe('findEdgeProblems', () => {
     expect(findEdgeProblems(edges)).toEqual([{ kind: 'loop', edge: edges[2] }])
   })
 
-  it('handles a 5,000-edge reverse-ordered chain', () => {
-    const chainLength = 5000
+  // Counts reads of each edge's source and target instead of timing the run, so machine load
+  // cannot fail it. A reverse-ordered chain makes every loop check walk the rest of the chain.
+  const edgeReadsForReverseChain = (chainLength) => {
+    const reads = { count: 0 }
+    const countedEdge = (source, target) => ({
+      get source() {
+        reads.count += 1
+        return source
+      },
+      get target() {
+        reads.count += 1
+        return target
+      },
+    })
     const edges = Array.from({ length: chainLength }, (_, i) =>
-      edge(`step-${chainLength - i - 1}`, `step-${chainLength - i}`),
+      countedEdge(`step-${chainLength - i - 1}`, `step-${chainLength - i}`),
     )
     expect(findEdgeProblems(edges)).toEqual([])
+    return reads.count
+  }
+
+  it('reads each edge a fixed number of times, so doubling a chain at most doubles the reads', () => {
+    expect(edgeReadsForReverseChain(400)).toBeLessThanOrEqual(2 * edgeReadsForReverseChain(200))
+  })
+
+  it('finds the loop that closes a 5,000-step chain', () => {
+    const chainLength = 5000
+    const chain = Array.from({ length: chainLength - 1 }, (_, i) =>
+      edge(`step-${i}`, `step-${i + 1}`),
+    )
+    const closing = edge(`step-${chainLength - 1}`, 'step-0')
+    expect(findEdgeProblems([...chain, closing])).toEqual([{ kind: 'loop', edge: closing }])
   })
 })
