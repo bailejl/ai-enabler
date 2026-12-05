@@ -24,6 +24,8 @@ const FEATURE_PHRASES = [
   ['Import and export', 'asks before replacing a map', 'changed outside AI Enabler'],
   ['Links', 'survive a refresh', 'opens only in the browser that holds it'],
   ['When something goes wrong', 'Something went wrong', 'no map or project content'],
+  ['Projects', 'Project type', "can't change later"],
+  ['Projects', 'Duplicate as office', 'Duplicate as software'],
 ]
 
 const slugOf = (title) => HELP_PAGES.find((entry) => entry.title === title).slug

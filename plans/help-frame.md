@@ -301,6 +301,8 @@ Feature: A help page for every shipped feature
       | Import and export         | asks before replacing a map                     | changed outside AI Enabler                 |
       | Links                     | survive a refresh                               | opens only in the browser that holds it    |
       | When something goes wrong | Something went wrong                            | no map or project content                  |
+      | Projects                  | Project type                                    | can't change later                         |
+      | Projects                  | Duplicate as office                             | Duplicate as software                      |
 
   Scenario: The Metrics page names every tile and gives each rating its meaning
     # Still passes if: the ratings' colours are not described
@@ -348,6 +350,16 @@ The phrases are literal targets for the page copy; Step 3.x may change a phrase 
 **Files**: `src/shell/help/ImportExportPage.jsx`, `src/shell/help/LinksPage.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `e2e/help-pages.spec.js`
 **Covers**: AC6, AC12
 **Commit**: `feat: add help pages for files, links and troubleshooting`
+
+#### Step 3.4: Project types on the Projects page
+
+**Complexity**: standard
+**IMPLEMENT**: Add a "Project types" section to `ProjectsPage.jsx` for E2 (merged first, so its help lands here; decided 2026-12-05): the "Project type" choice in New project (Software preselected, Office), the type cannot change later, the type label on each card and in the project header, "Duplicate as office" / "Duplicate as software" and the copy's name, and an import replace from a file of the other type being refused. Labels from `projectType.js` and E2's exported constants where it has them.
+**TEST**: Outline rows for Projects (Project type; Duplicate as).
+**REFACTOR**: Read labels from the source modules.
+**Files**: `src/shell/help/ProjectsPage.jsx`, `e2e/help-pages.spec.js`
+**Covers**: AC6
+**Commit**: `feat: explain project types on the Projects help page`
 
 ### Slice 4: AI tools page and Works with
 
@@ -686,13 +698,14 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
   - [x] Step 3.1: Projects page with E1's lines
   - [x] Step 3.2: Map, Connect and delete, and Metrics pages
   - [x] Step 3.3: Import and export, Links, and troubleshooting pages
+  - [ ] Step 3.4: Project types on the Projects page
 
 #### Wave 4
 
 - [ ] Slice 4: AI tools page and Works with
   - [x] Step 4.1: Skills, commands and the skill-folder check
   - [x] Step 4.2: AI tools page with copy buttons
-  - [ ] Step 4.3: Works-with sections and header chips
+  - [x] Step 4.3: Works-with sections and header chips
 
 #### Wave 5
 
