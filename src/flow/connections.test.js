@@ -120,10 +120,12 @@ describe('findEdgeProblems', () => {
   const indexLookupsForReverseChain = (chainLength) => {
     const edges = reverseChain(chainLength, edge)
     const lookups = vi.spyOn(Map.prototype, 'get')
-    findEdgeProblems(edges)
-    const count = lookups.mock.calls.length
-    lookups.mockRestore()
-    return count
+    try {
+      findEdgeProblems(edges)
+      return lookups.mock.calls.length
+    } finally {
+      lookups.mockRestore()
+    }
   }
 
   it('reports nothing for a reverse-ordered chain', () => {
