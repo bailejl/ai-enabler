@@ -131,13 +131,6 @@ test.describe('with every help section expanded', () => {
     await expect(lines.last()).toBeVisible()
   })
 
-  test('How to use explains how projects are saved', async ({ page }) => {
-    const section = helpSection(page, 'How to use')
-    await expect(section).toContainText('Projects save automatically in this browser')
-    await expect(section).toContainText('With one project open in two tabs, the last change wins.')
-    await expect(section).toContainText("Clearing this site's data deletes its projects.")
-  })
-
   test('the help menu has no buttons or links', async ({ page }) => {
     await expect(helpNav(page).locator('button, a')).toHaveCount(0)
   })

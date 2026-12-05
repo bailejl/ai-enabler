@@ -37,6 +37,12 @@ const toPage = ({ slug, title, summary, group, skills = [] }) =>
 
 export const HELP_PAGES = Object.freeze([
   toPage({
+    slug: 'projects',
+    title: 'Projects',
+    summary: 'Create, open, rename, duplicate, export and delete projects.',
+    group: 'Get started',
+  }),
+  toPage({
     slug: 'glossary',
     title: 'Glossary',
     summary: 'What each term and rating means.',

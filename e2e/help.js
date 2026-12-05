@@ -28,3 +28,9 @@ export const forEachHelpPage = (name, run) => {
     test(`${name}: ${entry.title}`, ({ page }) => run(page, entry))
   })
 }
+
+/** Opens help page `slug` and checks its body shows every phrase. */
+export const pagePhrases = async (page, slug, phrases) => {
+  await openHelp(page, slug)
+  for (const phrase of phrases) await expect(page.getByRole('main')).toContainText(phrase)
+}
