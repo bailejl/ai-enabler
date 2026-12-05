@@ -7,6 +7,7 @@ import LinksPage from './LinksPage.jsx'
 import MapPage from './MapPage.jsx'
 import MetricsPage from './MetricsPage.jsx'
 import { WHATS_NEW_SLUG } from './pages.js'
+import PrimerPage from './PrimerPage.jsx'
 import ProjectsPage from './ProjectsPage.jsx'
 import TroubleshootingPage from './TroubleshootingPage.jsx'
 import WhatsNewPage from './WhatsNewPage.jsx'
@@ -21,6 +22,7 @@ export const HELP_BODIES = Object.freeze({
   'import-export': ImportExportPage,
   links: LinksPage,
   'ai-tools': AiToolsPage,
+  'vsm-primer': PrimerPage,
   glossary: GlossaryPage,
   troubleshooting: TroubleshootingPage,
   [WHATS_NEW_SLUG]: () => <WhatsNewPage changelog={changelog} />,

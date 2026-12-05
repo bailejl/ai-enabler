@@ -171,3 +171,28 @@ test(`AI tools and skills ${HAS_REPAIR_GUIDES ? 'names' : 'leaves out'} the repa
     else await expect(body).not.toContainText(line)
   }
 })
+
+const PRIMER_HEADINGS = [
+  'Value stream or process flow',
+  'Percent complete and accurate',
+  'Units',
+  'Ranges',
+]
+
+test('the VSM primer has its four sections and the one-value line under Ranges', async ({
+  page,
+}) => {
+  await pagePhrases(page, slugOf('VSM primer'), ['The app takes one value per field today.'])
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
+    PRIMER_HEADINGS,
+  )
+})
+
+test('the VSM primer states the working-time units', async ({ page }) => {
+  await pagePhrases(page, slugOf('VSM primer'), [
+    'whole minutes of working time',
+    '8 hours',
+    '5 days',
+    '4 weeks',
+  ])
+})

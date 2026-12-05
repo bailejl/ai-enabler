@@ -83,6 +83,13 @@ export const HELP_PAGES = Object.freeze([
     group: 'AI tools',
   }),
   toPage({
+    slug: 'vsm-primer',
+    title: 'VSM primer',
+    summary:
+      'Value stream and process flow, why each step needs wait, queue and %C&A, working-time units and ranges.',
+    group: 'Learn VSM',
+  }),
+  toPage({
     slug: 'glossary',
     title: 'Glossary',
     summary: 'What each term and rating means.',

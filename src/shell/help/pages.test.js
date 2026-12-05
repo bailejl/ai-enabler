@@ -106,6 +106,17 @@ describe('the files, links and troubleshooting pages', () => {
   })
 })
 
+describe('the VSM primer page', () => {
+  test('is "VSM primer" under Learn VSM, before the glossary, with no skills', () => {
+    expect(helpPage('vsm-primer')).toMatchObject({
+      title: 'VSM primer',
+      group: 'Learn VSM',
+      skills: [],
+    })
+    expect(SLUGS.indexOf('vsm-primer')).toBe(SLUGS.indexOf('glossary') - 1)
+  })
+})
+
 describe('resolveHelpPath', () => {
   test('no segments is the index', () => {
     expect(resolveHelpPath([])).toEqual({ index: true })
