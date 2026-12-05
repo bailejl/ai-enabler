@@ -154,6 +154,23 @@ body,
   display: block;
 }
 
+.help code {
+  overflow-wrap: anywhere;
+}
+
+/* A command with its Copy button, and the outcome beside it. */
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.copy__command {
+  min-width: 0;
+}
+
 .help__term {
   margin-bottom: 0.5rem;
 }

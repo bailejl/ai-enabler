@@ -1,4 +1,5 @@
 import changelog from '../../../CHANGELOG.md?raw'
+import AiToolsPage from './AiToolsPage.jsx'
 import ConnectionsPage from './ConnectionsPage.jsx'
 import GlossaryPage from './GlossaryPage.jsx'
 import ImportExportPage from './ImportExportPage.jsx'
@@ -19,6 +20,7 @@ export const HELP_BODIES = Object.freeze({
   metrics: MetricsPage,
   'import-export': ImportExportPage,
   links: LinksPage,
+  'ai-tools': AiToolsPage,
   glossary: GlossaryPage,
   troubleshooting: TroubleshootingPage,
   [WHATS_NEW_SLUG]: () => <WhatsNewPage changelog={changelog} />,

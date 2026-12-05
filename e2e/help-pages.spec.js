@@ -1,6 +1,12 @@
 import { test, expect } from './fixtures.js'
+import {
+  LOCAL_SERVER_COMMAND,
+  MARKETPLACE_COMMAND,
+  PLUGIN_INSTALL_COMMAND,
+} from '../src/shell/help/commands.js'
 import { HELP_PAGES } from '../src/shell/help/pages.js'
-import { HAS_PROBLEMS_PANEL, openHelp, pagePhrases } from './help.js'
+import { SKILLS } from '../src/shell/help/skills.js'
+import { HAS_PROBLEMS_PANEL, HAS_REPAIR_GUIDES, openHelp, pagePhrases } from './help.js'
 import { seedProjects } from './store.js'
 import { STARTER_FIXTURE, fixtureRecord } from './views.js'
 
@@ -76,4 +82,90 @@ test('the Projects page names the actions the homepage shows', async ({ page }) 
     'More actions',
     ...actions,
   ])
+})
+
+const AI_TOOLS = 'ai-tools'
+const COPIED_TEXT = 'Copied'
+const FAILED_TEXT = 'Copy failed. Select the command and copy it.'
+
+const copyButton = (page, name) => page.getByRole('button', { name, exact: true })
+// The command's block: its `code`, its Copy button and the outcome beside it.
+const copyBlock = (page, name) => page.locator('.copy').filter({ has: copyButton(page, name) })
+// The view's live region, found by the text it holds.
+const announced = (page, text) => page.getByRole('status').filter({ hasText: text })
+const selectedText = (page) => page.evaluate(() => window.getSelection().toString())
+
+test.describe('Copy buttons', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+  const COPY_CASES = [
+    ['Copy marketplace command', MARKETPLACE_COMMAND],
+    ['Copy plugin install command', PLUGIN_INSTALL_COMMAND],
+    ['Copy local server command', LOCAL_SERVER_COMMAND],
+  ]
+
+  for (const [button, command] of COPY_CASES) {
+    test(`${button} copies exactly "${command}"`, async ({ page }) => {
+      await openHelp(page, AI_TOOLS)
+      await expect(page.locator('code', { hasText: command })).toHaveText(command)
+      await copyButton(page, button).click()
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command)
+      await expect(copyBlock(page, button)).toContainText(COPIED_TEXT)
+      await expect(copyBlock(page, button)).not.toContainText('Copy failed')
+      await expect(announced(page, COPIED_TEXT)).toHaveCount(1)
+    })
+  }
+})
+
+const FAILING_CLIPBOARDS = [
+  [
+    'refuses clipboard writes',
+    () => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error('denied'))
+    },
+  ],
+  [
+    'has no clipboard API',
+    () => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    },
+  ],
+]
+
+for (const [clipboard, breakClipboard] of FAILING_CLIPBOARDS) {
+  test(`a failed copy selects the command when the browser ${clipboard}`, async ({ page }) => {
+    await page.addInitScript(breakClipboard)
+    await openHelp(page, AI_TOOLS)
+    expect(await selectedText(page)).toBe('')
+    await copyButton(page, 'Copy plugin install command').click()
+    await expect(copyBlock(page, 'Copy plugin install command')).toContainText(FAILED_TEXT)
+    await expect(copyBlock(page, 'Copy plugin install command')).not.toContainText(COPIED_TEXT)
+    await expect(announced(page, FAILED_TEXT)).toHaveCount(1)
+    expect(await selectedText(page)).toBe(PLUGIN_INSTALL_COMMAND)
+  })
+}
+
+test('AI tools and skills shows each skill, the install steps and the files', async ({ page }) => {
+  await pagePhrases(page, AI_TOOLS, [
+    './projects/',
+    'llms.txt',
+    'AGENTS.md',
+    ...SKILLS.flatMap(({ name, purpose, examplePrompt }) => [name, purpose, examplePrompt]),
+  ])
+  await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveText(
+    SKILLS.map(({ name }) => name),
+  )
+})
+
+// AC12: the page names the repair-guide tool exactly when D2 was merged at the Step 1.1 snapshot.
+test(`AI tools and skills ${HAS_REPAIR_GUIDES ? 'names' : 'leaves out'} the repair guide`, async ({
+  page,
+}) => {
+  await openHelp(page, AI_TOOLS)
+  const body = page.getByRole('main')
+  const lines = ['get_repair_guide', 'repair guide for any problem code']
+  for (const line of lines) {
+    if (HAS_REPAIR_GUIDES) await expect(body).toContainText(line)
+    else await expect(body).not.toContainText(line)
+  }
 })

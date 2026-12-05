@@ -690,8 +690,8 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 #### Wave 4
 
 - [ ] Slice 4: AI tools page and Works with
-  - [ ] Step 4.1: Skills, commands and the skill-folder check
-  - [ ] Step 4.2: AI tools page with copy buttons
+  - [x] Step 4.1: Skills, commands and the skill-folder check
+  - [x] Step 4.2: AI tools page with copy buttons
   - [ ] Step 4.3: Works-with sections and header chips
 
 #### Wave 5

@@ -76,6 +76,13 @@ export const HELP_PAGES = Object.freeze([
     group: 'Files and links',
   }),
   toPage({
+    slug: 'ai-tools',
+    title: 'AI tools and skills',
+    summary:
+      'Install the aie plugin, what aie-guide and aie-review do with an example prompt each, the MCP server, ./projects/, llms.txt and AGENTS.md.',
+    group: 'AI tools',
+  }),
+  toPage({
     slug: 'glossary',
     title: 'Glossary',
     summary: 'What each term and rating means.',
