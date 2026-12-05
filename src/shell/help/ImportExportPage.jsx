@@ -49,7 +49,8 @@ export default function ImportExportPage() {
         <ul>
           <li>
             The question reads "Replace &lt;current project&gt; with &lt;file's project&gt;?" and
-            names both projects.
+            names both projects. When both have the same name, it reads "Replace &lt;name&gt; with
+            the imported version of &lt;name&gt;?".
           </li>
           <li>Select Replace map to replace the open project's steps and connections.</li>
           <li>
@@ -80,9 +81,9 @@ export default function ImportExportPage() {
           </dd>
           <dt>{AI_NOTICE(EXAMPLE_TOOL, EXAMPLE_DATE)}</dt>
           <dd>
-            An AI tool marked the file as its change, and nothing has changed it since. The notice
-            names the tool and the date (UTC). If a file is both marked and edited, only the first
-            notice shows.
+            The notice above is an example. An AI tool marked the file as its change, and nothing
+            has changed it since. The notice names the tool and the date (UTC). If a file is both
+            marked and edited, only the first notice shows.
           </dd>
         </dl>
       </section>

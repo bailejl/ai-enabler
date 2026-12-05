@@ -37,7 +37,8 @@ export default function TroubleshootingPage() {
             build and the time.
           </li>
           <li>
-            A record carries no map or project content: no project names, step names or numbers.
+            In the published app, a record carries no map or project content: no project names, step
+            names or numbers. A development build also adds the error message and stack.
           </li>
           <li>
             The app writes at most {MAX_RECORDS_PER_WINDOW} records of one code a minute. A later
@@ -64,10 +65,12 @@ export default function TroubleshootingPage() {
           <dd>The app refused a change to the map and left the map as it was. Select Dismiss.</dd>
           <dt>Not saved</dt>
           <dd>
-            The app couldn't save your last change. The panel stays until a save works, and the app
-            keeps your change in memory meanwhile. Export to keep a copy.
+            In an open project, the app couldn't save your last change. The panel stays until a save
+            works, and the app keeps your change in memory meanwhile. Export to keep a copy. On the
+            homepage, it lists the project actions that failed; the list clears after the next
+            action that works, and nothing is kept in memory.
           </dd>
-          <dt>Project not found, or Can't open a project</dt>
+          <dt>Project not found, or Can't open &lt;name&gt;</dt>
           <dd>
             The link names a project this browser doesn't hold, or a saved project that can't be
             opened. The page lists the problems and links to the homepage. See{' '}

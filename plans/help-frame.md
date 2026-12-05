@@ -276,7 +276,7 @@ Feature: Version footer and What's new
 ### Slice 3: Feature pages
 
 **Depends-on:** 2
-**Files:** `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/ProjectsPage.jsx`, `src/shell/help/MapPage.jsx`, `src/shell/help/ConnectionsPage.jsx`, `src/shell/help/MetricsPage.jsx`, `src/shell/help/MetricsPage.test.jsx`, `src/shell/help/ImportExportPage.jsx`, `src/shell/help/LinksPage.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `e2e/help-pages.spec.js`, `e2e/shell.spec.js`
+**Files:** `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/ProjectsPage.jsx`, `src/shell/help/MapPage.jsx`, `src/shell/help/ConnectionsPage.jsx`, `src/shell/help/MetricsPage.jsx`, `src/shell/help/MetricsPage.test.jsx`, `src/shell/help/ImportExportPage.jsx`, `src/shell/help/LinksPage.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `e2e/help-pages.spec.js`, `e2e/shell.spec.js`
 
 **Behavior:**
 
@@ -685,7 +685,7 @@ Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Desig
 - [ ] Slice 3: Feature pages
   - [x] Step 3.1: Projects page with E1's lines
   - [x] Step 3.2: Map, Connect and delete, and Metrics pages
-  - [ ] Step 3.3: Import and export, Links, and troubleshooting pages
+  - [x] Step 3.3: Import and export, Links, and troubleshooting pages
 
 #### Wave 4
 

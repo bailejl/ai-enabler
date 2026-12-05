@@ -11,22 +11,37 @@ const tileLabels = toMetricTiles([]).map(({ label }) => label)
 const ratings = Object.values(STATUS_LABELS)
 const definitionOf = (term) => glossary.find((entry) => entry.term === term).definition
 
+// Each term the page lists, paired with the definition shown after it.
+const TERM_PAIR = /<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g
+const shownPairs = () =>
+  [...renderToStaticMarkup(<MetricsPage />).matchAll(TERM_PAIR)].map(([, term, definition]) => ({
+    term,
+    definition,
+  }))
+
 describe('MetricsPage', () => {
-  const markup = renderToStaticMarkup(<MetricsPage />)
-
-  test('the app shows seven metrics tiles', () => {
-    expect(tileLabels).toHaveLength(7)
+  test('lists every metrics tile, then every rating, each as a term with a definition', () => {
+    const terms = shownPairs().map(({ term }) => term)
+    expect(terms).toEqual([...tileLabels, ...ratings].map(escaped))
   })
 
-  test.each(tileLabels)('the tile "%s" is named as a dt', (label) => {
-    expect(markup).toContain(`<dt>${escaped(label)}</dt>`)
+  test('no term has an empty definition', () => {
+    const empty = shownPairs().filter(({ definition }) => definition.trim() === '')
+    expect(empty).toEqual([])
   })
 
-  test.each(ratings)('the rating "%s" is a dt followed by its glossary definition', (rating) => {
-    expect(markup).toContain(`<dt>${rating}</dt><dd>${escaped(definitionOf(rating))}</dd>`)
+  test.each([...ratings, 'Flow efficiency'])('"%s" shows its glossary definition', (term) => {
+    expect(shownPairs()).toContainEqual({
+      term: escaped(term),
+      definition: escaped(definitionOf(term)),
+    })
   })
 
-  test('Flow efficiency is explained with its glossary definition', () => {
-    expect(markup).toContain(escaped(definitionOf('Flow efficiency')))
+  test.each([
+    ['Total lead time', 'Sum of the LT of all steps'],
+    ['Total process time', 'Sum of the PT of all steps'],
+    ['Steps', 'Number of steps on the map'],
+  ])('the tile "%s", which has no glossary entry, reads "%s"', (term, definition) => {
+    expect(shownPairs()).toContainEqual({ term, definition })
   })
 })
