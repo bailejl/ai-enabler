@@ -312,9 +312,15 @@ test("the footer's links open What's new and Help from the homepage", async ({ p
 })
 
 const CHANGELOG_PATH = path.join(import.meta.dirname, '..', 'CHANGELOG.md')
-// Read from CHANGELOG.md itself, so cutting a release never breaks these tests.
+// AC11 reads its expectations from CHANGELOG.md itself, so cutting a release never breaks it.
 const CHANGELOG_VERSIONS = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
-const [newestVersion] = CHANGELOG_VERSIONS
+
+// The version's own `section` on the What's new page.
+const versionSection = (page, version) =>
+  page
+    .getByRole('main')
+    .locator('section.whats-new__version')
+    .filter({ has: page.getByRole('heading', { level: 2, name: version, exact: true }) })
 
 test("What's new lists every CHANGELOG.md version, newest first", async ({ page }) => {
   await openStarterView(page)
@@ -326,24 +332,34 @@ test("What's new lists every CHANGELOG.md version, newest first", async ({ page 
   )
 })
 
-test("What's new shows the newest version's sections and items from CHANGELOG.md", async ({
-  page,
-}) => {
+test("What's new shows each version's sections and items from CHANGELOG.md", async ({ page }) => {
   await openHelp(page, HELP_SLUG.WHATS_NEW)
-  const version = page
-    .getByRole('main')
-    .locator('section.whats-new__version')
-    .filter({
-      has: page.getByRole('heading', { level: 2, name: newestVersion.version, exact: true }),
+  for (const { version, sections } of CHANGELOG_VERSIONS) {
+    await test.step(version, async () => {
+      // The page shows only sections with items.
+      const shownSections = sections.filter(({ items }) => items.length > 0)
+      const section = versionSection(page, version)
+      await expect(section.getByRole('heading', { level: 3 })).toHaveText(
+        shownSections.map(({ heading }) => heading),
+      )
+      // Each bullet reads as its parts joined, a code span's text included.
+      await expect(section.getByRole('listitem')).toHaveText(
+        shownSections.flatMap(({ items }) =>
+          items.map((parts) => parts.map(({ text, code }) => text ?? code).join('')),
+        ),
+      )
     })
-  // The page shows only sections with items.
-  const shownSections = newestVersion.sections.filter(({ items }) => items.length > 0)
-  await expect(version.getByRole('heading', { level: 3 })).toHaveText(
-    shownSections.map(({ heading }) => heading),
-  )
-  await expect(version.getByRole('listitem')).toHaveCount(
-    shownSections.flatMap(({ items }) => items).length,
-  )
+  }
+})
+
+// AC21 (Definition of Done): this branch's own changelog entry. Moving it under a release at the
+// next release cut means updating this test with it.
+test("What's new shows the help section's entry under Unreleased, Added", async ({ page }) => {
+  await openHelp(page, HELP_SLUG.WHATS_NEW)
+  const added = versionSection(page, 'Unreleased')
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 3, name: 'Added', exact: true }) })
+  await expect(added.getByRole('listitem').filter({ hasText: /help/i })).not.toHaveCount(0)
 })
 
 test('the project footer links ask before leaving after a failed save', async ({

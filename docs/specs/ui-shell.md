@@ -225,7 +225,7 @@ These items are out of scope, and each gets a separate spec:
 - **AC39:** Import and Export have descriptive accessible names: "Import project (JSON)" and "Export project (JSON)". [H §UX notes a11y 2.4.6]
 - **AC40:** An automated axe scan reports zero WCAG 2.1 A/AA violations on these views:
   - The default view.
-  - The view with a help section expanded.
+  - The view with a help section expanded. _Superseded by `docs/specs/help-frame.md` (N17): the menu has no sections to expand; the help pages are scanned instead._
   - The view showing an import error.
   - The view with the import confirmation open.
 
