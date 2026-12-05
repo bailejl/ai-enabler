@@ -8,7 +8,7 @@ const FALLBACK_FILE_SLUG = 'project'
 const FILE_SUFFIX = '.ai-enabler.json'
 
 // The only fields an export carries; React Flow runtime fields (selected, measured, ...) are dropped.
-const PROJECT_FIELDS = ['id', 'name']
+const PROJECT_FIELDS = ['id', 'name', 'type']
 const POSITION_FIELDS = ['x', 'y']
 const EDGE_FIELDS = ['id', 'source', 'target']
 
@@ -37,7 +37,7 @@ export const toMemoryProject = ({ project, nodes, edges }) => ({
 })
 
 /**
- * @param {{ project: { id: string, name: string }, nodes: object[], edges: object[], now: Date }} input
+ * @param {{ project: { id: string, name: string, type: string }, nodes: object[], edges: object[], now: Date }} input
  *   now is the export moment as a Date, injected so the output is deterministic.
  */
 export const toProjectFile = ({ project, nodes, edges, now }) => ({

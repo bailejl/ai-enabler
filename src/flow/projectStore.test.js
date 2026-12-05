@@ -65,7 +65,7 @@ describe('project store', () => {
     const { text } = await store.read('p1')
     const imported = await parseImport(text)
     expect(imported).toMatchObject({ ok: true, edited: false })
-    expect(imported.file.project).toEqual({ id: 'p1', name: 'Checkout' })
+    expect(imported.file.project).toEqual({ id: 'p1', name: 'Checkout', type: 'software' })
   })
 
   it('lists by last modified, newest first', async () => {

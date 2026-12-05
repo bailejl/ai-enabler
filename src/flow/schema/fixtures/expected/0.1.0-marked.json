@@ -1,6 +1,6 @@
 {
   "contentHash": "sha256-358ed679a8d6f91711466f8be7c12eff5a5567228fca7fb621a2f8cecfa04225",
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "exportedAt": "2026-11-14T12:00:00.000Z",
   "modifiedBy": {
     "tool": "aie-mcp",
@@ -8,7 +8,8 @@
   },
   "project": {
     "id": "fixture-project-0-1-0-marked",
-    "name": "Fixture 0.1.0 marked"
+    "name": "Fixture 0.1.0 marked",
+    "type": "software"
   },
   "nodes": [
     {

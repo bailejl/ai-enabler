@@ -11,14 +11,16 @@ import {
 import { toExportDownload } from './projectFile.js'
 import { createProjectStore } from './projectStore.js'
 import oldFile from './schema/fixtures/0.0.0.json?raw'
+import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
+import { makeMemoryProject } from './commands/testHelpers.js'
 
 const DAY_ONE = '2026-11-01T10:00:00.000Z'
 
-const memoryProject = (id, name) => ({
-  project: { id, name },
-  nodes: [{ id: 's1', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } }],
-  edges: [],
-})
+const memoryProject = (id, name, type = 'software') =>
+  makeMemoryProject({
+    project: { id, name, type },
+    nodes: [{ id: 's1', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } }],
+  })
 
 // A library over a memory adapter that already holds `records`: [id, name, text].
 const libraryWith = async (records = []) => {
@@ -91,7 +93,7 @@ describe('project library create', () => {
   it('creates and saves an empty project with a new id', async () => {
     const { library, store } = libraryCreating()
     const created = await library.create('Checkout')
-    const empty = { project: { id: 'new-id', name: 'Checkout' }, nodes: [], edges: [] }
+    const empty = makeMemoryProject({ project: { id: 'new-id', name: 'Checkout' } })
     expect(created).toEqual({ ok: true, problems: [], project: empty })
     expect((await store.list()).projects.map(({ id, name }) => ({ id, name }))).toEqual([
       { id: 'new-id', name: 'Checkout' },
@@ -206,6 +208,14 @@ describe('project library duplicate', () => {
     expect((await library.open('p1')).project).toEqual(memoryProject('p1', 'Checkout'))
   })
 
+  it('keeps the type of the project it copies', async () => {
+    const { library } = libraryOver(createMemoryStoreAdapter())
+    await library.save(memoryProject('p1', 'Invoices', 'office'))
+    const copied = await library.duplicate('p1')
+    expect(copied.project.project).toEqual({ id: 'id-1', name: 'Invoices (copy)', type: 'office' })
+    expect((await library.open('id-1')).project.project.type).toBe('office')
+  })
+
   it('appends again for a copy of a copy', async () => {
     const { library } = libraryOver(createMemoryStoreAdapter())
     await library.save(memoryProject('p1', 'Checkout (copy)'))
@@ -244,10 +254,10 @@ describe('chooseImportId', () => {
 })
 
 describe('project library importNew', () => {
-  const fileOf = (id, name) => ({
-    schemaVersion: '0.1.0',
+  const fileOf = (id, name, type) => ({
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     exportedAt: DAY_ONE,
-    ...memoryProject(id, name),
+    ...memoryProject(id, name, type),
   })
 
   it('saves a file under its own id when it is free', async () => {
@@ -260,6 +270,13 @@ describe('project library importNew', () => {
       isNewId: false,
     })
     expect((await library.open('abc')).project).toEqual(memoryProject('abc', 'Payments'))
+  })
+
+  it('keeps the type of the file it imports', async () => {
+    const { library } = libraryOver(createMemoryStoreAdapter())
+    const imported = await library.importNew(fileOf('abc', 'Invoices', 'office'))
+    expect(imported.project.project).toEqual({ id: 'abc', name: 'Invoices', type: 'office' })
+    expect((await library.open('abc')).project.project.type).toBe('office')
   })
 
   it('gives a file whose id is taken a new one, and keeps the saved project', async () => {

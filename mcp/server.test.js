@@ -29,12 +29,12 @@ const TOOL_NAMES = [
 ]
 
 // The text of a saved project file with one step, as the app would export it.
-const savedProjectText = async () =>
+const savedProjectText = async ({ type = 'software' } = {}) =>
   JSON.stringify(
     await withContentHash(
       toProjectFile({
         ...makeMemoryProject({
-          project: { id: 'p1', name: 'Saved' },
+          project: { id: 'p1', name: 'Saved', type },
           nodes: [{ id: 'a', type: 'step', position: { x: 0, y: 0 }, data: { label: 'Plan' } }],
         }),
         now: new Date('2026-11-14T12:00:00.000Z'),
@@ -182,6 +182,31 @@ describe('the stdio server', () => {
     expect(imported.file.edges).toHaveLength(2)
   })
 
+  it('opens a 0.2.0 office project and saves it back as 0.2.0 and office', async () => {
+    const { dir, call } = await startServer({
+      files: { 'office.json': await savedProjectText({ type: 'office' }) },
+    })
+
+    const opened = await call('open_project', { name: 'office.json' })
+    const saved = await call('save_project', {})
+
+    expect(opened.content.schemaVersion).toBe('0.2.0')
+    expect(saved.isError).toBe(false)
+    const file = JSON.parse(await readFile(path.join(dir, 'projects', 'office.json'), 'utf8'))
+    expect(file.schemaVersion).toBe('0.2.0')
+    expect(file.project.type).toBe('office')
+  })
+
+  it('creates an office project when create_project is sent the type office', async () => {
+    const { call } = await startServer()
+
+    const created = await call('create_project', { name: 'Invoices', type: 'office' })
+    const project = await call('get_project', {})
+
+    expect(created.isError).toBe(false)
+    expect(project.content.project.project.type).toBe('office')
+  })
+
   it('serves a repair guide equal to its file, with no project open', async () => {
     const { call } = await startServer()
 
@@ -247,6 +272,28 @@ describe('the stdio server', () => {
       expect(content).toMatchObject({ ok: false, summary: expect.stringMatching(/^Rejected /) })
       expect(content.problems.map((found) => found.code)).toEqual([code])
       expect(result.structuredContent).toEqual(content)
+    })
+
+    // The server does not check `type` against the tool's enum: the host answers with the one
+    // problem, and the sent value stays in `untrusted`.
+    it.each([
+      ['hardware', 'hardware'],
+      ['null', null],
+    ])('with the create_project type %s is exactly CMD_PROJECT_TYPE_INVALID', async (_l, type) => {
+      const { call } = await startServer()
+
+      const result = await call('create_project', { name: 'X', type })
+
+      expect(result.isError).toBe(true)
+      expect(result.content.problems.map((found) => found.code)).toEqual([
+        'CMD_PROJECT_TYPE_INVALID',
+      ])
+      const [{ untrusted, ...rest }] = result.content.problems
+      expect(untrusted).toEqual({ value: type })
+      expect(JSON.stringify(rest)).not.toContain(String(type))
+      expect((await call('get_project', {})).content.problems.map((found) => found.code)).toEqual([
+        'CMD_NO_PROJECT',
+      ])
     })
 
     // The server accepts any `arguments` value, so a non-object one reaches the host and gets the

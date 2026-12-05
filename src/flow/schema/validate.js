@@ -1,6 +1,7 @@
 import { findEdgeProblems, PROBLEM_DUPLICATE, PROBLEM_LOOP, PROBLEM_SELF } from '../connections.js'
 import { problem } from '../diagnostics/problem.js'
 import { STEP_TYPE, stepPositionName } from '../step.js'
+import { isProjectType } from '../projectType.js'
 import { hasText, shorten } from '../text.js'
 import { isObject } from './primitives.js'
 
@@ -32,6 +33,13 @@ const PROJECT_RULES = [
     fails: (p) => !hasText(p?.name),
   },
   { code: 'FILE_PROJECT_ID_MISSING', field: 'project.id', fails: (p) => !isNonEmptyString(p?.id) },
+  // The sent value is kept whole in `untrusted`; the message never echoes it.
+  {
+    code: 'FILE_PROJECT_TYPE_INVALID',
+    field: 'project.type',
+    fails: (p) => !isProjectType(p?.type),
+    untrusted: (p) => (p?.type === undefined ? undefined : { value: p.type }),
+  },
 ]
 
 // Optional data fields are valid when absent; a present null or wrong type is invalid.
@@ -119,18 +127,19 @@ const failedRules = (rules, subject) => rules.filter((rule) => rule.fails(subjec
 
 const checkShape = (file) => (isProjectShaped(file) ? [] : [problem('FILE_NOT_A_PROJECT')])
 
-const checkProject = (project) =>
-  failedRules(PROJECT_RULES, project).map((rule) => problem(rule.code, { field: rule.field }))
-
-const markProblem = (rule, mark) => {
-  const untrusted = rule.untrusted?.(mark)
+// A problem for a failed rule: the rule's field, and the untrusted text it names, when there is any.
+const ruleProblem = (rule, subject) => {
+  const untrusted = rule.untrusted?.(subject)
   return problem(rule.code, { field: rule.field, ...(untrusted && { untrusted }) })
 }
+
+const checkProject = (project) =>
+  failedRules(PROJECT_RULES, project).map((rule) => ruleProblem(rule, project))
 
 const checkMark = (mark) => {
   if (mark === undefined) return []
   if (!isObject(mark)) return [problem('MARK_NOT_AN_OBJECT', { field: 'modifiedBy' })]
-  return failedRules(MARK_RULES, mark).map((rule) => markProblem(rule, mark))
+  return failedRules(MARK_RULES, mark).map((rule) => ruleProblem(rule, mark))
 }
 
 // What a step problem carries about the step: its id when it has one, its title as user text.

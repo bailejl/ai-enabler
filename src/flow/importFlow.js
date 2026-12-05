@@ -85,7 +85,7 @@ const acceptFile = (state, { result: { file, edited, changedBy }, project }) => 
       incomingName: file.project.name,
       message,
       // The open project when the file was read: the confirm event brings the newest one.
-      project: { id: project.id, name: project.name },
+      project: { id: project.id, name: project.name, type: project.type },
     },
     // The dialog shows the notices, so a file with one speaks it when the dialog opens.
     { announcement: notices.length > 0 ? `${message} ${notices.join(' ')}` : null },
@@ -95,10 +95,11 @@ const acceptFile = (state, { result: { file, edited, changedBy }, project }) => 
 const receiveFile = (state, event) =>
   event.result.ok ? acceptFile(state, event) : rejectFile(event.result.problems)
 
-// The replacement keeps the open project's id and takes the file's name. The open project is the
-// one the confirm event brings, so a rename or edit while the dialog was open is not undone.
+// The replacement keeps the open project's id and takes the file's name and type. The open project
+// is the one the confirm event brings, so a rename or edit while the dialog was open is not undone.
 const confirmReplace = (state, { project: current = state.project }) => {
-  const project = { id: current.id, name: state.file.project.name }
+  const { name, type } = state.file.project
+  const project = { id: current.id, name, type }
   const announcement = describeImported(project.name, state.file.nodes.length, state.notices)
   return transition(
     { type: IMPORT_IDLE, status: announcement },
@@ -147,11 +148,11 @@ export const describeImportStatus = (state) => {
  * State: { type: 'idle', status } | { type: 'confirming', status, file, notices, currentName,
  *   incomingName, message, project } | { type: 'error', problems: object[] }.
  * `notices` is the notice texts for the file, the edited notice first, then the AI notice.
- * Events: { type: 'fileParsed', result: parseImport's result, project: { id, name } },
- *   { type: 'confirm', project?: { id, name } } (the open project now; the one read with the file
+ * Events: { type: 'fileParsed', result: parseImport's result, project: { id, name, type } },
+ *   { type: 'confirm', project?: { id, name, type } } (the open project now; the one read with the file
  *   when absent), { type: 'cancel' }, { type: 'dismiss' }, { type: 'reset' } (from any state).
  * @returns {{ state: object, announcement: string | null,
- *   replacement: { project: { id: string, name: string }, nodes: object[], edges: object[] } | null }}
+ *   replacement: { project: { id: string, name: string, type: string }, nodes: object[], edges: object[] } | null }}
  *   `replacement` is an in-memory project: the allowlisted fields of the file's steps and connections.
  */
 export const reduceImport = (state, event) => {

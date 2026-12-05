@@ -10,7 +10,7 @@ import {
 } from './importFlow.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 
-const OPEN_PROJECT = { id: 'open-id', name: 'Untitled Project' }
+const OPEN_PROJECT = { id: 'open-id', name: 'Untitled Project', type: 'software' }
 const NOT_JSON = 'This file is not valid JSON.'
 
 const step = (id, label) => ({
@@ -23,7 +23,7 @@ const step = (id, label) => ({
 const projectFile = (project, nodes = [step('a', 'Plan'), step('b', 'Build')]) => ({
   schemaVersion: CURRENT_SCHEMA_VERSION,
   exportedAt: '2026-11-14T12:00:00.000Z',
-  project,
+  project: { type: 'software', ...project },
   nodes,
   edges: [{ id: 'a->b', source: 'a', target: 'b' }],
 })
@@ -102,7 +102,7 @@ describe('reduceImport outcomes', () => {
     ])
 
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: { id: 'open-id', name: 'Untitled Project', type: 'software' },
       nodes: sameNameFile.nodes,
       edges: sameNameFile.edges,
     })
@@ -113,20 +113,48 @@ describe('reduceImport outcomes', () => {
   it('keeps the open id and takes the file name for a file with another name and id', () => {
     const file = projectFile({ id: 'abc', name: 'Checkout Revamp' })
     const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
-    expect(replacement.project).toEqual({ id: 'open-id', name: 'Checkout Revamp' })
+    expect(replacement.project).toEqual({
+      id: 'open-id',
+      name: 'Checkout Revamp',
+      type: 'software',
+    })
   })
 
   it('keeps the id of the project open at confirm, not the one open when the file was read', () => {
     const file = projectFile({ id: 'abc', name: 'Checkout Revamp' })
-    const renamed = { id: 'open-id', name: 'Renamed While Asking' }
+    const renamed = { id: 'open-id', name: 'Renamed While Asking', type: 'software' }
     const { replacement } = reduceAll([
       parsed(file),
       { type: IMPORT_EVENT.confirm, project: renamed },
     ])
-    expect(replacement.project).toEqual({ id: 'open-id', name: 'Checkout Revamp' })
-    const moved = { id: 'other-id', name: 'Untitled Project' }
+    expect(replacement.project).toEqual({
+      id: 'open-id',
+      name: 'Checkout Revamp',
+      type: 'software',
+    })
+    const moved = { id: 'other-id', name: 'Untitled Project', type: 'software' }
     const second = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm, project: moved }])
-    expect(second.replacement.project).toEqual({ id: 'other-id', name: 'Checkout Revamp' })
+    expect(second.replacement.project).toEqual({
+      id: 'other-id',
+      name: 'Checkout Revamp',
+      type: 'software',
+    })
+  })
+
+  it('keeps the type of a same-type file when an office project is replaced', () => {
+    const openOffice = { id: 'open-id', name: 'Invoices', type: 'office' }
+    const file = projectFile({ id: 'file-id', name: 'Payroll', type: 'office' })
+    const { replacement } = reduceAll([
+      { ...parsed(file), project: openOffice },
+      { type: IMPORT_EVENT.confirm, project: openOffice },
+    ])
+    expect(replacement.project).toEqual({ id: 'open-id', name: 'Payroll', type: 'office' })
+  })
+
+  it('takes the type from the file also when the confirm event brings no project', () => {
+    const file = projectFile({ id: 'file-id', name: 'Payroll', type: 'office' })
+    const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
+    expect(replacement.project.type).toBe('office')
   })
 
   it('says "1 step" for a single step', () => {
@@ -221,7 +249,7 @@ describe('reduceImport outcomes', () => {
 })
 
 describe('reduceImport from a card', () => {
-  const card = { id: 'p1', name: 'Checkout' }
+  const card = { id: 'p1', name: 'Checkout', type: 'software' }
   const fromCard = (file) => ({ ...parsed(file), project: card })
 
   it('asks to replace the card by its name, and keeps its id', () => {
@@ -229,7 +257,7 @@ describe('reduceImport from a card', () => {
     const { state } = reduceImport(INITIAL_IMPORT_STATE, fromCard(file))
     expect(state.message).toBe('Replace Checkout with Payments?')
     const { replacement } = reduceImport(state, { type: IMPORT_EVENT.confirm, project: card })
-    expect(replacement.project).toEqual({ id: 'p1', name: 'Payments' })
+    expect(replacement.project).toEqual({ id: 'p1', name: 'Payments', type: 'software' })
   })
 })
 
@@ -292,7 +320,7 @@ describe('reduceImport with an edited file', () => {
   it('still replaces the map on confirm', () => {
     const { replacement } = reduceAll([parsed(file, true), { type: IMPORT_EVENT.confirm }])
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: { id: 'open-id', name: 'Untitled Project', type: 'software' },
       nodes: file.nodes,
       edges: file.edges,
     })
@@ -371,7 +399,7 @@ describe('reduceImport with a file changed by an AI tool', () => {
       { type: IMPORT_EVENT.confirm },
     ])
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: { id: 'open-id', name: 'Untitled Project', type: 'software' },
       nodes: file.nodes,
       edges: file.edges,
     })
@@ -430,7 +458,7 @@ describe('the replacement of a confirmed import', () => {
     const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
 
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'P' },
+      project: { id: 'open-id', name: 'P', type: 'software' },
       nodes: [
         {
           id: 'a',

@@ -21,7 +21,7 @@ const markedFixtureText = import.meta.glob('./schema/fixtures/0.1.0-marked.json'
 })['./schema/fixtures/0.1.0-marked.json']
 
 const NOW = new Date('2026-11-14T12:30:45.123Z')
-const PROJECT = { id: 'project-1', name: 'Delivery', extra: 'ignored' }
+const PROJECT = { id: 'project-1', name: 'Delivery', type: 'office', extra: 'ignored' }
 
 const runtimeNode = {
   id: 'build',
@@ -82,9 +82,9 @@ describe('toProjectFile', () => {
     expect(file.exportedAt).toBe('2026-11-14T12:30:45.123Z')
   })
 
-  it('keeps only the project id and name', () => {
+  it('keeps only the project id, name and type', () => {
     const file = toProjectFile({ project: PROJECT, nodes: [], edges: [], now: NOW })
-    expect(file.project).toEqual({ id: 'project-1', name: 'Delivery' })
+    expect(file.project).toEqual({ id: 'project-1', name: 'Delivery', type: 'office' })
   })
 
   it('keeps only id, type, position, and data on a node', () => {
@@ -218,12 +218,12 @@ describe('serializeProjectFile', () => {
 describe('toMemoryProject', () => {
   it('keeps only the known project, step and connection fields', () => {
     const memory = toMemoryProject({
-      project: { id: 'p1', name: 'Delivery', extra: 1 },
+      project: { id: 'p1', name: 'Delivery', type: 'office', extra: 1 },
       nodes: [runtimeNode],
       edges: [{ id: 'e1', source: 'a', target: 'b', label: 'x', selected: true }],
     })
     expect(memory).toEqual({
-      project: { id: 'p1', name: 'Delivery' },
+      project: { id: 'p1', name: 'Delivery', type: 'office' },
       nodes: [
         {
           id: 'build',

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { test, expect } from './fixtures.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { withContentHash } from '../src/flow/projectFile.js'
+import { CURRENT_SCHEMA_VERSION } from '../src/flow/schema/version.js'
 import { scan } from './axe.js'
 import { flushConsole, recordsIn } from './console.js'
 import { FILES_STORE, abortFileWrites, readIndex, readStored, seedProjects } from './store.js'
@@ -386,9 +387,17 @@ test.describe('card actions', () => {
     const copyId = (await readIndex(page)).find(({ name }) => name === 'Checkout (copy)').id
     const source = JSON.parse(await readStored(page, 'p1'))
     const copy = JSON.parse(await readStored(page, copyId))
-    const comparable = (file) => ({ ...withoutHash(file), project: null, exportedAt: null })
+    // The seeded source is a file from before project types; the copy is written at the current
+    // schema, as software.
+    const comparable = (file) => ({
+      ...withoutHash(file),
+      schemaVersion: null,
+      project: null,
+      exportedAt: null,
+    })
     expect(comparable(copy)).toEqual(comparable(source))
-    expect(copy.project).toEqual({ id: copyId, name: 'Checkout (copy)' })
+    expect(copy.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(copy.project).toEqual({ id: copyId, name: 'Checkout (copy)', type: 'software' })
     expect(copy.nodes).toHaveLength(6)
     expect(copy.edges).toHaveLength(5)
     // Its own hash, so the copy reads as unedited, not "changed outside AI Enabler".

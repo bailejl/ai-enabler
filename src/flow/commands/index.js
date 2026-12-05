@@ -1,9 +1,23 @@
 import { problem } from '../diagnostics/problem.js'
+import { DEFAULT_PROJECT_TYPE, isProjectType } from '../projectType.js'
 import { validateProjectFile } from '../schema/validate.js'
 import { isObject } from '../schema/primitives.js'
 import { formatCount, nameLabel, quoted, shorten } from '../text.js'
 import { CONNECTION_COMMANDS } from './connections.js'
 import { STEP_COMMANDS } from './steps.js'
+
+// A bad type is the one problem and there is no candidate, so the validator never repeats it.
+const createProject = (_project, { name, type = DEFAULT_PROJECT_TYPE }, { newId }) =>
+  isProjectType(type)
+    ? {
+        project: { project: { id: newId(), name, type }, nodes: [], edges: [] },
+        summary: () => `Created project ${quoted(name)}`,
+      }
+    : {
+        problems: [
+          problem('CMD_PROJECT_TYPE_INVALID', { field: 'type', untrusted: { value: type } }),
+        ],
+      }
 
 // The command table: each name maps to the arguments it accepts and a pure `apply`. `apply` gets
 // the current project, the checked args and the context. It returns `{ problems }` when there is
@@ -16,13 +30,10 @@ import { STEP_COMMANDS } from './steps.js'
 // one that starts a new project in place of the open one.
 export const COMMANDS = {
   create_project: {
-    args: ['name'],
+    args: ['name', 'type'],
     needsProject: false,
     replacesProject: true,
-    apply: (_project, { name }, { newId }) => ({
-      project: { project: { id: newId(), name }, nodes: [], edges: [] },
-      summary: () => `Created project ${quoted(name)}`,
-    }),
+    apply: createProject,
   },
   rename_project: {
     args: ['name'],

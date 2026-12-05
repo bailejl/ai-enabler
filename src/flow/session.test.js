@@ -246,7 +246,7 @@ describe('applyToSession', () => {
     expect(result.ok).toBe(true)
     expect(result.session).toEqual({
       name: null,
-      project: { project: { id: 'new-1', name: 'Fresh' }, nodes: [], edges: [] },
+      project: makeMemoryProject({ project: { id: 'new-1', name: 'Fresh' } }),
       baseline: null,
       changes: 1,
     })
@@ -390,13 +390,14 @@ describe('discard', () => {
 // "Nothing is written before save" holds because session.js never imports the store, so no
 // transition here can touch the disk. The tool host test (Slice 7) asserts it on the real host.
 describe('toSaveFile', () => {
-  it('saves the project as 0.1.0 with the export time, the mark and a valid hash', async () => {
+  it('saves the project as 0.2.0 with the export time, the mark and a valid hash', async () => {
     const original = await appExport()
     const session = setQueue(await opened(original), 'a', 8).session
     const saved = await toSaveFile(session, { now: NOW, tool: TOOL })
     expect(saved.ok).toBe(true)
     const { file } = saved
-    expect(file.schemaVersion).toBe('0.1.0')
+    expect(file.schemaVersion).toBe('0.2.0')
+    expect(file.project.type).toBe('software')
     expect(file.exportedAt).toBe('2026-11-21T10:30:00.000Z')
     expect(file.modifiedBy).toEqual({ tool: 'aie-mcp', at: '2026-11-21T10:30:00.000Z' })
     expect(file.contentHash).toBe(await contentHash(file))
@@ -409,7 +410,7 @@ describe('toSaveFile', () => {
     const { file } = await toSaveFile(session, { now: NOW, tool: TOOL })
     const expected = {
       ...original,
-      schemaVersion: '0.1.0',
+      schemaVersion: '0.2.0',
       exportedAt: NOW.toISOString(),
       modifiedBy: { tool: TOOL, at: NOW.toISOString() },
       nodes: original.nodes.map((node) =>
@@ -440,12 +441,37 @@ describe('toSaveFile', () => {
     expect(first.file.contentHash).not.toBe(second.file.contentHash)
   })
 
-  it('opens a 0.0.0 file and saves it as 0.1.0', async () => {
-    const old = { ...(await appExport()), schemaVersion: '0.0.0' }
-    const session = await opened(old, 'old.json')
+  it.each([['0.0.0'], ['0.1.0']])(
+    'opens a %s file and saves it as 0.2.0 and software',
+    async (version) => {
+      const { project, ...rest } = await appExport()
+      // Files before 0.2.0 have no project type.
+      const untyped = { id: project.id, name: project.name }
+      const old = { ...rest, project: untyped, schemaVersion: version }
+      const session = await opened(old, 'old.json')
+      const { file } = await toSaveFile(session, { now: NOW, tool: TOOL })
+      expect(file.schemaVersion).toBe('0.2.0')
+      expect(file.project.type).toBe('software')
+      expect((await parseImport(JSON.stringify(file))).ok).toBe(true)
+    },
+  )
+
+  it('opens a 0.2.0 office file and saves it as office', async () => {
+    const office = await appExport({ project: projectWith({ type: 'office' }) })
+    const session = await opened(office, 'office.json')
     const { file } = await toSaveFile(session, { now: NOW, tool: TOOL })
-    expect(file.schemaVersion).toBe('0.1.0')
-    expect((await parseImport(JSON.stringify(file))).ok).toBe(true)
+    expect(file.schemaVersion).toBe('0.2.0')
+    expect(file.project.type).toBe('office')
+  })
+
+  it('creates an office project that saves as office', async () => {
+    const created = applyToSession(
+      EMPTY_SESSION,
+      { name: 'create_project', args: { name: 'Invoices', type: 'office' } },
+      deps(),
+    )
+    const { file } = await toSaveFile(created.session, { now: NOW, tool: TOOL })
+    expect(file.project).toEqual({ id: 'new-1', name: 'Invoices', type: 'office' })
   })
 
   it('keeps the position of every step the user placed', async () => {

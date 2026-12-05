@@ -12,6 +12,7 @@ import {
   toSaveFile,
 } from '../src/flow/session.js'
 import { serializeProjectFile } from '../src/flow/projectFile.js'
+import { DEFAULT_PROJECT_TYPE, PROJECT_TYPES } from '../src/flow/projectType.js'
 import { formatCount, nameLabel, quoted } from '../src/flow/text.js'
 import { escapeControls } from './log.js'
 
@@ -27,6 +28,11 @@ const COUNT_SCHEMA = { type: 'integer', minimum: 0 }
 // The JSON Schema for each argument, published as a hint only: the host checks every call itself.
 const ARGUMENT_SCHEMAS = {
   name: { type: 'string' },
+  type: {
+    type: 'string',
+    enum: [...PROJECT_TYPES],
+    description: `Optional, default ${DEFAULT_PROJECT_TYPE}. Fixed once the project exists; no tool changes it.`,
+  },
   stepId: { type: 'string' },
   sourceId: { type: 'string' },
   targetId: { type: 'string' },
@@ -39,11 +45,16 @@ const ARGUMENT_SCHEMAS = {
   batch: COUNT_SCHEMA,
 }
 
+// The project types as listed to a client, the default marked: "software (default) or office".
+const TYPE_CHOICES = PROJECT_TYPES.map((type) =>
+  type === DEFAULT_PROJECT_TYPE ? `${type} (default)` : type,
+).join(' or ')
+
 // A command's arguments of these names are marked required in its schema; the metrics are not.
 const REQUIRED_COMMAND_ARGUMENTS = ['name', 'stepId', 'sourceId', 'targetId']
 
 const DESCRIPTIONS = {
-  create_project: 'Start a new empty project with the given name. Blocked by unsaved changes.',
+  create_project: `Start an empty project. Type is ${TYPE_CHOICES}, fixed. Blocked by unsaved changes.`,
   rename_project: 'Rename the open project.',
   add_step: 'Add a step with a name and optional metrics. Returns the new step id as "created".',
   update_step: 'Rename a step.',

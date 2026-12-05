@@ -131,7 +131,7 @@ describe('KNOWN_FIELDS', () => {
   // Inputs that make the validator set every fixed `field` it knows. The step, edge and project
   // problems come from separate files so that one bad part does not mask the others.
   const validatorInputs = [
-    project({ project: { id: '', name: ' ' } }),
+    project({ project: { id: '', name: ' ', type: 'hardware' } }),
     project({
       nodes: [
         { type: 'other', data: {} },
@@ -167,10 +167,10 @@ describe('KNOWN_FIELDS', () => {
     { name: 'disconnect', args: { sourceId: 'a', targetId: 'missing' } },
     { name: 'connect', args: { sourceId: 1, targetId: 2 } },
     { name: 'connect', args: { sourceId: 'missing', targetId: 'b' } },
+    { name: 'create_project', args: { name: 'X', type: 'hardware' } },
   ]
-  // create_project and rename_project set no `field` of their own: a blank name is caught by the
-  // validator inputs.
-  const commandsWithoutField = ['create_project', 'rename_project']
+  // rename_project sets no `field` of its own: a blank name is caught by the validator inputs.
+  const commandsWithoutField = ['rename_project']
 
   const fieldsOf = (problems) => problems.map((found) => found.field).filter(Boolean)
   const collected = [
@@ -195,6 +195,7 @@ describe('KNOWN_FIELDS', () => {
         ...STEP_DATA_FIELDS,
         'project.id',
         'project.name',
+        'project.type',
         'id',
         'position',
         'type',

@@ -461,6 +461,22 @@ describe('parseImport', () => {
       expect(result.edited).toBe(false)
     })
 
+    it.each([['0.0.0'], ['0.1.0'], ['0.1.0-marked']])(
+      'imports the %s fixture as software, keeping its name, id, steps and connections',
+      async (version) => {
+        const released = JSON.parse(fixtures[`./schema/fixtures/${version}.json`])
+        const { file } = await parseImport(fixtures[`./schema/fixtures/${version}.json`])
+        expect(file.project).toEqual({ ...released.project, type: 'software' })
+        expect(file.nodes).toEqual(released.nodes)
+        expect(file.edges).toEqual(released.edges)
+      },
+    )
+
+    it('keeps the type of the 0.2.0 fixture', async () => {
+      const { file } = await parseImport(fixtures['./schema/fixtures/0.2.0.json'])
+      expect(file.project.type).toBe('software')
+    })
+
     it('shows no AI notice for the unmarked 0.0.0 fixture', async () => {
       const result = await parseImport(fixtures['./schema/fixtures/0.0.0.json'])
       expect(result.ok).toBe(true)
@@ -473,5 +489,38 @@ describe('unreadableImport', () => {
   it('is a rejection with the one unreadable-file problem', () => {
     expect(unreadableImport()).toMatchObject({ ok: false, problems: [{ code: 'FILE_UNREADABLE' }] })
     expect(unreadableImport().problems).toHaveLength(1)
+  })
+})
+
+describe('the project type of a 0.2.0 file', () => {
+  it('keeps office', async () => {
+    const result = await parse(validFile({ project: projectWith({ type: 'office' }) }))
+    expect(result.ok).toBe(true)
+    expect(result.file.project.type).toBe('office')
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('rejects a type that is %s with FILE_PROJECT_TYPE_INVALID only', async (_label, type) => {
+    const result = await parse(validFile({ project: projectWith({ type }) }))
+    const [found, ...rest] = rejectedProblems(result)
+    expect(rest).toEqual([])
+    expect(found).toMatchObject({ code: 'FILE_PROJECT_TYPE_INVALID', field: 'project.type' })
+    expect(found.message).toContain('project.type')
+    expect(found.message).toContain('software')
+    expect(found.message).toContain('office')
+  })
+
+  it('opens a 0.1.0 file with a stray type as software', async () => {
+    const result = await parse(
+      validFile({ schemaVersion: '0.1.0', project: projectWith({ type: 'office' }) }),
+    )
+    expect(result.file.project.type).toBe('software')
   })
 })

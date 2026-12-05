@@ -107,6 +107,18 @@
     "status": "active",
     "since": "0.0.0"
   },
+  "FILE_PROJECT_TYPE_INVALID": {
+    "code": "FILE_PROJECT_TYPE_INVALID",
+    "severity": "error",
+    "title": "Project type is missing or unknown",
+    "summary": "The project type is missing, not text, or not one of the two types, software and office.",
+    "message": "The project type (project.type) must be software or office.",
+    "fix": "Set project.type to software or office.",
+    "docs": "#file-project-type-invalid",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
+  },
   "FILE_NAME_NOT_ALLOWED": {
     "code": "FILE_NAME_NOT_ALLOWED",
     "severity": "error",
@@ -514,6 +526,18 @@
     "owner": "app",
     "status": "active",
     "since": "0.1.0"
+  },
+  "CMD_PROJECT_TYPE_INVALID": {
+    "code": "CMD_PROJECT_TYPE_INVALID",
+    "severity": "error",
+    "title": "Project type argument is not allowed",
+    "summary": "create_project was given a type that is not software or office. Nothing was changed.",
+    "message": "The type argument must be software or office. Leave it out to get software.",
+    "fix": "Call create_project again with type set to software or office, or leave type out.",
+    "docs": "#cmd-project-type-invalid",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
   },
   "CMD_TOOL_UNKNOWN": {
     "code": "CMD_TOOL_UNKNOWN",

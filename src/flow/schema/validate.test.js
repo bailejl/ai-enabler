@@ -85,11 +85,8 @@ describe('validateProjectFile: whole file', () => {
     })
   })
 
-  it('accepts a project with an extra type field, which this version ignores', () => {
-    expect(validateProjectFile(withProject({ type: 'office' }))).toEqual({
-      ok: true,
-      problems: [],
-    })
+  it.each([['software'], ['office']])('accepts the project type %s', (type) => {
+    expect(validateProjectFile(withProject({ type }))).toEqual({ ok: true, problems: [] })
   })
 
   it.each([
@@ -143,11 +140,46 @@ describe('validateProjectFile: whole file', () => {
     ['a null project', { ...validFile(), project: null }],
     ['a string project', { ...validFile(), project: 'Delivery' }],
     ['an array project', { ...validFile(), project: [] }],
-  ])('reports both project problems for %s', (_label, file) => {
+  ])('reports every project problem for %s', (_label, file) => {
     expect(problemsOf(file).map((p) => p.code)).toEqual([
       'FILE_PROJECT_NAME_EMPTY',
       'FILE_PROJECT_ID_MISSING',
+      'FILE_PROJECT_TYPE_INVALID',
     ])
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('reports a project type that is %s as FILE_PROJECT_TYPE_INVALID', (_label, type) => {
+    const [found, ...rest] = problemsOf(withProject({ type }))
+    expect(rest).toEqual([])
+    expect(found).toMatchObject({ code: 'FILE_PROJECT_TYPE_INVALID', field: 'project.type' })
+    expect(found.message).toContain('project.type')
+    expect(found.message).toContain('software')
+    expect(found.message).toContain('office')
+  })
+
+  it.each([
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('keeps a project type that is %s out of the message and in untrusted.value', (_l, type) => {
+    const [found] = problemsOf(withProject({ type }))
+    expect(found.message).toBe(problemsOf(withProject({ type: undefined }))[0].message)
+    expect(found.untrusted).toEqual({ value: type })
+  })
+
+  it('carries no untrusted value for a missing project type', () => {
+    expect(problemsOf(withProject({ type: undefined }))[0]).not.toHaveProperty('untrusted')
   })
 
   it('accepts a whitespace-only project id', () => {
@@ -807,6 +839,7 @@ describe('validateProjectFile: messages and codes', () => {
       FILE_NOT_A_PROJECT: null,
       FILE_PROJECT_NAME_EMPTY: withProject({ name: '' }),
       FILE_PROJECT_ID_MISSING: withProject({ id: '' }),
+      FILE_PROJECT_TYPE_INVALID: withProject({ type: 'hardware' }),
       STEP_ID_MISSING: withoutEdges(withStep(2, (node) => ({ ...node, id: 7 }))),
       STEP_ID_DUPLICATE: withoutEdges(withStep(3, (node) => ({ ...node, id: 'plan' }))),
       STEP_POSITION_MISSING: withStep(2, (node) => withoutKey(node, 'position')),
@@ -841,6 +874,7 @@ describe('validateProjectFile: messages and codes', () => {
       'FILE_NOT_A_PROJECT',
       'FILE_PROJECT_ID_MISSING',
       'FILE_PROJECT_NAME_EMPTY',
+      'FILE_PROJECT_TYPE_INVALID',
       'MARK_NOT_AN_OBJECT',
       'MARK_TIME_INVALID',
       'MARK_TOOL_INVALID',

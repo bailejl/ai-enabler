@@ -84,11 +84,15 @@ export const createProjectLibrary = (
       applyCommand(project, { name: 'rename_project', args: { name } }, { newId }),
     )
 
-  /** Saves a copy of a stored project named "<name> (copy)" with a new id. */
+  /** Saves a copy of a stored project named "<name> (copy)" with a new id and the same type. */
   const duplicate = (id) =>
     withOpenedProject(id, ({ project, nodes, edges }) => ({
       ok: true,
-      project: { project: { id: newId(), name: `${project.name}${COPY_SUFFIX}` }, nodes, edges },
+      project: {
+        project: { id: newId(), name: `${project.name}${COPY_SUFFIX}`, type: project.type },
+        nodes,
+        edges,
+      },
     }))
 
   /** Removes a stored project; see projectStore's `remove`. */
@@ -133,7 +137,8 @@ export const createProjectLibrary = (
       if (!listed.ok) return listed
       const takenIds = listed.projects.map((entry) => entry.id)
       const id = chooseImportId(file.project.id, takenIds, newId)
-      const project = toMemoryProject({ ...file, project: { id, name: file.project.name } })
+      const { name, type } = file.project
+      const project = toMemoryProject({ ...file, project: { id, name, type } })
       const saved = await store.save(project)
       if (!saved.ok) return saved
       return { ok: true, problems: [], project, isNewId: id !== file.project.id }
