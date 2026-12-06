@@ -30,10 +30,10 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - **Report page content.** In order: what the records hold ("codes, severities, app version, a session id and times; never map content, names or file text"); "Records are kept only until you reload or close this tab."; three steps (copy or download, open a new issue, paste or attach); the count line (`N diagnostics ready` or the empty line); the two buttons; the status; the new-issue link, marked "(opens GitHub in a new tab)" with `target="_blank" rel="noopener"`. The empty line sits before the disabled buttons and adds "Reproduce the problem, then come back here."
 - **Wording.** Buttons and the file name say "diagnostics"; the count uses `formatCount`, so one reads "Copied 1 diagnostic". The empty line is the spec's "No problems recorded since this page loaded."
 - **Problem hash.** `src/flow/diagnostics/problemHash.js`: `problemHash(code)` and `PROBLEMS_HASH = '#/help/problems'` are the one place the URL scheme lives. The catalog test asserts `docs === problemHash(code)`; the router, the index page and the panel use the function or the `docs` it equals.
-- **Problem routes.** `src/shell/help/problems.js` (pure): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, with display names File, Step, Connection, AI mark, Command, Gate, App, Storage), `groupProblems(codes)` (catalog order within a group; throws on a prefix outside the groups, so E3a's codes cannot vanish), and `resolveProblemPath(rest)`. N17's `resolveHelpPath` returns `{ page: 'problems' }` for the index and `{ page: 'problems', code }` for a code, using `isCatalogCode` from `problem.js`; anything else under the prefix returns the index route, so its canonical hash differs and `rewriteTarget` replaces it. `#/help/problems/` and `#/help/problems/CONN_LOOP/` rewrite to the slashless form. `problems` is a registry entry (About group), so the index is in the help index, the nav, and N17's registry loops; codes are not registry entries.
+- **Problem routes** (revised 2026-12-06 for N17's merged seams). `src/shell/help/problems.js` (pure, imports `src/flow` only): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, with display names File, Step, Connection, AI mark, Command, Gate, App, Storage), `groupProblems(codes)` (catalog order within a group; throws naming the code on a prefix outside the groups, so E3a's codes cannot vanish) and `problemHeading(code)` = `` `${code}: ${title}` ``. `problems` is a registry entry (`HELP_SLUG.PROBLEMS`, after `report-a-problem` in `PLANNED_SLUG_ORDER`, title "Problems", About group, summary "Every problem code, what it means and what to do."), so the index is in the help index, the nav and N17's registry loops; codes are not registry entries. `resolveHelpPath(segments)` keeps its shape and adds an optional `code`: `{ page: <entry>, code? }`. For `problems`, one more segment that `isCatalogCode` accepts gives `{ page, code }`; any other extra segment gives `{ page }` (the index), so the canonical hash differs and `rewriteTarget` replaces it. N17's `PROBLEMS_SEGMENT` reservation is removed. `routes.js` `resolveHelpHash` builds `{ name: 'help', slug, code? }` and takes the hash from `toHash(route)`; `toHash` returns `problemHash(code)` when the route has a code. `#/help/problems/` and `#/help/problems/CONN_LOOP/` rewrite to the slashless form. `HelpLink` gains a `code` prop passed to `toHash`.
 - **Guide blocks.** `src/flow/diagnostics/guideBlocks.js` (pure, beside D2's checker): `parseGuide(text)` → `[{ heading, blocks }]` with blocks `{ paragraph | list }` and inline parts `{ text } | { code }`. It drops line 1 and reads section names from constants `guideChecks.js` now exports (`SECTION_HEADINGS`, `NUMBERED_STEP`). Anything else stays text. React renders parts as elements; no `dangerouslySetInnerHTML`.
-- **Guide loading, lazy.** `src/shell/help/guideTexts.js` holds an eager `import.meta.glob('../../flow/diagnostics/guides/*.md', { query: '?raw', import: 'default', eager: true })`. Only `ProblemPage.jsx` and `ProblemsIndexPage.jsx` import it, and `HelpView` loads both through `React.lazy`, so the guide text is a separate same-origin chunk fetched on the first problem route (offline still works after load; the Pages build serves it). A test asserts the glob's codes equal `readGuides()`'s codes (test files may import it under D2 AC20). Under `Suspense`, `HelpView` moves focus to the `h1` once the lazy page renders.
-- **Problem page order.** `h1` "<CODE>: <title>" (`overflow-wrap: anywhere`), then `h2` "What it means" (catalog `summary`) and `h2` "What to do" (catalog `fix`), then `h2` "For AI tools" with the guide's three sections as `h3`s. The page shows `summary`, not `message`: 29 messages hold `{placeholders}` that only a live problem fills (review finding; spec component 4 and AC11 updated to match). The index uses one `h2` per group and a `ul` of links.
+- **Guide loading, lazy** (revised). `src/shell/help/guideTexts.js` holds an eager `import.meta.glob('../../flow/diagnostics/guides/*.md', { query: '?raw', import: 'default', eager: true })`; only `ProblemGuide.jsx` imports it. `HELP_BODIES[HELP_SLUG.PROBLEMS]` is an eager `ProblemsBody.jsx`: with no code it renders `ProblemsIndexPage` (catalog only, already in the main bundle); with a code it renders `ProblemPage.jsx` (eager: "What happened", "What to do", an "All problems" link) and, under `h2` "For AI tools", a module-scope `React.lazy(ProblemGuide)` under `Suspense` with `<p role="status">Loading…</p>`. The lazy import catches a failed chunk fetch and renders `role="alert"` "This page could not load. Reload to try again." with a "Reload page" button (`location.reload()`; the hash survives). `lazy` caches the failure for the session, so later code pages show it too until a reload, which the wording asks for. There is no service worker, so a first visit while offline cannot load the guide. `HelpView` and the other bodies stay eager. A test asserts the glob's codes equal `readGuides()`'s codes (test files may import it under D2 AC20).
+- **Problem page order** (revised). `HelpView` owns the one `h1` and its focus (N17). It gains a `code` prop from `App.jsx`'s route: the heading is `problemHeading(code)` on a code page, else the entry title; `helpTitle(entry, code)` gives the tab title "<CODE> · Help · AI Enabler" ("Problems · Help · AI Enabler" for the index); the h1 gets `overflow-wrap: anywhere`. Focus lands on the h1 at once, before the lazy section arrives. In the nav, Problems has `aria-current="page"` on the index and `aria-current="true"` on a code page. The body renders, in order: `h2` "What happened" (catalog `summary`), `h2` "What to do" (catalog `fix`), an "All problems" link, then `h2` "For AI tools" with the guide's three sections as `h3`s (the guide's own "What it means" stays an h3, so the h2 is named differently). The page shows `summary`, not `message`: 29 messages hold `{placeholders}` that only a live problem fills. The index uses one `h2` per group and a `ul` of `HelpLink`s reading "<CODE>: <title>".
 - **Panel link.** `toProblemsView` items already carry `code`; they gain `docs` through `docsFor(code)` exported from `problem.js`. `ProblemsPanel` renders `<a href={docs} aria-label={`Help for ${code}`}>Help</a>` after the fix. Same tab (accepted): Back returns to the project, which E1 has saved, and the rejection list is gone. The leave guard: Step 0.1 records how N17's in-app links call E1's `useLeaveGuard`; the panel uses the same mechanism. If that is a prop, Slice 5 adds the four call sites (`App.jsx`, `ImportStatus.jsx`, `StoreProblems.jsx`, `ProjectMissing.jsx`) to its files.
 - **`window.aie`.** `src/shell/devAccess.js` exports `installDevAccess(target, { version, records })`, which sets a frozen `{ version, diagnostics }`. `main.jsx` calls it only inside `if (import.meta.env.DEV)`, so Vite drops it from production.
 - **E2e mechanics.** Chromium grants `clipboard-read`/`clipboard-write`; the refused path stubs `writeText` to reject and the absent path deletes `navigator.clipboard`, both with `page.addInitScript`. Records are compared with the console messages whose text parses with `source: "aie"`, in arrival order. Download uses `page.waitForEvent('download')`.
@@ -50,12 +50,12 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - [ ] AC8 A reload empties the buffer.
 - [ ] AC9 The Help menu on a project page and the `troubleshooting` page link to "Report a problem"; the page links to `https://github.com/bailejl/ai-enabler/issues/new` with `target="_blank"`, `rel="noopener"` and text saying it opens GitHub in a new tab.
 - [ ] AC10 `#/help/problems` lists every catalog code under its group heading, groups in the fixed order and codes in catalog order, each a link with its title.
-- [ ] AC11 Every catalog code's page renders its `h1`, summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
+- [ ] AC11 Every catalog code's page shows its heading (HelpView's `h1`, "<CODE>: <title>"), summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
 - [ ] AC12 The guide renderer emits headings, paragraphs, ordered lists and inline code, and renders anything else as plain text, never HTML.
 - [ ] AC13 An unknown or lower-case code rewrites to `#/help/problems` with no new history entry.
 - [ ] AC14 Each problems-panel item has a "Help" link named "Help for <CODE>" to its page, for import and edit rejections.
 - [ ] AC15 Every catalog `docs` equals `problemHash(code)`; the panel link uses it; `npm run check:plugin` passes.
-- [ ] AC16 `public/llms.txt` links the problems index by full URL, says it needs a browser, and points AIs to `get_repair_guide`; `mcp/docs.test.js` passes.
+- [ ] AC16 `public/llms.txt` contains `https://bailejl.github.io/ai-enabler/#/help/problems`, the words "needs a browser", and `get_repair_guide`; `mcp/docs.test.js` passes.
 - [ ] AC17 `APP_CLIPBOARD_BLOCKED` exists with every field the catalog tests require of an entry, severity `warning`, owner `app`, since `0.1.0`, is in `NO_TOOL_CODES`, and has a guide that passes D2's tests.
 - [ ] AC18 `#/help/devtools` shows the Chrome DevTools MCP add command, says Chrome is needed and the tab must stay open, gives the steps to filter records on `"source":"aie"`, says `window.aie` is dev-only, and links to the problems index and `ai-tools`.
 - [ ] AC19 In dev, `window.aie.version` equals `APP_VERSION`, `window.aie.diagnostics()` equals the copied text, and assigning to it throws in strict mode. In the production build `window.aie` is `undefined` and the built JS has no `installDevAccess`.
@@ -334,7 +334,7 @@ Feature: Report a problem
 ### Slice 4: Problem pages
 
 **Depends-on:** 3
-**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
+**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/flow/diagnostics/problem.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemGuide.jsx`, `src/shell/help/ProblemGuide.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/ProblemsBody.jsx`, `src/shell/help/ProblemsBody.test.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/help/HelpView.test.jsx`, `src/App.jsx`, `e2e/help.js`, `src/shell/routes.js`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
 
 **Behavior:**
 
@@ -349,22 +349,31 @@ Feature: A help page for every problem code
   Scenario: The problems index lists every code
     # Still passes if: the group headings were h3 instead of h2
     When the user opens "#/help/problems"
-    Then the groups read File, Step, Connection, AI mark, Command, Gate, App, Storage, in that order
-    And each group lists its codes in catalog order, each a link with its title
+    Then each group heading is an h2, reading File, Step, Connection, AI mark, Command, Gate, App, Storage, in that order
+    And each group lists its codes in catalog order, each a link reading "<CODE>: <title>"
     And the number of links equals the number of catalog codes
 
-  Scenario: A code with an unknown prefix fails the build
-    # Still passes if: the error named only the prefix, not the code
+  Scenario: Problems is in the help index and nav
+    # Still passes if: the summary were shown under a different group
+    When the user opens "#/help"
+    Then the About group lists "Problems" with "Every problem code, what it means and what to do."
+    And the help nav lists "Problems" after "Report a problem"
+
+  Scenario: Grouping an unknown prefix fails naming the code
+    # Still passes if: the error listed the groups, not the code
     Given a catalog with a code "ZZZ_NEW"
     When the codes are grouped
     Then grouping fails and names "ZZZ_NEW"
+    And grouping the real catalog does not throw
 
   Scenario Outline: A problem page explains the code
     # Still passes if: the "What to do" heading were reworded
     When the user opens "#/help/problems/<code>"
-    Then the only h1 reads "<code>: <title>"
-    And the page shows the catalog summary and fix
-    And under the h2 "For AI tools" it shows the h3s "What it means", "Repair with the tools" and "Ask the user first"
+    Then the only h1 reads "<code>: <title>" and has focus
+    And the tab title is "<code> · Help · AI Enabler"
+    And the h2s read, in order, "What happened", "What to do", "For AI tools", with the catalog summary under the first and the fix under the second
+    And under "For AI tools" the h3s read "What it means", "Repair with the tools" and "Ask the user first"
+    And an "All problems" link leads to "#/help/problems"
 
     Examples:
       | code                  | title                           |
@@ -372,31 +381,65 @@ Feature: A help page for every problem code
       | FILE_NOT_JSON         | File is not JSON                |
       | APP_CLIPBOARD_BLOCKED | Diagnostics could not be copied |
 
+  Scenario: Every code's heading and tab title
+    # Still passes if: the heading came from the code alone and matched only for codes whose title repeats it
+    Given every catalog code
+    Then the help view's h1 is "<code>: <title>" and the tab title is "<code> · Help · AI Enabler"
+
   Scenario: Every code renders without placeholders
     # Still passes if: a guide's inline code lost its code element but kept its text
     Given the catalog and the guides
-    Then each code's page has its h1, summary, fix, three h3 sections and at least one paragraph or list item under each
-    And no page text outside code elements matches "{name}"
+    Then each code's body has the summary, the fix, three h3 sections, at least one paragraph or list item under each, and no h1
+    And no text outside code elements matches "\{\w+\}"
     And a code that fails is named in the failure
 
+  Scenario: Moving between codes
+    # Still passes if: the tab title updated but focus stayed on the old heading's position
+    Given the user is on "#/help/problems/CONN_LOOP"
+    When the user follows a link to "#/help/problems/CONN_SELF"
+    Then the h1, the tab title and the focus are CONN_SELF's
+
+  Scenario: The nav marks Problems on its pages
+    # Still passes if: a code page marked Problems as "page"
+    When the user opens "#/help/problems"
+    Then Problems has aria-current "page"
+    When the user opens "#/help/problems/CONN_LOOP"
+    Then Problems has aria-current "true"
+    And "Skip to page" points at "#/help/problems/CONN_LOOP"
+
   Scenario: Guide blocks render as elements
-    # Still passes if: the list rendered as ul instead of ol
+    # Still passes if: a numbered item rendered as a paragraph with its "1." kept
     Given guide text with a section heading, a paragraph, a 2-item numbered list and "`inline code`"
     When it is rendered
     Then the page has one h3, one paragraph, an ordered list with 2 items, and a code element holding "inline code"
 
   Scenario: Guide text is never HTML
-    # Still passes if: the renderer stripped the asterisks instead of showing them
+    # Still passes if: the text was escaped but a real img element was also appended
     Given guide text holding "<img src=x>"
     When it is rendered
     Then the page shows "<img src=x>" as text and has no img element
 
-  Scenario: The browser and the MCP server read the same guides
+  Scenario: A code is part of the help route
+    # Still passes if: the route held the code but toHash dropped it
+    When the hash "#/help/problems/CONN_LOOP" is resolved
+    Then the route is help, slug "problems", code "CONN_LOOP", the hash is unchanged, and toHash gives the hash back
+
+  Scenario: The AI section loads, or says it could not
+    # Still passes if: the fallback rendered but the nav did not
+    Given the guide chunk is blocked
+    When the user opens "#/help/problems/CONN_LOOP"
+    Then the h1, the help nav, the summary and the fix still show
+    And a status said "Loading…" before the failure
+    And an alert says "This page could not load. Reload to try again." with a "Reload page" button
+    When the user presses "Reload page"
+    Then the page reloads on "#/help/problems/CONN_LOOP"
+
+  Scenario: The browser and the MCP server read the same guide set
     # Still passes if: one guide's text differed between the two
     Then the codes the browser bundle loads equal the codes readGuides lists
 
   Scenario Outline: Unknown codes go to the index
-    # Still passes if: the history length were checked before the rewrite settled
+    # Still passes if: the rewrite used push instead of replace
     When the user opens "<hash>"
     Then the address becomes "<target>" with no new history entry
 
@@ -405,23 +448,26 @@ Feature: A help page for every problem code
       | #/help/problems/NOPE        | #/help/problems            |
       | #/help/problems/conn_loop   | #/help/problems            |
       | #/help/problems/__proto__   | #/help/problems            |
+      | #/help/problems/%20         | #/help/problems            |
       | #/help/problems/CONN_LOOP/x | #/help/problems            |
       | #/help/problems/            | #/help/problems            |
       | #/help/problems/CONN_LOOP/  | #/help/problems/CONN_LOOP  |
+      | #/help/map/CONN_LOOP        | #/help                     |
 
   Scenario Outline: Problem pages meet the shell checks
-    # Still passes if: focus moved to the h1 only on a direct load
+    # Still passes if: axe ran before the lazy body arrived
     When the user navigates to "<page>" from the help index at 320 px wide
-    Then focus is on the h1, axe reports no violations, nothing scrolls sideways, and no request leaves the app's origin
+    Then focus is on the h1
+    And once <ready> shows, axe reports no violations, Tab reaches every link with a visible outline of at least 2 px, nothing scrolls sideways, and no request leaves the app's origin
 
     Examples:
-      | page                                  |
-      | #/help/problems                       |
-      | #/help/problems/APP_CLIPBOARD_BLOCKED |
+      | page                                   | ready                      |
+      | #/help/problems                        | the first group            |
+      | the code with the longest heading      | the h3 "Ask the user first" |
 
   Scenario: llms.txt points people at the pages
     # Still passes if: the line sat in a different section
-    Then llms.txt contains "https://bailejl.github.io/ai-enabler/#/help/problems", says the page needs a browser, and names get_repair_guide
+    Then llms.txt contains "https://bailejl.github.io/ai-enabler/#/help/problems", "needs a browser" and "get_repair_guide"
 ```
 
 **Steps:**
@@ -429,17 +475,17 @@ Feature: A help page for every problem code
 #### Step 4.1: problemHash and the docs rewrite
 
 **Complexity**: standard
-**IMPLEMENT**: `problemHash.js`; rewrite every `docs`; `problem.js` exports `docsFor(code)`; `npm run build:plugin`.
+**IMPLEMENT**: `problemHash.js`; rewrite every `docs`; `problem.js` exports `catalogEntry(code)` and `docsFor(code)` (= `catalogEntry(code).docs`); `npm run build:plugin`.
 **TEST**: Catalog test per code against `problemHash`; `docsFor` test; `npm run check:plugin`.
-**REFACTOR**: Rename `docsAnchor` to use `problemHash`.
-**Files**: `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
+**REFACTOR**: Swap the test-local `docsAnchor` helper in `problem.test.js` for `problemHash`.
+**Files**: `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.js`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
 **Covers**: AC15
 **Commit**: `feat: point each catalog docs link at its help page`
 
 #### Step 4.2: Guide parser
 
 **Complexity**: standard
-**IMPLEMENT**: `guideChecks.js` exports its heading and step constants; `parseGuide(text)` in `guideBlocks.js`.
+**IMPLEMENT**: `guideChecks.js` exports `SECTION_HEADINGS` and `NUMBERED_STEP` (private today; headings carry the `## ` prefix); `parseGuide(text)` in `guideBlocks.js` strips the prefix for `{ heading }`.
 **TEST**: Fixtures for each block type and the HTML text; every real guide parses to three sections with a non-empty block each; D2's guide tests still pass.
 **REFACTOR**: Share the backtick-span regex with `guideChecks.js`.
 **Files**: `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`
@@ -449,22 +495,24 @@ Feature: A help page for every problem code
 #### Step 4.3: Problem routes and grouping
 
 **Complexity**: standard
-**IMPLEMENT**: `problems.js`; extend `resolveHelpPath`; register `problems`; change N17's `problems/X` rows to the new target.
-**TEST**: Grouping order, catalog order, unknown prefix; `routes.test.js` and `pages.test.js` rows for the outline.
+**IMPLEMENT**: `problems.js` (`PROBLEM_GROUPS`, `groupProblems`, `problemHeading`); `resolveHelpPath` adds `code` and drops the `problems` reservation; register `problems` in `HELP_SLUG`, `PLANNED_SLUG_ORDER` and `HELP_PAGES`; `routes.js` carries `code` and `toHash` uses `problemHash`; move N17's `#/help/problems` and `#/help/problems/X` rows in `routes.test.js` and `pages.test.js` to the new targets.
+**TEST**: Grouping order, catalog order, unknown prefix naming the code; `problemHeading` for every catalog code; `routes.test.js` and `pages.test.js` rows for the outline; the "code is part of the help route" scenario; `toHash({ name: 'help', slug: 'problems' }) === PROBLEMS_HASH`; add `problems` to `SPEC_SLUGS` in `pages.test.js`.
 **REFACTOR**: Keep the URL scheme only in `problemHash.js`.
-**Files**: `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/routes.test.js`
+**Files**: `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/routes.js`, `src/shell/routes.test.js`
 **Covers**: AC10, AC13
 **Commit**: `feat: route problem codes to help pages`
 
 #### Step 4.4: Index and problem pages, lazy
 
 **Complexity**: complex
-**IMPLEMENT**: `guideTexts.js`, `ProblemsIndexPage.jsx`, `ProblemPage.jsx`; `HelpView` lazy-loads both under `Suspense` and focuses the `h1` after load; titles "<CODE> · Help · AI Enabler" and "Problems · Help · AI Enabler".
-**TEST**: `guideTexts.test.js` (codes equal `readGuides()`); `ProblemPage.test.jsx` loops every code (AC11, no placeholders, names the failing code) and the two renderer scenarios; `e2e/problem-pages.spec.js` for the index, the outline rows, unknown hashes with history length, and the shell checks; `e2e/help.spec.js` row updated; `npm run build` shows the guides outside the entry chunk.
+**IMPLEMENT**: `guideTexts.js`, `ProblemsIndexPage.jsx`, `ProblemPage.jsx` (eager, no h1), `ProblemGuide.jsx` (lazy, the AI section), `ProblemsBody.jsx` (index or page; `Suspense`, status and load-failure alert with Reload); `HelpView` takes `code` from `App.jsx` and owns the heading and `helpTitle(entry, code)`; `HelpLink` gains `code`; nav `aria-current` "page" on the index, "true" on a code page.
+**TEST**: `guideTexts.test.js` (codes equal `readGuides()`); `ProblemPage.test.jsx` and `ProblemGuide.test.jsx` loop every code (AC11, no placeholders, no h1, names the failing code) and the two renderer scenarios; `ProblemsBody.test.jsx` for the status, alert and Reload; `HelpView.test.jsx` for every code's h1 and tab title, `helpTitle(entry, code)` and the nav `aria-current` rule; `e2e/problem-pages.spec.js` also blocks the guide chunk with `page.route` for the load-failure scenario and covers moving between codes; `e2e/problem-pages.spec.js` for the index, the outline rows (h1, focus, tab title), unknown hashes with history length, and the shell checks after the body shows; the `#/help/problems/X` row in `e2e/help.spec.js` updated; `forEachHelpPage` now visits `#/help/problems`; `npm run build` shows the guides outside the entry chunk.
 **REFACTOR**: Extract the inline-parts renderer shared by both pages.
-**Files**: `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/index.css`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
+**Files**: `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemGuide.jsx`, `src/shell/help/ProblemGuide.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/ProblemsBody.jsx`, `src/shell/help/ProblemsBody.test.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/help/HelpView.test.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/App.jsx`, `src/index.css`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`, `e2e/help.js`
 **Covers**: AC10, AC11, AC12, AC13, AC20, AC21
 **Commit**: `feat: generate a help page for every problem code`
+
+If the gate drops lazy loading, `ProblemGuide` merges into `ProblemPage`, `ProblemsBody` loses `Suspense`, the status, the alert and Reload, and the "AI section loads" scenario is deleted.
 
 #### Step 4.5: llms.txt link
 
@@ -580,8 +628,8 @@ Feature: An AI agent can read the diagnostics
 #### Step 6.2: DevTools help page
 
 **Complexity**: trivial
-**IMPLEMENT**: Register `devtools` (About group); the page uses N17's copy-command component.
-**TEST**: Page scenario; the registry loop covers axe, reflow and offline.
+**IMPLEMENT**: Add `DEVTOOLS` to `HELP_SLUG`, `devtools` to `PLANNED_SLUG_ORDER` after `problems`, a `HELP_PAGES` entry (About group) and `devtools` to `SPEC_SLUGS` in `pages.test.js`; the page uses N17's copy-command component.
+**TEST**: Page scenario; the help index and nav list DevTools after Problems and before What's new; the registry loop covers axe, reflow and offline.
 **REFACTOR**: None needed.
 **Files**: `src/shell/help/DevToolsPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `e2e/devtools.spec.js`
 **Covers**: AC18, AC20, AC21
@@ -691,7 +739,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
   - Copy command: `CopyCommand.jsx` calls `copyToClipboard(clipboard, text)` from `copyOutcome.js`, which already returns `'copied' | 'failed'` for a missing API or a rejection. Step 3.2 reuses it: no `clipboard.js`, `CopyCommand` unchanged.
   - `e2e/help.js` `forEachHelpPage`: exists. Name only.
   - Leave guard: in-app links take `onClick={leaveGuard.guardLink}` (a prop). Slice 5 adds the call sites, as planned.
-  - N17's `problems/X` rows: `src/shell/routes.test.js:44,45,99`, `src/shell/help/pages.test.js:132,133`, `e2e/help.spec.js:69`.
+  - N17's `problems/X` rows: `src/shell/routes.test.js:44,45,99`, `src/shell/help/pages.test.js` (the `['problems']` rows), `e2e/help.spec.js:69`.
   - Merged base: `npm test` 3342 passed, `npm run test:e2e` 413 passed.
   - Main's decision (2026-12-06): build PR A now; Slice 4 and PR B wait for a plan-review re-run on the two shape differences.
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
@@ -711,6 +759,7 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 - Strategic: 3 warnings, all applied: lazy guide loading; Step 0.1 is a hard gate that re-runs review if N17 seams differ; two PRs recommended (A = Slices 1–3, B = Slices 4–7), with the `docs` rewrite moved into Slice 4.
 - Parallelization: approve. Wave 5 slices now state they add no CSS.
 - `plan_waves.py`: no collisions, no scope mismatches. `plan_falsifiers.py`: none missing.
+- Re-review of Slice 4 after N17 merged (2026-12-06; design, acceptance, UX): all findings folded in. Route carries `code`, `HelpView` owns the heading, only the AI section is lazy, Slice 6 registers `devtools` in the order and spec slugs. `plan_falsifiers.py`: none missing. User-visible choices await the user's gate: "What happened" heading, "<CODE>: <title>" index links, "All problems" link, Loading status, load-failure alert with Reload, Problems `aria-current` "true" on code pages, and whether to keep lazy loading.
 
 ## Build Progress
 
