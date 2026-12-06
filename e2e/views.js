@@ -9,7 +9,6 @@ import { seedProjects } from './store.js'
 import { serializeProjectFile, withContentHash } from '../src/flow/projectFile.js'
 
 const FIXTURES_DIR = path.join(import.meta.dirname, 'fixtures')
-const HELP_SECTION_COUNT = 3
 
 export const STARTER_STEP_COUNT = 6
 export const EMPTY_MAP_MESSAGE = 'This map has no steps yet. Import a project file to fill it.'
@@ -18,6 +17,16 @@ export const fixturePath = (name) => path.join(FIXTURES_DIR, name)
 export const readFixture = (name) => JSON.parse(readFileSync(fixturePath(name), 'utf8'))
 
 export const EXPORT_BUTTON_NAME = 'Export project (JSON)'
+
+// The project view's Help navigation: each link's name, which is also its page's heading, and where
+// it goes.
+export const HELP_MENU_LINKS = [
+  { link: 'Help', hash: '#/help' },
+  { link: 'The map', hash: '#/help/map' },
+  { link: 'VSM primer', hash: '#/help/vsm-primer' },
+  { link: 'Glossary', hash: '#/help/glossary' },
+  { link: 'AI tools and skills', hash: '#/help/ai-tools' },
+]
 
 export const metricRegion = (page) => page.getByRole('region', { name: 'Metrics' })
 export const importStatus = (page) => page.getByRole('region', { name: 'Import status' })
@@ -78,16 +87,6 @@ export const openStarterProject = async (page, { base = '/', id = STARTER_ID } =
 export const openStarterView = async (page) => {
   await openStarterProject(page)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)
-}
-
-export const openAllHelpSections = async (page) => {
-  const nav = page.getByRole('navigation', { name: 'Help' })
-  const sections = nav.locator('details')
-  await expect(sections).toHaveCount(HELP_SECTION_COUNT)
-  for (const section of await sections.all()) {
-    await section.locator('summary').click()
-  }
-  await expect(nav.locator('details[open]')).toHaveCount(HELP_SECTION_COUNT)
 }
 
 export const chooseFile = (page, file) => page.locator('input[type="file"]').setInputFiles(file)

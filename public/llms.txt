@@ -123,3 +123,10 @@ The JSON Schema checks the shape of each field. The app and the server also reje
 - A connection from a step to itself.
 - A second connection with the same `source` and `target`.
 - `modifiedBy.at` must be a real ISO 8601 time.
+
+## Help for people
+
+These pages are written for people and need a browser: the app draws them, so a plain fetch returns no text. Point a person to them; read this file for the format and tools.
+
+- [VSM primer](https://bailejl.github.io/ai-enabler/#/help/vsm-primer): value streams, %C&A, working-time units and ranges.
+- [Glossary](https://bailejl.github.io/ai-enabler/#/help/glossary): what each term and rating means.

@@ -8,7 +8,11 @@ import {
 } from '@xyflow/react'
 import { useCallback, useEffect, useRef } from 'react'
 import '@xyflow/react/dist/style.css'
-import Header, { APP_NAME } from './shell/Header.jsx'
+import Footer from './shell/Footer.jsx'
+import { APP_NAME } from './shell/documentTitle.js'
+import RoutePage from './shell/RoutePage.jsx'
+import Header from './shell/Header.jsx'
+import HelpView from './shell/help/HelpView.jsx'
 import HomePage from './shell/HomePage.jsx'
 import ProjectMissing from './shell/ProjectMissing.jsx'
 import { useHomepage } from './shell/useHomepage.js'
@@ -96,7 +100,7 @@ function Shell({ routeName, initial }) {
         onExport={handleExport}
         onImportFile={importFile}
         importButtonRef={importButtonRef}
-        onHomeClick={leaveGuard.guardLink}
+        onLinkClick={leaveGuard.guardLink}
       />
       <StoreNotice openId={openId} className="shell__notice" />
       <ImportStatus
@@ -130,7 +134,7 @@ function Shell({ routeName, initial }) {
         </ConfirmDialog>
       )}
       {import.meta.env.DEV && <DevCommandTrigger onCommands={applyEdit} />}
-      <HelpMenu />
+      <HelpMenu onLinkClick={leaveGuard.guardLink} />
       <MetricsBar steps={steps} />
       <main ref={canvasElementRef} tabIndex={-1} aria-label="Value stream map" className="canvas">
         <h1 ref={headingRef} tabIndex={-1} className="visually-hidden">
@@ -157,6 +161,7 @@ function Shell({ routeName, initial }) {
           <MiniMap />
         </ReactFlow>
       </main>
+      <Footer onLinkClick={leaveGuard.guardLink} />
     </div>
   )
 }
@@ -167,10 +172,20 @@ function Loading({ text, routeName }) {
     document.title = APP_NAME
   }, [])
   return (
-    <div className="page" style={themeProperties} data-route={routeName}>
+    <RoutePage routeName={routeName}>
       <main className="page__body" aria-busy="true">
         <p role="status">{text}</p>
       </main>
+    </RoutePage>
+  )
+}
+
+// A page with no map, with the version footer below it.
+function PageFrame({ children }) {
+  return (
+    <div className="frame" style={themeProperties}>
+      {children}
+      <Footer />
     </div>
   )
 }
@@ -180,8 +195,17 @@ function Loading({ text, routeName }) {
 function ProjectRoute({ id }) {
   const outcome = useStoredProject(id)
   if (outcome.type === OPENING.type)
-    return <Loading text="Opening project…" routeName={ROUTE.PROJECT} />
-  if (outcome.type !== OPEN_OUTCOME.found) return <ProjectMissing outcome={outcome} />
+    return (
+      <PageFrame>
+        <Loading text="Opening project…" routeName={ROUTE.PROJECT} />
+      </PageFrame>
+    )
+  if (outcome.type !== OPEN_OUTCOME.found)
+    return (
+      <PageFrame>
+        <ProjectMissing outcome={outcome} />
+      </PageFrame>
+    )
   return (
     <ReactFlowProvider>
       <Shell routeName={ROUTE.PROJECT} initial={outcome.project} />
@@ -193,34 +217,47 @@ function HomeRoute() {
   const { message, announce } = useAnnouncer()
   const home = useHomepage({ announce })
   return (
-    <HomePage
-      state={home.state}
-      message={message}
-      onSortChange={home.setSort}
-      onOpenCreate={home.openCreate}
-      onOpenRename={home.openRename}
-      onOpenDelete={home.openDelete}
-      onCancelDialog={home.cancelDialog}
-      onChooseProjectType={home.chooseProjectType}
-      onCreate={home.create}
-      onRename={home.rename}
-      onDuplicate={home.duplicate}
-      onDuplicateAs={home.duplicateAs}
-      onConfirmDelete={home.confirmDelete}
-      onExport={home.exportProject}
-      onImportNew={home.importNew}
-      onDismissImport={home.dismissImport}
-      replace={home.replace}
-      isStoreReady={home.isStoreReady}
-    />
+    <PageFrame>
+      <HomePage
+        state={home.state}
+        message={message}
+        onSortChange={home.setSort}
+        onOpenCreate={home.openCreate}
+        onOpenRename={home.openRename}
+        onOpenDelete={home.openDelete}
+        onCancelDialog={home.cancelDialog}
+        onChooseProjectType={home.chooseProjectType}
+        onCreate={home.create}
+        onRename={home.rename}
+        onDuplicate={home.duplicate}
+        onDuplicateAs={home.duplicateAs}
+        onConfirmDelete={home.confirmDelete}
+        onExport={home.exportProject}
+        onImportNew={home.importNew}
+        onDismissImport={home.dismissImport}
+        replace={home.replace}
+        isStoreReady={home.isStoreReady}
+      />
+    </PageFrame>
   )
+}
+
+function RouteView({ route }) {
+  if (route.name === ROUTE.PROJECT) return <ProjectRoute key={route.id} id={route.id} />
+  if (route.name === ROUTE.HELP)
+    return (
+      <PageFrame>
+        <HelpView slug={route.slug} />
+      </PageFrame>
+    )
+  return <HomeRoute />
 }
 
 export default function App() {
   const route = useRoute()
   return (
     <StoreProvider>
-      {route.name === ROUTE.PROJECT ? <ProjectRoute key={route.id} id={route.id} /> : <HomeRoute />}
+      <RouteView route={route} />
     </StoreProvider>
   )
 }
