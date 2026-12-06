@@ -681,7 +681,19 @@ PR A ends after Slice 3; PR B is Slices 4–7.
 ## Risks & Open Questions
 
 - N17 is not built. Slices 3–6 use its registry, `HelpView`, `bodies.jsx`, copy-command component and link guard by the names in N17's approved plan. Step 0.1 fills the seam checklist here and re-runs plan review if any seam differs in more than a name.
-- Step 0.1 seam checklist: (filled at build time).
+- Step 0.1 seam checklist (2026-12-06, N17 merged as #65; N14 not merged, so AC23 takes the hand-off branch; E3a not merged):
+  - `resolveHelpPath(segments)`: exists. Returns `{ page: <registry entry> }`, `{ index: true }` or null, not a slug; `routes.js` `resolveHelpHash` reads `resolved.page.slug`. Problem routes need a new return shape and a `code` on the route. Shape difference: PR B, plan review re-runs on Slice 4.
+  - Registry entry: exists, `{ slug, title, summary, group, skills }`, plus `HELP_SLUG` and `PLANNED_SLUG_ORDER`. New pages add to both. Name only.
+  - `bodies.jsx`: exists, `HELP_BODIES[slug]`; a body gets `announce` and renders no `h1`. Name only.
+  - `HelpView`: exists and owns the `h1` and its focus (`useRouteHeading`) plus one `Announcer` (clear, then set next task). A lazy body works, but the problem page's `h1` must come from `HelpView`. Shape difference: PR B.
+  - Help menu: `src/shell/HelpMenu.jsx` `MENU_PAGES`, shown on the project route only; homepage has the Header and Footer Help links. The reachability e2e opens a project first. Plan edit: scenario setup only.
+  - `TroubleshootingPage.jsx`: exists. Name only.
+  - Copy command: `CopyCommand.jsx` calls `copyToClipboard(clipboard, text)` from `copyOutcome.js`, which already returns `'copied' | 'failed'` for a missing API or a rejection. Step 3.2 reuses it: no `clipboard.js`, `CopyCommand` unchanged.
+  - `e2e/help.js` `forEachHelpPage`: exists. Name only.
+  - Leave guard: in-app links take `onClick={leaveGuard.guardLink}` (a prop). Slice 5 adds the call sites, as planned.
+  - N17's `problems/X` rows: `src/shell/routes.test.js:44,45,99`, `src/shell/help/pages.test.js:132,133`, `e2e/help.spec.js:69`.
+  - Merged base: `npm test` 3342 passed, `npm run test:e2e` 413 passed.
+  - Main's decision (2026-12-06): build PR A now; Slice 4 and PR B wait for a plan-review re-run on the two shape differences.
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
 - Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
 - Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; approved 2026-12-05.
@@ -706,8 +718,8 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 1
 
-- [ ] Slice 0: Re-check the seams after N17 merges
-  - [ ] Step 0.1: Rebase and record the seams
+- [x] Slice 0: Re-check the seams after N17 merges
+  - [x] Step 0.1: Rebase and record the seams
 
 #### Wave 2
 
