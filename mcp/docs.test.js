@@ -62,6 +62,18 @@ const entryFor = (text, name) =>
 const linkTargets = (text) => [...text.matchAll(/\]\(([^)\s]+)\)/g)].map(([, target]) => target)
 
 describe('llms.txt', () => {
+  // The site the published schema lives on also serves the app and its help pages.
+  const SITE = new URL('..', PUBLISHED_SCHEMA_URL).href
+  const HELP_FOR_PEOPLE = ['vsm-primer', 'glossary']
+
+  it.each(HELP_FOR_PEOPLE)('links the %s help page under "Help for people"', (slug) => {
+    expect(linkTargets(section(LLMS, 'Help for people'))).toContain(`${SITE}#/help/${slug}`)
+  })
+
+  it('says the help pages need a browser', () => {
+    expect(section(LLMS, 'Help for people')).toContain('need a browser')
+  })
+
   it('is in the llms.txt format: an H1, then a blockquote summary', () => {
     const lines = LLMS.split('\n')
     expect(lines[0]).toMatch(/^# \S/)

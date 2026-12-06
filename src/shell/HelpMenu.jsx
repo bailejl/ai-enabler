@@ -1,48 +1,31 @@
-import { glossary } from './glossary.js'
+import HelpLink from './help/HelpLink.jsx'
+import { HELP_SLUG, helpPage, INDEX_TITLE } from './help/pages.js'
 
-const howToUse = [
-  'Connect steps by dragging from the edge of one step to another step.',
-  'Delete a step or a connection by selecting it and pressing Backspace or Delete.',
-  'Export saves the map as a file. Import loads a saved file.',
-  'A working day is 8 hours, and all durations use it.',
-  'Ratings read On target, Watch, or Needs attention. The Glossary explains each.',
-  'Projects save automatically in this browser after every change.',
-  'With one project open in two tabs, the last change wins.',
-  "Clearing this site's data deletes its projects. Export to keep a copy.",
-]
+// The index first, then the pages a project's reader needs most, in the order the menu shows them.
+const MENU_PAGES = [HELP_SLUG.MAP, HELP_SLUG.VSM_PRIMER, HELP_SLUG.GLOSSARY, HELP_SLUG.AI_TOOLS]
 
-const HELP_PLACEHOLDER = 'Help content is coming soon.'
+const MENU_LINKS = Object.freeze([
+  { text: INDEX_TITLE, slug: undefined },
+  ...MENU_PAGES.map((slug) => ({ text: helpPage(slug).title, slug })),
+])
 
-function Section({ title, children }) {
-  return (
-    <details className="menu__section">
-      <summary className="menu__summary">{title}</summary>
-      <div className="menu__body">{children}</div>
-    </details>
-  )
-}
-
-export default function HelpMenu() {
+/**
+ * The project route's left Help navigation: links to the help index and four help pages. On the
+ * project route, `onLinkClick` is the leave guard's `guardLink`.
+ * @param {{ onLinkClick?: (event: Event) => void }} props
+ */
+export default function HelpMenu({ onLinkClick }) {
   return (
     <nav aria-label="Help" className="menu">
-      <Section title="How to use">
-        {howToUse.map((line) => (
-          <p key={line}>{line}</p>
+      <ul className="menu__links">
+        {MENU_LINKS.map(({ text, slug }) => (
+          <li key={text}>
+            <HelpLink slug={slug} onClick={onLinkClick}>
+              {text}
+            </HelpLink>
+          </li>
         ))}
-      </Section>
-      <Section title="Glossary">
-        <dl>
-          {glossary.map(({ term, definition }) => (
-            <div key={term} className="menu__entry">
-              <dt>{term}</dt>
-              <dd>{definition}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-      <Section title="Help">
-        <p>{HELP_PLACEHOLDER}</p>
-      </Section>
+      </ul>
     </nav>
   )
 }
