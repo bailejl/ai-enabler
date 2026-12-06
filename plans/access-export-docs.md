@@ -723,11 +723,11 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 2
 
-- [ ] Slice 1: Record buffer and JSONL
-  - [ ] Step 1.1: toJsonl
-  - [ ] Step 1.2: Buffer in the sink
-- [ ] Slice 2: The clipboard code
-  - [ ] Step 2.1: APP_CLIPBOARD_BLOCKED and its guide
+- [x] Slice 1: Record buffer and JSONL
+  - [x] Step 1.1: toJsonl
+  - [x] Step 1.2: Buffer in the sink
+- [x] Slice 2: The clipboard code
+  - [x] Step 2.1: APP_CLIPBOARD_BLOCKED and its guide
 
 #### Wave 3
 
