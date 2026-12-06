@@ -5,6 +5,7 @@ import { toDocumentTitle } from '../documentTitle.js'
 import HelpView from './HelpView.jsx'
 import { HELP_SLUG, helpPage, helpTitle } from './pages.js'
 import { problemHeading } from './problems.js'
+import { escaped } from './testHelpers.js'
 
 const PROBLEMS_CODE = 'CONN_LOOP'
 
@@ -18,8 +19,6 @@ const currentOf = (markup, name) => {
   return /aria-current="([^"]*)"/.exec(link)?.[1] ?? null
 }
 const skipHref = (markup) => /<a [^>]*href="([^"]*)"[^>]*>Skip to page<\/a>/.exec(markup)[1]
-
-const escaped = (text) => text.replaceAll("'", '&#x27;')
 
 describe('HelpView on a problem code page', () => {
   test.each(CATALOG_CODES)('%s has the one h1 "<CODE>: <title>"', (code) => {

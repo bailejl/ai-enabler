@@ -49,6 +49,14 @@ describe('parseGuide', () => {
     ])
   })
 
+  it('reads a multi-digit step number as a step and strips it', () => {
+    const steps = Array.from({ length: 10 }, (_, at) => `${at + 1}. Step ${at + 1}.`).join('\n')
+    const [block] = blocksOf(guide('Text.', steps), 1)
+    expect(block.type).toBe('list')
+    expect(block.items).toHaveLength(10)
+    expect(block.items[9]).toEqual([{ text: 'Step 10.' }])
+  })
+
   it('does not turn a numbered step into a paragraph that keeps its number', () => {
     const [block] = blocksOf(guide('Text.', '1. Only step.'), 1)
     expect(block.type).toBe('list')
@@ -100,6 +108,11 @@ describe('parseGuide', () => {
   it('returns empty blocks for a section the text lacks', () => {
     const sections = parseGuide('# CODE: Title\n\n## What it means\n\nText.')
     expect(sections.map(({ blocks }) => blocks.length)).toEqual([1, 0, 0])
+  })
+
+  it('returns empty blocks for all three sections when the text is only the title line', () => {
+    const sections = parseGuide('# CODE: Title')
+    expect(sections.map(({ blocks }) => blocks)).toEqual([[], [], []])
   })
 
   it('reads a CRLF guide like an LF one', () => {

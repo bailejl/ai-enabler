@@ -50,6 +50,14 @@ describe('groupProblems', () => {
 })
 
 describe('problemHeading', () => {
+  test.each([
+    ['CONN_LOOP', 'CONN_LOOP: Connections form a loop'],
+    ['FILE_NOT_JSON', 'FILE_NOT_JSON: File is not JSON'],
+    ['APP_CLIPBOARD_BLOCKED', 'APP_CLIPBOARD_BLOCKED: Diagnostics could not be copied'],
+  ])('%s reads %j', (code, heading) => {
+    expect(problemHeading(code)).toBe(heading)
+  })
+
   test.each(CATALOG_CODES)('%s reads "<code>: <title>"', (code) => {
     expect(problemHeading(code)).toBe(`${code}: ${catalogEntry(code).title}`)
   })

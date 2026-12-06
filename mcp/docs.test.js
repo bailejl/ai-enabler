@@ -78,6 +78,7 @@ describe('llms.txt', () => {
     const line = section(LLMS, 'Help for people')
       .split('\n')
       .find((entry) => entry.includes(`${SITE}#/help/problems)`))
+    expect(line).toBeDefined()
     expect(line).toContain('needs a browser')
     expect(line).toContain('`get_repair_guide`')
   })

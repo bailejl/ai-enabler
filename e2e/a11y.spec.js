@@ -27,7 +27,9 @@ const MIN_NON_TEXT_CONTRAST = 3
 const MIN_FOCUS_STROKE_PX = 3
 const MAX_TAB_PRESSES = 40
 const MAX_DIALOG_TAB_PRESSES = 6
-const MAX_PAGE_TAB_PRESSES = 80
+// The Problems index has about 76 tab stops, one link per catalog code, and E3a adds more codes.
+// This is the cap on presses, not the count reached, so it only needs to stay well above that.
+const MAX_PAGE_TAB_PRESSES = 150
 const NARROW_VIEWPORT = { width: 320, height: 640 }
 const STACKING_BREAKPOINT_WIDTH = 640
 const LONG_PROJECT_NAME_LENGTH = 100

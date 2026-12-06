@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import catalog from './catalog.json' with { type: 'json' }
 import { CATALOG_CODES, catalogEntry, docsFor, isCatalogCode, problem } from './problem.js'
-import { problemHash } from './problemHash.js'
 
 describe('problem', () => {
   it('returns code, severity, message and fix from the catalog for a known code', () => {
@@ -25,7 +24,10 @@ describe('problem', () => {
     expect(docsFor('CONN_LOOP')).toBe('#/help/problems/CONN_LOOP')
   })
 
-  it.each([catalogEntry, docsFor])('%o throws on a code that is not in the catalog', (lookup) => {
+  it.each([
+    ['catalogEntry', catalogEntry],
+    ['docsFor', docsFor],
+  ])('%s throws on a code that is not in the catalog', (_name, lookup) => {
     expect(() => lookup('toString')).toThrow('Unknown diagnostic code: toString')
   })
 
@@ -133,7 +135,7 @@ describe('catalog', () => {
     (code, entry) => {
       expect(entry.summary).not.toMatch(/\n/)
       expect(entry.fix).not.toMatch(/\n/)
-      expect(entry.docs).toBe(problemHash(code))
+      expect(entry.docs).toBe(`#/help/problems/${code}`)
     },
   )
 
@@ -163,7 +165,7 @@ describe('catalog', () => {
       owner: 'app',
       status: 'active',
       since: '0.1.0',
-      docs: problemHash(code),
+      docs: `#/help/problems/${code}`,
     })
   })
 

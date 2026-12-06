@@ -3,11 +3,7 @@ import { GUIDES_FOLDER, readGuides } from '../../flow/diagnostics/readGuides.js'
 import { GUIDE_TEXTS, guideText } from './guideTexts.js'
 
 describe('GUIDE_TEXTS', () => {
-  test('the browser bundle holds the guides the MCP server reads, code for code', () => {
-    expect(Object.keys(GUIDE_TEXTS).toSorted()).toEqual(Object.keys(readGuides(GUIDES_FOLDER)))
-  })
-
-  test('each guide is the same text the MCP server reads', () => {
+  test('the browser bundle holds the guides the MCP server reads, code for code, text for text', () => {
     expect(GUIDE_TEXTS).toEqual(readGuides(GUIDES_FOLDER))
   })
 })

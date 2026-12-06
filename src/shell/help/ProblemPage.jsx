@@ -5,10 +5,9 @@ import HelpLink from './HelpLink.jsx'
 import { guideText } from './guideTexts.js'
 import { HELP_SLUG } from './pages.js'
 
+// A line's parts as React text and `code` elements. Only React text: a guide's `<` stays a `<`.
 // The guide's parts, blocks and items are read-only lists that never reorder, so an index is a
 // stable key.
-
-// A line's parts as React text and `code` elements. Only React text: a guide's `<` stays a `<`.
 function InlineParts({ parts }) {
   return parts.map((part, index) =>
     part.code === undefined ? (

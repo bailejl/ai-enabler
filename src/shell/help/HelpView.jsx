@@ -42,9 +42,10 @@ const headingOf = (entry, code) => {
 }
 
 /**
- * A help route: the index at `#/help`, one registry page, or one problem code's page. It follows the other pages with no
- * map: no app header, the page's own heading focused when it opens (first load included) and on
- * every hash change that lands on it, its own tab title and announcer, and a way back home.
+ * A help route: the index at `#/help`, one registry page, or one problem code's page. It follows
+ * the other pages with no map: no app header, the page's own heading focused when it opens (first
+ * load included) and on every hash change that lands on it, its own tab title and announcer, and a
+ * way back home.
  * @param {{ slug?: string, code?: string }} props The registry slug, or none for the index; a
  *   catalog code only with the problems slug.
  */

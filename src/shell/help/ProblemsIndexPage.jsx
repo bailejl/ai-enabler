@@ -3,6 +3,8 @@ import HelpLink from './HelpLink.jsx'
 import { HELP_SLUG } from './pages.js'
 import { groupProblems, problemHeading } from './problems.js'
 
+// Grouped at import on purpose: a catalog code with a new prefix and no group should fail loudly,
+// not render a page that silently omits it. The real-catalog unit test catches it in CI.
 const GROUPS = groupProblems(CATALOG_CODES)
 
 /**

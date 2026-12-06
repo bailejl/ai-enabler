@@ -2,15 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import { CATALOG_CODES, catalogEntry } from '../../flow/diagnostics/problem.js'
 import ProblemPage, { GuideSections } from './ProblemPage.jsx'
-
-// The markup escapes text, so expected strings are escaped the same way.
-const escaped = (text) =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#x27;')
+import { escaped } from './testHelpers.js'
 
 const H3_COUNT = 3
 const PLACEHOLDER = /\{\w+\}/

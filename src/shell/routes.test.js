@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest'
-import { problemHash, PROBLEMS_HASH } from '../flow/diagnostics/problemHash.js'
 import { ROUTE, resolveHash, rewriteTarget, toHash } from './routes.js'
 
 const home = { name: ROUTE.HOME }
@@ -78,9 +77,9 @@ describe('toHash', () => {
     expect(toHash(helpRoute('glossary'))).toBe('#/help/glossary')
   })
 
-  test('problems builds PROBLEMS_HASH, and a code builds problemHash', () => {
-    expect(toHash(problemsRoute)).toBe(PROBLEMS_HASH)
-    expect(toHash(problemRoute('CONN_LOOP'))).toBe(problemHash('CONN_LOOP'))
+  test('problems builds its page address, and a code builds its own page address', () => {
+    expect(toHash(problemsRoute)).toBe('#/help/problems')
+    expect(toHash(problemRoute('CONN_LOOP'))).toBe('#/help/problems/CONN_LOOP')
   })
 
   test.each([

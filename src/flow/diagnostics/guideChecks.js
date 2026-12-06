@@ -160,7 +160,10 @@ export const noToolProblems = (code, text) => {
   ]
 }
 
-/** A backticked span; group 1 is its content. */
+/**
+ * A backticked span; group 1 is its content. It is global, so use it only with split, matchAll
+ * and replace, never `.test()`, which would carry `lastIndex` between calls.
+ */
 export const BACKTICKED_SPAN = /`([^`\n]+)`/g
 
 /**

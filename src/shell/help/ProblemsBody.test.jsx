@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { CATALOG_CODES } from '../../flow/diagnostics/problem.js'
 import ProblemsBody from './ProblemsBody.jsx'
 import { PROBLEM_GROUPS, groupProblems, problemHeading } from './problems.js'
+import { escaped } from './testHelpers.js'
 
 const hrefOf = (code) => `href="#/help/problems/${code}"`
 
@@ -24,9 +25,7 @@ describe('ProblemsBody without a code', () => {
 
   test('each link reads "<CODE>: <title>"', () => {
     CATALOG_CODES.forEach((code) =>
-      expect(markup).toContain(
-        `<a ${hrefOf(code)}>${problemHeading(code).replaceAll("'", '&#x27;')}</a>`,
-      ),
+      expect(markup).toContain(`<a ${hrefOf(code)}>${escaped(problemHeading(code))}</a>`),
     )
   })
 
