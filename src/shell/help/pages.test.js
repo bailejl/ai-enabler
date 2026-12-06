@@ -22,6 +22,7 @@ const SPEC_SLUGS = [
   'glossary',
   'troubleshooting',
   'report-a-problem',
+  'problems',
   'whats-new',
 ]
 const SLUGS = HELP_PAGES.map(({ slug }) => slug)
@@ -118,6 +119,18 @@ describe('the Report a problem page', () => {
   })
 })
 
+describe('the Problems page', () => {
+  test('is "Problems" under About, right after report-a-problem, with no skills', () => {
+    expect(helpPage('problems')).toMatchObject({
+      title: 'Problems',
+      summary: 'Every problem code, what it means and what to do.',
+      group: 'About',
+      skills: [],
+    })
+    expect(SLUGS.indexOf('problems')).toBe(SLUGS.indexOf('report-a-problem') + 1)
+  })
+})
+
 describe('the VSM primer page', () => {
   test('is "VSM primer" under Learn VSM, before the glossary, with no skills', () => {
     expect(helpPage('vsm-primer')).toMatchObject({
@@ -138,15 +151,32 @@ describe('resolveHelpPath', () => {
     expect(resolveHelpPath(['glossary'])).toEqual({ page: helpPage('glossary') })
   })
 
-  test.each([
-    [['nope']],
-    [['Glossary']],
-    [['problems']],
-    [['problems', 'X']],
-    [['glossary', 'extra']],
-    [['']],
-    [['glossary', '']],
-  ])('%j names no page', (segments) => {
-    expect(resolveHelpPath(segments)).toBeNull()
+  test('problems alone is its page, with no code', () => {
+    expect(resolveHelpPath(['problems'])).toEqual({ page: helpPage('problems') })
   })
+
+  test('problems and a catalog code is the page with that code', () => {
+    expect(resolveHelpPath(['problems', 'CONN_LOOP'])).toEqual({
+      page: helpPage('problems'),
+      code: 'CONN_LOOP',
+    })
+  })
+
+  test.each([
+    [['problems', 'X']],
+    [['problems', 'conn_loop']],
+    [['problems', '__proto__']],
+    [['problems', ' ']],
+    [['problems', '']],
+    [['problems', 'CONN_LOOP', 'x']],
+  ])('%j is the problems page with no code', (segments) => {
+    expect(resolveHelpPath(segments)).toEqual({ page: helpPage('problems') })
+  })
+
+  test.each([[['nope']], [['Glossary']], [['glossary', 'extra']], [['']], [['glossary', '']]])(
+    '%j names no page',
+    (segments) => {
+      expect(resolveHelpPath(segments)).toBeNull()
+    },
+  )
 })

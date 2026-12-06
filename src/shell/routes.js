@@ -2,6 +2,7 @@
 // views rather than modelling a value stream. GitHub Pages serves only index.html, so every
 // route sits after the `#`.
 
+import { problemHash } from '../flow/diagnostics/problemHash.js'
 import { resolveHelpPath } from './help/pages.js'
 
 export const ROUTE = Object.freeze({ HOME: 'home', PROJECT: 'project', HELP: 'help' })
@@ -42,8 +43,9 @@ const resolveHelpHash = (rest = '') => {
   const segments = helpSegments(rest)
   const resolved = segments && resolveHelpPath(segments)
   if (!resolved?.page) return HELP_INDEX
-  const { slug } = resolved.page
-  return { route: { name: ROUTE.HELP, slug }, hash: `${HELP_PREFIX}${slug}` }
+  const { code } = resolved
+  const route = { name: ROUTE.HELP, slug: resolved.page.slug, ...(code && { code }) }
+  return { route, hash: toHash(route) }
 }
 
 // Returns the route for a `location.hash` value and its canonical hash. A project id keeps
@@ -61,7 +63,10 @@ export const resolveHash = (hash) => {
 
 export const toHash = (route) => {
   if (route.name === ROUTE.PROJECT) return `${PROJECT_PREFIX}${encodeURIComponent(route.id)}`
-  if (route.name === ROUTE.HELP) return route.slug ? `${HELP_PREFIX}${route.slug}` : HELP_HASH
+  if (route.name === ROUTE.HELP) {
+    if (route.code) return problemHash(route.code)
+    return route.slug ? `${HELP_PREFIX}${route.slug}` : HELP_HASH
+  }
   return HOME_HASH
 }
 

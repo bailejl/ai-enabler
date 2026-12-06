@@ -27,5 +27,7 @@ export const HELP_BODIES = Object.freeze({
   [HELP_SLUG.GLOSSARY]: GlossaryPage,
   [HELP_SLUG.TROUBLESHOOTING]: TroubleshootingPage,
   [HELP_SLUG.REPORT_A_PROBLEM]: ReportProblemPage,
+  // Placeholder until Step 4.4 adds the problems index and problem pages.
+  [HELP_SLUG.PROBLEMS]: () => null,
   [HELP_SLUG.WHATS_NEW]: () => <WhatsNewPage changelog={changelog} />,
 })
