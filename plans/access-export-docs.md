@@ -334,7 +334,7 @@ Feature: Report a problem
 ### Slice 4: Problem pages
 
 **Depends-on:** 3
-**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/flow/diagnostics/problem.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/ProblemsBody.jsx`, `src/shell/help/ProblemsBody.test.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/help/HelpView.test.jsx`, `src/App.jsx`, `e2e/help.js`, `src/shell/routes.js`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
+**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/flow/diagnostics/problem.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/ProblemsBody.jsx`, `src/shell/help/ProblemsBody.test.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/help/HelpView.test.jsx`, `src/App.jsx`, `e2e/help.js`, `src/shell/routes.js`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`, `e2e/a11y.spec.js`, `src/shell/help/bodies.test.js`, `src/shell/help/testHelpers.js`
 
 **Behavior:**
 
@@ -411,7 +411,7 @@ Feature: A help page for every problem code
     # Still passes if: a numbered item rendered as a paragraph with its "1." kept
     Given guide text with a section heading, a paragraph, a 2-item numbered list and "`inline code`"
     When it is rendered
-    Then the page has one h3, one paragraph, an ordered list with 2 items, and a code element holding "inline code"
+    Then the page has the three section h3s, one paragraph, an ordered list with 2 items, and a code element holding "inline code"
 
   Scenario: Guide text is never HTML
     # Still passes if: the text was escaped but a real img element was also appended
@@ -730,6 +730,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
   - N17's `problems/X` rows: `src/shell/routes.test.js:44,45,99`, `src/shell/help/pages.test.js` (the `['problems']` rows), `e2e/help.spec.js:69`.
   - Merged base: `npm test` 3342 passed, `npm run test:e2e` 413 passed.
   - Main's decision (2026-12-06): build PR A now; Slice 4 and PR B wait for a plan-review re-run on the two shape differences.
+- Slice 4 build notes: N17's `#/help/problems/X` row moved from `e2e/help.spec.js` into `e2e/problem-pages.spec.js`'s unknown-hash rows; `#/help/problems/%E0` (undecodable) goes to `#/help`, like N17's other undecodable paths. `e2e/a11y.spec.js` tab limit raised for the Problems index's ~76 stops.
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
 - Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
 - Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; approved 2026-12-05.
@@ -777,12 +778,12 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 4
 
-- [ ] Slice 4: Problem pages
-  - [ ] Step 4.1: problemHash and the docs rewrite
-  - [ ] Step 4.2: Guide parser
-  - [ ] Step 4.3: Problem routes and grouping
-  - [ ] Step 4.4: Index and problem pages
-  - [ ] Step 4.5: llms.txt link
+- [x] Slice 4: Problem pages
+  - [x] Step 4.1: problemHash and the docs rewrite
+  - [x] Step 4.2: Guide parser
+  - [x] Step 4.3: Problem routes and grouping
+  - [x] Step 4.4: Index and problem pages
+  - [x] Step 4.5: llms.txt link
 
 #### Wave 5
 
