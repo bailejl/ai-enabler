@@ -201,6 +201,7 @@ test('the page says what the records hold, the three steps and the new-issue lin
   await expect(body).toContainText(
     'codes, severities, app version, a session id and times; never map content, names or file text',
   )
+  await expect(body).toContainText('A development build also adds the error message and stack.')
   await expect(body).toContainText('Records are kept only until you reload or close this tab.')
   await expect(body.getByRole('listitem')).toHaveText([
     'Copy or download the diagnostics below.',

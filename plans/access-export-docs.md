@@ -190,7 +190,7 @@ Feature: The catalog names the clipboard failure
 ### Slice 3: Report a problem page
 
 **Depends-on:** 1, 2
-**Files:** `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`, `src/shell/download.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/HelpMenu.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`, `CHANGELOG.md`
+**Files:** `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`, `src/shell/download.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/HelpMenu.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`, `e2e/a11y.spec.js`, `e2e/shell.spec.js`, `e2e/views.js`, `src/shell/HelpMenu.test.jsx`, `src/flow/copyOutcome.js`, `src/flow/copyOutcome.test.js`, `src/shell/help/copyOutcome.js`, `CHANGELOG.md`
 
 **Behavior:**
 
@@ -731,12 +731,12 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 3
 
-- [ ] Slice 3: Report a problem page
-  - [ ] Step 3.1: Copy wording
-  - [ ] Step 3.2: Clipboard helper
-  - [ ] Step 3.3: Report page state
-  - [ ] Step 3.4: The page
-  - [ ] Step 3.5: Links into the page and changelog
+- [x] Slice 3: Report a problem page
+  - [x] Step 3.1: Copy wording
+  - [x] Step 3.2: Clipboard helper
+  - [x] Step 3.3: Report page state
+  - [x] Step 3.4: The page
+  - [x] Step 3.5: Links into the page and changelog
 
 #### Wave 4
 

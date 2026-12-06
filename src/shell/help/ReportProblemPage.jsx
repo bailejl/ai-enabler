@@ -32,8 +32,9 @@ export default function ReportProblemPage({ announce }) {
       <section>
         <h2>What is in the records</h2>
         <p>
-          Records hold codes, severities, app version, a session id and times; never map content,
-          names or file text.
+          In the published app, records hold codes, severities, app version, a session id and times;
+          never map content, names or file text. A development build also adds the error message and
+          stack.
         </p>
         <p>Records are kept only until you reload or close this tab.</p>
       </section>
