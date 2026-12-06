@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A lasting "Not saved in this browser" notice while the browser keeps no projects or a save fails, and a prompt before leaving a project whose last change is not saved.
 - Project type, software or office, chosen when a project is created and fixed after that. Cards and the project header show it. A card's "Duplicate as" copies a project as the other type. `create_project` takes an optional `type` (default software).
 - In-app help section at `#/help`: a page for each feature, a VSM primer, a glossary, install steps for the AI tools and skills that work with the app, and a footer with the app version and a What's new page. The project header and left menu link to it.
+- Report a problem help page: copy or download the diagnostics the app recorded since the page loaded, then paste or attach them to a new GitHub issue. The left Help menu and the troubleshooting page link to it.
 
 ### Changed
 

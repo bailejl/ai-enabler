@@ -13,13 +13,14 @@ describe('HelpMenu', () => {
     expect(markup).toMatch(/^<nav aria-label="Help"/)
   })
 
-  test('links the index and four help pages, in order', () => {
+  test('links the index and five help pages, in order', () => {
     expect(links).toEqual([
       ['Help', '#/help'],
       ['The map', '#/help/map'],
       ['VSM primer', '#/help/vsm-primer'],
       ['Glossary', '#/help/glossary'],
       ['AI tools and skills', '#/help/ai-tools'],
+      ['Report a problem', '#/help/report-a-problem'],
     ])
   })
 

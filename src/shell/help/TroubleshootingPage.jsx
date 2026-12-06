@@ -87,6 +87,13 @@ export default function TroubleshootingPage() {
           reloading it asks first. Export the project to keep it.
         </p>
       </section>
+      <section>
+        <h2>Reporting a problem</h2>
+        <p>
+          To report a problem, copy or download the diagnostics from{' '}
+          <HelpLink slug={HELP_SLUG.REPORT_A_PROBLEM}>Report a problem</HelpLink>.
+        </p>
+      </section>
     </>
   )
 }

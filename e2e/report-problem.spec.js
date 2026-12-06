@@ -6,7 +6,14 @@ import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
 import { flushConsole, recordsIn, waitForRecords } from './console.js'
 import { openHelp } from './help.js'
-import { asUpload, chooseFile, importStatus, openStarterProject, readFixture } from './views.js'
+import {
+  asUpload,
+  chooseFile,
+  expectHash,
+  importStatus,
+  openStarterProject,
+  readFixture,
+} from './views.js'
 
 const REPORT_SLUG = HELP_SLUG.REPORT_A_PROBLEM
 const REPORT_TITLE = 'Report a problem'
@@ -375,4 +382,31 @@ test.describe('the page meets the shell checks at 320 px', () => {
       await expectShellChecks(page, outside)
     })
   }
+})
+
+test.describe('the page is reachable', () => {
+  const REPORT_HASH = `#/help/${REPORT_SLUG}`
+  const TROUBLESHOOTING_TITLE = 'When something goes wrong'
+
+  test('from the Help menu on a project page', async ({ page }) => {
+    await openStarterProject(page)
+
+    await page
+      .getByRole('navigation', { name: 'Help' })
+      .getByRole('link', { name: REPORT_TITLE, exact: true })
+      .click()
+
+    await expectHash(page, REPORT_HASH)
+    await expect(page.getByRole('heading', { level: 1, name: REPORT_TITLE })).toBeFocused()
+  })
+
+  test('from "When something goes wrong"', async ({ page }) => {
+    await openHelp(page, HELP_SLUG.TROUBLESHOOTING)
+    await expect(page.getByRole('heading', { level: 1, name: TROUBLESHOOTING_TITLE })).toBeVisible()
+
+    await page.getByRole('main').getByRole('link', { name: REPORT_TITLE, exact: true }).click()
+
+    await expectHash(page, REPORT_HASH)
+    await expect(page.getByRole('heading', { level: 1, name: REPORT_TITLE })).toBeFocused()
+  })
 })

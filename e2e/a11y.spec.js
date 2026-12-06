@@ -235,7 +235,7 @@ test.describe('the keyboard reaches every control', () => {
     expect(visited).toEqual(expect.arrayContaining(mainPageStops.map((stop) => stop.identity)))
   })
 
-  test('tabbing the help menu visits its five links in order', async ({ page }) => {
+  test('tabbing the help menu visits its six links in order', async ({ page }) => {
     await openStarterView(page)
     await page.getByRole('navigation', { name: 'Help' }).getByRole('link').first().focus()
     const visited = await tabIdentities(page, HELP_MENU_LINK_NAMES.length - 1)

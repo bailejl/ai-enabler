@@ -2,7 +2,13 @@ import HelpLink from './help/HelpLink.jsx'
 import { HELP_SLUG, helpPage, INDEX_TITLE } from './help/pages.js'
 
 // The index first, then the pages a project's reader needs most, in the order the menu shows them.
-const MENU_PAGES = [HELP_SLUG.MAP, HELP_SLUG.VSM_PRIMER, HELP_SLUG.GLOSSARY, HELP_SLUG.AI_TOOLS]
+const MENU_PAGES = [
+  HELP_SLUG.MAP,
+  HELP_SLUG.VSM_PRIMER,
+  HELP_SLUG.GLOSSARY,
+  HELP_SLUG.AI_TOOLS,
+  HELP_SLUG.REPORT_A_PROBLEM,
+]
 
 const MENU_LINKS = Object.freeze([
   { text: INDEX_TITLE, slug: undefined },
@@ -10,7 +16,7 @@ const MENU_LINKS = Object.freeze([
 ])
 
 /**
- * The project route's left Help navigation: links to the help index and four help pages. On the
+ * The project route's left Help navigation: links to the help index and five help pages. On the
  * project route, `onLinkClick` is the leave guard's `guardLink`.
  * @param {{ onLinkClick?: (event: Event) => void }} props
  */
