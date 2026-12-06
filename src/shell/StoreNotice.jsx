@@ -1,9 +1,6 @@
 import { useEffect } from 'react'
-import { NOT_SAVED_NOTICE, showsStoreNotice, storeNoticeText } from '../flow/storeStatus.js'
+import { showsStoreNotice, storeNoticeText } from '../flow/storeStatus.js'
 import { STORE_STATUS, useStore } from './StoreProvider.jsx'
-
-// The "Not saved in this browser" text, for pages that quote it.
-export const STORE_NOTICE_TEXT = NOT_SAVED_NOTICE
 
 // While the notice shows, closing or reloading the tab asks first: the work exists only here.
 const askBeforeUnload = (event) => {
@@ -14,8 +11,10 @@ const askBeforeUnload = (event) => {
 
 /**
  * The lasting storage notice, on every page (see `storeNoticeText`): "This tab is out of date"
- * once a newer version of the app took the storage over, else "Not saved in this browser" while
- * the browser keeps no projects or the open project's last save failed.
+ * once a newer version of the app took the storage over; else, with a project open that another
+ * tab changed or deleted, that code's message; else "Not saved in this browser" while the browser
+ * keeps no projects or the open project's last save failed. The status region stays mounted with
+ * no text, so a screen reader announces the notice when it appears.
  * @param {{ openId?: string | null, className?: string }} props openId is the open project's id.
  */
 export default function StoreNotice({ openId = null, className = '' }) {
@@ -29,10 +28,9 @@ export default function StoreNotice({ openId = null, className = '' }) {
     window.addEventListener('beforeunload', askBeforeUnload)
     return () => window.removeEventListener('beforeunload', askBeforeUnload)
   }, [hasUnsavedWork])
-  if (text === null) return null
   return (
-    <p role="status" className={`store-notice ${className}`.trim()}>
-      {text}
-    </p>
+    <div role="status" className={`store-notice-region ${className}`.trim()}>
+      {text !== null && <p className="store-notice">{text}</p>}
+    </div>
   )
 }

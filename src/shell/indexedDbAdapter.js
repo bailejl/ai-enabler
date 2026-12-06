@@ -1,6 +1,11 @@
-import { STORE_OUTDATED_ERROR } from '../flow/projectStore.js'
 import { STORE_LAYOUT } from '../flow/storeLayout.js'
-import { checkPut, revisionOf } from '../flow/storeRevision.js'
+import {
+  STORE_OUTDATED_ERROR,
+  checkPut,
+  isStored,
+  revisionOf,
+  tombstoneOf,
+} from '../flow/storeRevision.js'
 
 const { database, version, indexStore, filesStore } = STORE_LAYOUT
 
@@ -11,11 +16,31 @@ const requestResult = (request) =>
     request.onerror = () => reject(request.error)
   })
 
+const outdatedError = () =>
+  Object.assign(new Error('a newer version of the app holds the projects database'), {
+    name: STORE_OUTDATED_ERROR,
+  })
+
+// A transaction over both stores, or the error for a connection that is closed. This tab closes
+// its connection only when a newer version of the app asks (see openProjectsDatabase), so a closed
+// one means this tab is out of date.
+const openTransaction = (db, mode) => {
+  try {
+    return { transaction: db.transaction([indexStore, filesStore], mode) }
+  } catch (error) {
+    return { error: error?.name === 'InvalidStateError' ? outdatedError() : error }
+  }
+}
+
 // Runs `work` in one transaction over both stores, settling only when the transaction does: a
 // write resolves on `complete`, so a write the browser aborts halfway rejects and leaves nothing.
 const inTransaction = (db, mode, work) =>
   new Promise((resolve, reject) => {
-    const transaction = db.transaction([indexStore, filesStore], mode)
+    const { transaction, error } = openTransaction(db, mode)
+    if (error) {
+      reject(error)
+      return
+    }
     const results = { value: undefined }
     transaction.oncomplete = () => resolve(results.value)
     transaction.onerror = () => reject(transaction.error)
@@ -39,11 +64,15 @@ const inTransaction = (db, mode, work) =>
 
 /**
  * Opens the projects database, creating its stores on first use. Rejects when the browser will
- * not open it: `open` throws, or fires `error` or `blocked`.
+ * not open it: `open` throws, or fires `error` or `blocked`. When a newer version of the app opens
+ * the database in another tab, the connection closes so that tab need not wait, and
+ * `onVersionChange` is called; every later call of an adapter over it rejects with
+ * STORE_OUTDATED_ERROR.
  * @param {IDBFactory} factory
+ * @param {{ onVersionChange?: () => void }} [options]
  * @returns {Promise<IDBDatabase>}
  */
-export const openProjectsDatabase = (factory) =>
+export const openProjectsDatabase = (factory, { onVersionChange = () => {} } = {}) =>
   new Promise((resolve, reject) => {
     const request = factory.open(database, version)
     request.onupgradeneeded = () => {
@@ -65,37 +94,27 @@ export const openProjectsDatabase = (factory) =>
         return
       }
       // A newer version opened in another tab must not wait on this one.
-      db.onversionchange = () => db.close()
+      db.onversionchange = () => {
+        db.close()
+        onVersionChange()
+      }
       resolve(db)
     }
     request.onerror = () => fail(request.error)
     request.onblocked = () => fail(new Error('blocked'))
   })
 
-const outdatedError = () =>
-  Object.assign(new Error('a newer version of the app holds the projects database'), {
-    name: STORE_OUTDATED_ERROR,
-  })
-
 /**
- * The project store adapter over an open projects database (see memoryStoreAdapter.js for the
- * interface). Request-to-promise plumbing only: ordering and error mapping live in the store.
- * When a newer version of the app opens the database in another tab, the connection closes,
- * `onOutdated` is called once, and every later call rejects with STORE_OUTDATED_ERROR.
+ * The project store adapter over a database from openProjectsDatabase (see memoryStoreAdapter.js
+ * for the interface). Request-to-promise plumbing only: ordering and error mapping live in the
+ * store. Once the connection is closed, every call rejects with STORE_OUTDATED_ERROR.
  * @param {IDBDatabase} db
- * @param {{ onOutdated?: () => void }} [options]
  */
-export const createIndexedDbAdapter = (db, { onOutdated = () => {} } = {}) => {
-  const connection = { isOutdated: false }
-  db.onversionchange = () => {
-    db.close()
-    connection.isOutdated = true
-    onOutdated()
-  }
-  const run = (mode, work) =>
-    connection.isOutdated ? Promise.reject(outdatedError()) : inTransaction(db, mode, work)
+export const createIndexedDbAdapter = (db) => {
+  const run = (mode, work) => inTransaction(db, mode, work)
   return {
-    listIndex: () => run('readonly', ({ index }) => requestResult(index.getAll())),
+    listIndex: () =>
+      run('readonly', async ({ index }) => (await requestResult(index.getAll())).filter(isStored)),
     getFile: (id) => run('readonly', ({ files }) => requestResult(files.get(id))),
     getRecord: (id) =>
       run('readonly', async ({ index, files }) => {
@@ -103,13 +122,13 @@ export const createIndexedDbAdapter = (db, { onOutdated = () => {} } = {}) => {
           requestResult(index.get(id)),
           requestResult(files.get(id)),
         ])
-        return entry === undefined ? undefined : { text, revision: revisionOf(entry) }
+        return isStored(entry) ? { text, revision: revisionOf(entry) } : undefined
       }),
     // The check reads the entry inside the write's own transaction, waiting only on its request,
     // so no other tab's write can land between the check and the write.
-    put: (entry, text, { expect } = {}) =>
+    put: (entry, text, { expectedRevision } = {}) =>
       run('readwrite', async ({ index, files }) => {
-        const outcome = checkPut(await requestResult(index.get(entry.id)), expect)
+        const outcome = checkPut(await requestResult(index.get(entry.id)), expectedRevision)
         if (outcome.conflict) return outcome
         index.put({ ...entry, revision: outcome.revision })
         files.put(text, entry.id)
@@ -117,7 +136,8 @@ export const createIndexedDbAdapter = (db, { onOutdated = () => {} } = {}) => {
       }),
     remove: (id) =>
       run('readwrite', async ({ index, files }) => {
-        index.delete(id)
+        const stored = await requestResult(index.get(id))
+        if (isStored(stored)) index.put(tombstoneOf(stored))
         files.delete(id)
       }),
   }

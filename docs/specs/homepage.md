@@ -26,7 +26,7 @@ A new project is an empty map with a one-line hint; the six starter steps go awa
 **Components** (named for responsibility; `/plan` chooses files)
 
 1. **Project store, pure part** (`src/flow/`). Operations over an injected key-value adapter: `list`, `read(id)`, `write(id, text, meta)`, `remove(id)`, `has(id)`. It builds the index entry `{ id, name, modifiedAt }`, sorts the list, derives the duplicate's name, and picks the id for a homepage import. Unit tested with an in-memory adapter.
-2. **IndexedDB adapter** (`src/shell/`, thin). One database, `ai-enabler`, version 1, with two object stores in one transaction per write: `files` (id → save-file text) and `index` (id → `{ id, name, modifiedAt }`). The list reads only `index`, so it never loads every file; a stored file that fails to open shows its problem when it is opened. Its failures map to `STORE_` codes. Proven by e2e against the real browser.
+2. **IndexedDB adapter** (`src/shell/`, thin). One database, `ai-enabler`, with two object stores in one transaction per write: `files` (id → save-file text) and `index` (id → `{ id, name, modifiedAt, type, revision }`). Its version follows the save-file schema version (`DATABASE_VERSION_FOR_SCHEMA` in `src/flow/storeLayout.js`; version 2 since 0.2.0), and a removed project leaves a tombstone so its revision is never reused (see `plans/store-safety.md`). The list reads only `index`, so it never loads every file; a stored file that fails to open shows its problem when it is opened. Its failures map to `STORE_` codes. Proven by e2e against the real browser.
 3. **Homepage** (React). A heading "AI Enabler", a "Projects" list of cards, a sort control, "New project" and "Import project" buttons, and an empty state when nothing is saved. Each card shows the name and the modified date, opens the project, and has a menu: Rename, Duplicate, Replace from file, Export, Delete.
 4. **Project dialog** (React). One name field, used for create and rename. A rejected command shows its problems in the dialog and keeps it open.
 5. **Project route.** `#/projects/<id>` reads the stored text and runs the import pipeline (parse, upgrade, validate) into the in-memory project from R4. A missing id shows the not-found state; a stored file that fails the pipeline shows the cannot-open state. Both link home.
@@ -40,7 +40,7 @@ A new project is an empty map with a one-line hint; the six starter steps go awa
 - Follow `.claude/CLAUDE.md`: functional ES modules, logic in `src/flow/` with colocated Vitest tests, thin React.
 - No runtime dependency. A dev dependency (for example an IndexedDB fake) needs a reason in the plan.
 - No network calls. The store holds data only in this browser.
-- No schema change and no bump: `project.name` and `project.id` already exist. The parity mapping for `project.name` gains `rename_project.name`.
+- No save-file schema change and no bump: `project.name` and `project.id` already exist. (The database version later follows the schema version; see `plans/store-safety.md`.) The parity mapping for `project.name` gains `rename_project.name`.
 - Store operations (list, open, duplicate, delete, export) are not commands, so they never become MCP tools and need no `uiOnly` flag. **C** ("store operations, flagged UI-only")
 - Problem messages never hold a project name; names go in `untrusted`, as today.
 - PRs that touch `src/flow` or `mcp/` merge one at a time (bundle rule).
@@ -103,7 +103,7 @@ Citations: **I** = issue #27, **C** = E1 card or row 8, **S** = existing spec, *
 
 25. The e2e test "reloading after deleting Idea restores six steps and stores nothing" is replaced by AC11's reload test plus a check that IndexedDB holds exactly one database, `ai-enabler`. ui-shell AC27 and its "no browser storage" constraint are marked superseded by this spec. The ui-shell export-shape test (AC45) compares a fixture project's export instead of the removed starter. Pass: e2e and unit suites. (C; I)
 26. E2e tests that relied on the starter map seed a project from the six-step fixture first. The N13 route tests change to: `#/` shows the homepage, and a stored project's link survives a direct load and a reload. Pass: `npm run test:e2e`. (inference)
-27. The help menu's "How to use" list says that projects save automatically in this browser, and that with one project open in two tabs, a tab that falls behind asks you to reload before it saves again. Pass: e2e reads both lines. (C default "help says so"; changed 2026-12-05 by #54, see `plans/store-safety.md`: a tab that falls behind is refused and told, instead of the last change winning)
+27. The Projects help page (`src/shell/help/ProjectsPage.jsx`) says that projects save automatically in this browser, and that with one project open in two tabs, a tab that falls behind asks you to reload before it saves again. Pass: e2e reads both lines. (C default "help says so"; changed 2026-12-05 by #54, see `plans/store-safety.md`: a tab that falls behind is refused and told, instead of the last change winning)
 28. All homepage states (list, empty, dialog, not found, cannot open) pass the axe scan, and every control is reachable and usable by keyboard. Pass: e2e axe checks. (S ui-shell AC38–40)
 29. The header Import inside an open project follows the card-import rule: it asks first (AC33 wording, both names), replaces that project's map and name, keeps the open project's id, and saves. The file's id never replaces it, so ui-shell AC34's id swap is superseded. Pass: unit test on the import reducer; e2e imports a file with a different id and name, reloads, and finds the project at the same link. (Q 2026-11-22; S ui-shell AC33–36)
 
@@ -122,7 +122,7 @@ Citations: **I** = issue #27, **C** = E1 card or row 8, **S** = existing spec, *
 | --------------- | ----------------------------------------------------------------------------------------------------- | ------------ | ------------------ |
 | Project store   | The IndexedDB database `ai-enabler` that holds this browser's projects                                | `unverified` | E1 card; this spec |
 | Stored file     | One project's save-file text in the store, in the export form with `contentHash`                      | `verified`   | E1 card (accepted) |
-| Project index   | The store's `{ id, name, modifiedAt }` entry per project, read to build the list                      | `verified`   | E1 card (accepted) |
+| Project index   | The store's `{ id, name, modifiedAt, type, revision }` entry per project, read to build the list      | `verified`   | E1 card (accepted) |
 | Card            | One project's entry on the homepage, with its actions menu                                            | `unverified` | Issue #27          |
 | Homepage        | The `#/` route: the project list and its actions                                                      | `unverified` | Issue #27          |
 | Store operation | A store action that is not a command (list, open, duplicate, delete, export) and is never an MCP tool | `unverified` | E1 card            |

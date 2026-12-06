@@ -135,3 +135,9 @@ export const boxSelect = async (page, from, to) => {
 
 // Presses an arrow key; React Flow moves the selected step that has focus.
 export const pressArrow = (page, key) => page.keyboard.press(key)
+
+// Selects the step card titled `title` and deletes it with the keyboard.
+export const deleteStep = async (page, title) => {
+  await cardByTitle(page, title).click()
+  await page.keyboard.press('Backspace')
+}

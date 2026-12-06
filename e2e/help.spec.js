@@ -6,7 +6,7 @@ import { PACKAGE_VERSION } from './console.js'
 import { glossary } from '../src/shell/glossary.js'
 import { parseChangelog } from '../src/shell/help/changelog.js'
 import { HELP_GROUPS, HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
-import { cardByTitle, cards } from './canvas.js'
+import { cardByTitle, cards, deleteStep } from './canvas.js'
 import {
   forEachHelpPage,
   helpHeading,
@@ -162,10 +162,6 @@ test('a help page links home', async ({ page }) => {
 // The project view's header, which is the only header; help and the homepage have none.
 const headerHelpLink = (page) =>
   page.getByRole('banner').getByRole('link', { name: 'Help', exact: true })
-const deleteStep = async (page, title) => {
-  await cardByTitle(page, title).click()
-  await page.keyboard.press('Backspace')
-}
 
 test('the project header has a Help link to the help index', async ({ page }) => {
   await openStarterView(page)

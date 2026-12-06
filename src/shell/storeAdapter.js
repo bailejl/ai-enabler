@@ -17,8 +17,8 @@ export const openStoreAdapter = async ({
 } = {}) => {
   try {
     if (!factory) throw new Error('no indexedDB')
-    const db = await openProjectsDatabase(factory)
-    return { adapter: createIndexedDbAdapter(db, { onOutdated }), persistent: true, problems: [] }
+    const db = await openProjectsDatabase(factory, { onVersionChange: onOutdated })
+    return { adapter: createIndexedDbAdapter(db), persistent: true, problems: [] }
   } catch {
     return {
       adapter: createMemoryStoreAdapter(),

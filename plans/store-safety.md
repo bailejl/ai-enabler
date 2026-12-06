@@ -25,7 +25,7 @@ Approach stances:
 - [x] AC3 (#54): the revision check and the write run in one IndexedDB transaction; the memory adapter and the shared store contract (`storeContract.js`) cover the same rules
 - [x] AC4 (#54): rename reads, changes and writes in one queued store step; a save from another tab between the read and the write makes the rename fail with `STORE_CHANGED_ELSEWHERE`
 - [x] AC5 (#54): after any write or delete, other tabs are told over `BroadcastChannel`; the homepage reloads its list, and a project view whose project changed or was deleted shows a lasting notice and stops saving
-- [x] AC6 (#54): the help line "With one project open in two tabs, the last change wins." is replaced by "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.", with `e2e/shell.spec.js` asserting it
+- [x] AC6 (#54): the help line "With one project open in two tabs, the last change wins." is replaced by "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.", with `e2e/help-pages.spec.js` asserting it (the help-frame work moved the line to `src/shell/help/ProjectsPage.jsx`)
 - [x] AC7 (#56): a card's "Replace from file" uses the card chosen for that file; a later card pick whose file is still being chosen or was cancelled does not change it
 - [x] AC8 (#57): `STORE_LAYOUT.version` is 2, so opening the app closes the database in tabs from older builds and their saves fail
 - [x] AC9 (#57): a unit test maps each save-file schema version to a database version and fails when `CURRENT_SCHEMA_VERSION` has no entry, so the next schema change forces a database bump
@@ -171,7 +171,7 @@ Scenario: Both adapters check and write in one step
 ### Slice 4: Tell the other tabs (#54 UX)
 
 **Depends-on:** Slice 3
-**Files:** `src/shell/storeChannel.js` (new), `src/shell/StoreProvider.jsx`, `src/shell/useHomepage.js`, `src/shell/useProject.js`, `src/flow/storeStatus.js`, `src/shell/HelpMenu.jsx`, `e2e/shell.spec.js`, `e2e/two-tabs.spec.js` (new), `docs/specs/homepage.md`
+**Files:** `src/shell/storeChannel.js` (new), `src/shell/StoreProvider.jsx`, `src/shell/useHomepage.js`, `src/shell/useStoreTabs.js` (new), `src/shell/StoreNotice.jsx`, `src/flow/storeStatus.js`, `src/flow/storeBroadcast.js` (new), `src/shell/help/ProjectsPage.jsx`, `e2e/help-pages.spec.js`, `e2e/two-tabs.spec.js` (new), `docs/specs/homepage.md`, `docs/specs/help-frame.md`
 
 ```gherkin
 Scenario: The homepage follows another tab's changes
@@ -198,7 +198,7 @@ Scenario: The help menu describes two open tabs
 #### Step 4.1: Broadcast writes and refresh the homepage
 
 **Complexity**: complex
-**IMPLEMENT**: after each write or delete the store's shell wrapper posts `{ id, revision | deleted }` on `BroadcastChannel('ai-enabler-store')`; the homepage reloads its list on any message. No channel: conditional writes still refuse.
+**IMPLEMENT**: after each write or delete the store's shell wrapper posts `{ id, deleted }` on `BroadcastChannel('ai-enabler-store')` (a receiving tab asks its own store whether the project it read is still current, so the message carries no revision); the homepage reloads its list on any message. No channel: conditional writes still refuse.
 **TEST**: `e2e/two-tabs.spec.js` (two pages, one context).
 **Files**: `src/shell/storeChannel.js`, `src/shell/StoreProvider.jsx`, `src/shell/useHomepage.js`, `e2e/two-tabs.spec.js`
 **Covers**: AC5
@@ -208,8 +208,8 @@ Scenario: The help menu describes two open tabs
 
 **Complexity**: complex
 **IMPLEMENT**: a project view whose project changed or was deleted elsewhere shows a lasting notice and stops saving; edits stay on the map and Export works. Replace the help line; update homepage AC27 and the decision table.
-**TEST**: `e2e/two-tabs.spec.js` notice cases; `e2e/shell.spec.js` help line.
-**Files**: `src/shell/useProject.js`, `src/flow/storeStatus.js`, `src/shell/HelpMenu.jsx`, `e2e/shell.spec.js`, `e2e/two-tabs.spec.js`, `docs/specs/homepage.md`
+**TEST**: `e2e/two-tabs.spec.js` notice cases; `e2e/help-pages.spec.js` help line.
+**Files**: `src/shell/StoreNotice.jsx`, `src/flow/storeStatus.js`, `src/flow/storeBroadcast.js`, `src/shell/help/ProjectsPage.jsx`, `e2e/help-pages.spec.js`, `e2e/two-tabs.spec.js`, `docs/specs/homepage.md`
 **Covers**: AC5, AC6
 **Commit**: `feat: say when an open project changed in another tab (#54)`
 
@@ -247,7 +247,7 @@ Steps 3.1, 3.2, 4.1 and 4.2 are `complex`; the rest are `standard`.
 
 ## E1 e2e tests that change
 
-- `e2e/shell.spec.js`: the help-line assertion (new wording).
+- `e2e/help-pages.spec.js`: the help-line assertion (new wording).
 - No E1 "Replace from file" test changes: the fix binds the target inside the homepage hook, not in how the test drives the picker.
 - Tests that seed index entries keep working: a missing `revision` counts as 0.
 
@@ -256,6 +256,8 @@ Steps 3.1, 3.2, 4.1 and 4.2 are `complex`; the rest are `standard`.
 - An IndexedDB transaction commits when its task waits on non-IDB work; the conditional put makes only IDB requests inside it (serialize and hash happen first). The contract e2e covers it.
 - Version 2 and the e2e seed helper: `e2e/store.js` creates stores on a fresh database, which each test has.
 - Three new catalog codes are permanent.
+- The database version bump is one way: once a browser opens version 2, a rollback to a version-1 build cannot open the database and falls back to memory storage (STORE_UNAVAILABLE) until the next deploy. No data is lost. Deploys are roll-forward only; `docs/schema-versioning.md` records the rule for later bumps.
+- Delete then re-create under the same id (Import keeps a free id): a removed project leaves a tombstone index entry, so its revision is never reused and a tab that saw the deleted project cannot save over the new one; Import saves as a new project whatever revision this tab saw. Found in code review.
 
 Decisions, all approved by the user on 2026-12-05 as recommended:
 

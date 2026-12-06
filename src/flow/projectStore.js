@@ -5,7 +5,13 @@ import {
   toProjectFile,
   withContentHash,
 } from './projectFile.js'
-import { PUT_CONFLICT, PUT_EXPECT } from './storeRevision.js'
+import {
+  FRESHNESS,
+  PUT_CONFLICT,
+  PUT_EXPECT,
+  STORE_CODES,
+  STORE_OUTDATED_ERROR,
+} from './storeRevision.js'
 
 export const SORT = Object.freeze({ modified: 'modified', name: 'name' })
 
@@ -28,27 +34,14 @@ const succeed = (fields = {}) => ({ ok: true, problems: [], ...fields })
 // The id and name are user text, so they travel only in `untrusted`, never in the message.
 const failWith = (code, untrusted) => ({ ok: false, problems: [problem(code, { untrusted })] })
 
-/**
- * The `name` of the error an adapter rejects with once a newer version of the app has taken the
- * storage over: every later call of this tab is STORE_TAB_OUTDATED.
- */
-export const STORE_OUTDATED_ERROR = 'StoreOutdatedError'
-
 // An adapter failure as `code`, unless the adapter says this tab is out of date.
 const failFrom = (error, code, untrusted) =>
-  failWith(error?.name === STORE_OUTDATED_ERROR ? 'STORE_TAB_OUTDATED' : code, untrusted)
-
-export const FRESHNESS = Object.freeze({
-  current: 'current',
-  changed: 'changed',
-  deleted: 'deleted',
-  unknown: 'unknown',
-})
+  failWith(error?.name === STORE_OUTDATED_ERROR ? STORE_CODES.tabOutdated : code, untrusted)
 
 // A put refused because the stored project is not the one this tab last saw.
 const CONFLICT_CODES = {
-  [PUT_CONFLICT.missing]: 'STORE_DELETED_ELSEWHERE',
-  [PUT_CONFLICT.changed]: 'STORE_CHANGED_ELSEWHERE',
+  [PUT_CONFLICT.missing]: STORE_CODES.deletedElsewhere,
+  [PUT_CONFLICT.changed]: STORE_CODES.changedElsewhere,
 }
 
 /**
@@ -76,7 +69,7 @@ const CONFLICT_CODES = {
 export const createProjectStore = (adapter, { now = () => new Date() } = {}) => {
   const queues = new Map()
   // The revision of each project as this store last read or wrote it.
-  const seen = new Map()
+  const seenRevisions = new Map()
 
   const enqueue = (id, task) => {
     const previous = queues.get(id) ?? Promise.resolve()
@@ -93,9 +86,9 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
 
   const settled = () => Promise.all(queues.values())
 
-  // Writes `memoryProject` as changed at `changedAt` when the stored project meets `expect`; runs
+  // Writes `memoryProject` as changed at `changedAt` when the stored project meets `expectedRevision`; runs
   // inside the project's queue.
-  const write = async (memoryProject, changedAt, expect) => {
+  const write = async (memoryProject, changedAt, expectedRevision) => {
     const header = pickProjectFields(memoryProject.project)
     const { id, name } = header
     const modifiedAt = changedAt.toISOString()
@@ -104,9 +97,9 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       const text = serializeProjectFile(
         await withContentHash(toProjectFile({ ...memoryProject, now: changedAt })),
       )
-      const outcome = await adapter.put({ ...header, modifiedAt }, text, { expect })
+      const outcome = await adapter.put({ ...header, modifiedAt }, text, { expectedRevision })
       if (outcome.conflict) return failWith(CONFLICT_CODES[outcome.conflict], { id, name })
-      seen.set(id, outcome.revision)
+      seenRevisions.set(id, outcome.revision)
       return succeed({ modifiedAt })
     } catch (error) {
       return failFrom(error, 'STORE_WRITE_FAILED', { id, name })
@@ -114,22 +107,26 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
   }
 
   // What a save of `id` expects to find: the revision this store last saw, else nothing stored.
-  const expectedFor = (id) => (seen.has(id) ? seen.get(id) : PUT_EXPECT.absent)
+  const expectedFor = (id) => (seenRevisions.has(id) ? seenRevisions.get(id) : PUT_EXPECT.absent)
 
   /**
    * Saves the in-memory project (`{ project, nodes, edges }`) in the export form, contentHash
    * included, with `modifiedAt` set to the moment of the call. The index entry carries the
    * project's type, so a list needs no file reads. With `{ overwrite: true }` (Replace from file)
    * it replaces the stored project whatever its revision, but still never brings back one that is
-   * not stored.
+   * not stored. With `{ isNew: true }` (Import project) it stores a new project and refuses when
+   * the id is stored, whatever revision this tab last saw: an id freed by a delete in another tab
+   * can be used again.
    * @returns {Promise<{ ok: boolean, problems: object[], modifiedAt?: string }>}
    */
-  const save = (memoryProject, { overwrite = false } = {}) => {
+  const save = (memoryProject, { overwrite = false, isNew = false } = {}) => {
     const changedAt = now()
     const { id } = memoryProject.project
-    return enqueue(id, () =>
-      write(memoryProject, changedAt, overwrite ? PUT_EXPECT.present : expectedFor(id)),
-    )
+    const expectFor = () => {
+      if (isNew) return PUT_EXPECT.absent
+      return overwrite ? PUT_EXPECT.present : expectedFor(id)
+    }
+    return enqueue(id, () => write(memoryProject, changedAt, expectFor()))
   }
 
   /**
@@ -151,7 +148,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
     try {
       const record = await adapter.getRecord(id)
       if (record === undefined) return failWith('STORE_PROJECT_NOT_FOUND', { id })
-      seen.set(id, record.revision)
+      seenRevisions.set(id, record.revision)
       return succeed({ text: record.text })
     } catch (error) {
       return failFrom(error, 'STORE_UNAVAILABLE', { id })
@@ -174,11 +171,11 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
   const update = (id, change) => {
     const changedAt = now()
     return enqueue(id, async () => {
-      const read = await readRecord(id)
-      if (!read.ok) return read
+      const record = await readRecord(id)
+      if (!record.ok) return record
       // `change` must not call this store for `id`: it runs inside the project's queue.
       const changed = await Promise.resolve()
-        .then(() => change(read.text))
+        .then(() => change(record.text))
         .catch(() => failWith('STORE_WRITE_FAILED', { id }))
       if (!changed.ok) return changed
       const saved = await write(changed.project, changedAt, expectedFor(id))
@@ -201,7 +198,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       }
       try {
         await adapter.remove(id)
-        seen.delete(id)
+        seenRevisions.delete(id)
         return succeed()
       } catch (error) {
         return failFrom(error, 'STORE_WRITE_FAILED', { id })
@@ -214,17 +211,17 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
    * store never read it or the storage cannot be read. Writes nothing.
    * @returns {Promise<string>}
    */
-  const freshness = (id) =>
+  const checkFreshness = (id) =>
     enqueue(id, async () => {
-      if (!seen.has(id)) return FRESHNESS.unknown
+      if (!seenRevisions.has(id)) return FRESHNESS.unknown
       try {
         const record = await adapter.getRecord(id)
         if (record === undefined) return FRESHNESS.deleted
-        return record.revision === seen.get(id) ? FRESHNESS.current : FRESHNESS.changed
+        return record.revision === seenRevisions.get(id) ? FRESHNESS.current : FRESHNESS.changed
       } catch {
         return FRESHNESS.unknown
       }
     })
 
-  return { save, list, read, update, remove, freshness }
+  return { save, list, read, update, remove, checkFreshness }
 }

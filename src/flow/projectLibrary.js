@@ -85,7 +85,7 @@ export const createProjectLibrary = (
   }
 
   /** Saves the in-memory project; see projectStore's `save` for `options`. */
-  const save = (memoryProject, options) => store.save(memoryProject, options)
+  const { save } = store
 
   /**
    * Every saved project's index entry, sorted as projectStore's `list`. It reads only the index,
@@ -110,21 +110,17 @@ export const createProjectLibrary = (
    */
   const rename = async (id, name) => {
     // A file that fails to open is reported once the step is done: its name comes from the list,
-    // which waits for the project's queue.
-    const unopened = { problems: null }
+    // which waits for the project's queue. The refusal says so with `isUnopenable`.
     const renamed = await store.update(id, async (text) => {
       const imported = await parseImport(text)
-      if (!imported.ok) {
-        unopened.problems = imported.problems
-        return { ok: false, problems: imported.problems }
-      }
+      if (!imported.ok) return { ok: false, problems: imported.problems, isUnopenable: true }
       const command = { name: 'rename_project', args: { name } }
       const changed = applyCommand(toMemoryProject(imported.file), command, { newId })
       return changed.ok
         ? { ok: true, project: changed.project }
         : { ok: false, problems: changed.problems }
     })
-    return unopened.problems === null ? renamed : unopenable(id, unopened.problems)
+    return renamed.isUnopenable ? unopenable(id, renamed.problems) : renamed
   }
 
   /**
@@ -183,13 +179,13 @@ export const createProjectLibrary = (
       const takenIds = listed.projects.map((entry) => entry.id)
       const id = chooseImportId(file.project.id, takenIds, newId)
       const project = toMemoryProject({ ...file, project: { ...file.project, id } })
-      const saved = await store.save(project)
+      const saved = await store.save(project, { isNew: true })
       if (!saved.ok) return saved
       return { ok: true, problems: [], project, isNewId: id !== file.project.id }
     })
 
-  /** Whether stored project `id` is still the one this tab read; see projectStore's `freshness`. */
-  const freshness = (id) => store.freshness(id)
+  /** Whether stored project `id` is still the one this tab read; see projectStore's. */
+  const { checkFreshness } = store
 
   return {
     open,
@@ -201,7 +197,7 @@ export const createProjectLibrary = (
     remove,
     exportFile,
     importNew,
-    freshness,
+    checkFreshness,
   }
 }
 
@@ -256,6 +252,6 @@ export const observeLibrary = (library, { onProblems, onFirstSave }) => {
     exportFile: async (id) => observed(await library.exportFile(id)),
     importNew: async (file) => written(await library.importNew(file)),
     // Never fails: there is nothing to report.
-    freshness: (id) => library.freshness(id),
+    checkFreshness: library.checkFreshness,
   }
 }

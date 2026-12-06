@@ -1,23 +1,16 @@
-// Two tabs of the app on one browser store (#54): a tab that falls behind is told and does not
+// Two tabs of the app on one browser store: a tab that falls behind is told and does not
 // undo the other tab's delete or rename. The test's `page` is the homepage tab; the second tab is
 // opened in the same browser context, so both share IndexedDB and BroadcastChannel.
 
 import { test, expect } from './fixtures.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
-import { cardByTitle, cards } from './canvas.js'
-import { announcer, cardLink, chooseAction } from './home.js'
+import { cards, deleteStep } from './canvas.js'
+import { announcer, cardLink, chooseAction, renameProject as renameTo } from './home.js'
 import { readIndex, seedProjects } from './store.js'
 import { EXPORT_BUTTON_NAME, STARTER_STEP_COUNT, starterRecordAs } from './views.js'
 
 const CHANGED = problem('STORE_CHANGED_ELSEWHERE').message
 const DELETED = problem('STORE_DELETED_ELSEWHERE').message
-
-const renameTo = async (page, from, to) => {
-  await chooseAction(page, from, 'Rename')
-  const dialog = page.getByRole('dialog', { name: 'Rename project' })
-  await dialog.getByLabel('Project name').fill(to)
-  await dialog.getByRole('button', { name: 'Save' }).click()
-}
 
 const deleteProject = async (page, name) => {
   await chooseAction(page, name, 'Delete')
@@ -25,11 +18,6 @@ const deleteProject = async (page, name) => {
     .getByRole('dialog', { name: `Delete ${name}? This can't be undone.` })
     .getByRole('button', { name: 'Delete' })
     .click()
-}
-
-const deleteStep = async (page, title) => {
-  await cardByTitle(page, title).click()
-  await page.keyboard.press('Backspace')
 }
 
 // Seeds "Checkout" as p1 and opens the homepage in `page`.

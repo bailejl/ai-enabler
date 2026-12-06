@@ -87,8 +87,12 @@ export const untypedProjectRecord = async (
 /** The stored text of project `id`, or null when it is not stored. */
 export const readStored = (page, id) => inStore(page, 'read', id)
 
-/** Every index entry `{ id, name, modifiedAt, type }`, sorted by id. */
-export const readIndex = (page) => inStore(page, 'index')
+/**
+ * Every stored project's index entry `{ id, name, modifiedAt, type, revision }`, sorted by id. The
+ * tombstones a delete leaves (src/flow/storeRevision.js) are not projects, so they are left out.
+ */
+export const readIndex = async (page) =>
+  (await inStore(page, 'index')).filter(({ removed }) => removed !== true)
 
 /**
  * Waits until the stored file of project `id`, parsed, makes `predicate` true, so a test reloads

@@ -17,3 +17,11 @@ export const chooseAction = async (page, name, action) => {
   await menuButton(page, name).click()
   await cardFor(page, name).getByRole('button', { name: action, exact: true }).click()
 }
+
+// Renames the card's project `from` to `to` through its Rename dialog.
+export const renameProject = async (page, from, to) => {
+  await chooseAction(page, from, 'Rename')
+  const dialog = page.getByRole('dialog', { name: 'Rename project' })
+  await dialog.getByLabel('Project name').fill(to)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+}

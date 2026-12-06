@@ -1,21 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { makeMemoryProject } from './testHelpers.js'
 import { problem } from './diagnostics/problem.js'
-import { FRESHNESS } from './projectStore.js'
+import { STORE_CODES } from './storeRevision.js'
 import {
-  ELSEWHERE_CODES,
   INITIAL_STORE_STATUS,
   NOT_SAVED_NOTICE,
   STORE_STATUS_EVENT,
-  announceWrites,
   asksBeforeLeaving,
   notSavedAnnouncement,
-  readWriteMessage,
   reduceStoreStatus,
   showsStoreNotice,
   storeNoticeText,
   storeProblemsOf,
-  toElsewhereEvent,
   toStoreStatusEvent,
   trackStoredWrites,
 } from './storeStatus.js'
@@ -199,21 +195,21 @@ describe('trackStoredWrites', () => {
 
 describe('a project another tab changed', () => {
   const store = (storeStatus) => ({ persistent: true, storeStatus })
-  const elsewhere = (id, code) => ({ type: STORE_STATUS_EVENT.changedElsewhere, id, code })
+  const elsewhere = (id, code) => ({ type: STORE_STATUS_EVENT.writtenElsewhere, id, code })
   const opened = (id) => ({ type: STORE_STATUS_EVENT.projectOpened, id })
   const CHANGED =
     'This project was changed in another tab. Reload the page to see the latest version.'
   const DELETED = 'This project was deleted in another tab. Export to keep this copy.'
 
   it('says so with that project open, and nowhere else', () => {
-    const state = run(elsewhere('p1', ELSEWHERE_CODES.changed))
+    const state = run(elsewhere('p1', STORE_CODES.changedElsewhere))
     expect(storeNoticeText(store(state), 'p1')).toBe(CHANGED)
     expect(storeNoticeText(store(state), 'p2')).toBeNull()
     expect(storeNoticeText(store(state), null)).toBeNull()
   })
 
   it('says a deleted project was deleted, and to export it', () => {
-    const state = run(elsewhere('p1', ELSEWHERE_CODES.deleted))
+    const state = run(elsewhere('p1', STORE_CODES.deletedElsewhere))
     expect(storeNoticeText(store(state), 'p1')).toBe(DELETED)
   })
 
@@ -229,7 +225,7 @@ describe('a project another tab changed', () => {
   })
 
   it('clears when the project is opened again or a save of it works', () => {
-    const marked = elsewhere('p1', ELSEWHERE_CODES.changed)
+    const marked = elsewhere('p1', STORE_CODES.changedElsewhere)
     expect(run(marked, opened('p1'))).toEqual(INITIAL_STORE_STATUS)
     expect(run(marked, succeeded('p1'))).toEqual(INITIAL_STORE_STATUS)
   })
@@ -241,86 +237,7 @@ describe('a project another tab changed', () => {
 
   it('keeps the out-of-date notice first', () => {
     const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
-    const state = run(elsewhere('p1', ELSEWHERE_CODES.changed), outdated)
+    const state = run(elsewhere('p1', STORE_CODES.changedElsewhere), outdated)
     expect(storeNoticeText(store(state), 'p1')).toBe(problem('STORE_TAB_OUTDATED').message)
-  })
-})
-
-describe('toElsewhereEvent', () => {
-  it('marks a project that changed or was deleted since this tab read it', () => {
-    expect(toElsewhereEvent('p1', FRESHNESS.changed)).toEqual({
-      type: STORE_STATUS_EVENT.changedElsewhere,
-      id: 'p1',
-      code: ELSEWHERE_CODES.changed,
-    })
-    expect(toElsewhereEvent('p1', FRESHNESS.deleted).code).toBe(ELSEWHERE_CODES.deleted)
-  })
-
-  it('gives nothing for a project this tab has current or never read', () => {
-    expect(toElsewhereEvent('p1', FRESHNESS.current)).toBeNull()
-    expect(toElsewhereEvent('p1', FRESHNESS.unknown)).toBeNull()
-  })
-})
-
-describe('readWriteMessage', () => {
-  it('keeps the id and whether it was deleted', () => {
-    expect(readWriteMessage({ id: 'p1', deleted: false, extra: 1 })).toEqual({
-      id: 'p1',
-      deleted: false,
-    })
-  })
-
-  it.each([null, 'p1', { id: 1, deleted: false }, { id: 'p1' }, { id: 'p1', deleted: 'yes' }])(
-    'refuses %j',
-    (message) => {
-      expect(readWriteMessage(message)).toBeNull()
-    },
-  )
-})
-
-describe('announceWrites', () => {
-  const project = (id) => makeMemoryProject({ project: { id } })
-  const created = (id) => ({ ok: true, problems: [], project: project(id) })
-  const refusedWrite = { ok: false, problems: [problem('STORE_WRITE_FAILED')] }
-  const fakeLibrary = (result) => ({
-    save: async () => result ?? { ok: true, problems: [] },
-    rename: async () => result ?? { ok: true, problems: [] },
-    remove: async () => result ?? { ok: true, problems: [] },
-    create: async () => result ?? created('new'),
-    duplicate: async () => result ?? created('copy'),
-    importNew: async () => result ?? created('imported'),
-    list: async () => 'listed',
-  })
-  const announced = (result) => {
-    const heard = []
-    const library = announceWrites(fakeLibrary(result), (message) => heard.push(message))
-    return { heard, library }
-  }
-
-  it('tells other tabs about every write that works', async () => {
-    const { heard, library } = announced()
-    await library.save(project('p1'))
-    await library.rename('p2', 'Name')
-    await library.remove('p3')
-    await library.create('Name', 'office')
-    await library.duplicate('p4')
-    await library.importNew({})
-    expect(heard).toEqual([
-      { id: 'p1', deleted: false },
-      { id: 'p2', deleted: false },
-      { id: 'p3', deleted: true },
-      { id: 'new', deleted: false },
-      { id: 'copy', deleted: false },
-      { id: 'imported', deleted: false },
-    ])
-    expect(await library.list()).toBe('listed')
-  })
-
-  it('tells nobody about a refused write', async () => {
-    const { heard, library } = announced(refusedWrite)
-    await library.save(project('p1'))
-    await library.remove('p3')
-    await library.create('Name')
-    expect(heard).toEqual([])
   })
 })

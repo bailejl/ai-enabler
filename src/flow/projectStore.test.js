@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { makeMemoryProject } from './testHelpers.js'
 import { parseImport } from './importFile.js'
 import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
-import { SORT, STORE_OUTDATED_ERROR, createProjectStore } from './projectStore.js'
+import { SORT, createProjectStore } from './projectStore.js'
+import { FRESHNESS, STORE_OUTDATED_ERROR } from './storeRevision.js'
 
 const DAY = '2026-11-2'
 const at = (iso) => () => new Date(iso)
@@ -234,5 +235,99 @@ describe('project store', () => {
       ['b', 'B', `${DAY}2T10:00:00.000Z`],
     ])
     expect(names(await store.list({ sort: 'size' }))).toEqual(['B', 'A'])
+  })
+})
+
+describe('project store with another tab writing', () => {
+  const codesOf = (result) => result.problems.map(({ code }) => code)
+  const seededWith = async (id, name) => {
+    const adapter = createMemoryStoreAdapter()
+    await createProjectStore(adapter).save(memoryProject(id, name))
+    return adapter
+  }
+
+  it('does not save over a stored project it never read', async () => {
+    const adapter = await seededWith('p1', 'Checkout')
+    const store = createProjectStore(adapter)
+    expect(codesOf(await store.save(memoryProject('p1', 'Other')))).toEqual([
+      'STORE_CHANGED_ELSEWHERE',
+    ])
+    expect(names(await store.list())).toEqual(['Checkout'])
+  })
+
+  it('does not take a list as having read the project', async () => {
+    const adapter = await seededWith('p1', 'Checkout')
+    const store = createProjectStore(adapter)
+    await store.list()
+    expect(codesOf(await store.save(memoryProject('p1', 'Other')))).toEqual([
+      'STORE_CHANGED_ELSEWHERE',
+    ])
+  })
+
+  it('saves a new project under an id another tab freed, whatever revision it saw', async () => {
+    const adapter = await seededWith('p1', 'Checkout')
+    const store = createProjectStore(adapter)
+    await store.read('p1')
+    await adapter.remove('p1')
+    expect((await store.save(memoryProject('p1', 'Again'), { isNew: true })).ok).toBe(true)
+    expect(names(await store.list())).toEqual(['Again'])
+  })
+
+  it('refuses a new project under an id that is stored', async () => {
+    const store = createProjectStore(await seededWith('p1', 'Checkout'))
+    const saved = await store.save(memoryProject('p1', 'Again'), { isNew: true })
+    expect(codesOf(saved)).toEqual(['STORE_CHANGED_ELSEWHERE'])
+  })
+})
+
+describe('project store update', () => {
+  const codesOf = (result) => result.problems.map(({ code }) => code)
+  const withProject = async () => {
+    const store = createProjectStore(createMemoryStoreAdapter(), {
+      now: at(`${DAY}2T10:00:00.000Z`),
+    })
+    await store.save(memoryProject('p1', 'Checkout'))
+    return store
+  }
+
+  it('saves the project its change gives', async () => {
+    const store = await withProject()
+    const project = memoryProject('p1', 'Payments')
+    const updated = await store.update('p1', async () => ({ ok: true, project }))
+    expect(updated).toEqual({ ok: true, problems: [], project })
+    expect(names(await store.list())).toEqual(['Payments'])
+  })
+
+  it('saves nothing when its change refuses, and returns the refusal', async () => {
+    const store = await withProject()
+    const refusal = { ok: false, problems: [] }
+    expect(await store.update('p1', async () => refusal)).toBe(refusal)
+    expect(names(await store.list())).toEqual(['Checkout'])
+  })
+
+  it('fails an update whose change throws, and keeps the project', async () => {
+    const store = await withProject()
+    const failed = await store.update('p1', () => {
+      throw new Error('broken change')
+    })
+    expect(codesOf(failed)).toEqual(['STORE_WRITE_FAILED'])
+    expect(names(await store.list())).toEqual(['Checkout'])
+  })
+
+  it('reports an id that is not stored', async () => {
+    const store = await withProject()
+    const updated = await store.update('nope', async () => ({ ok: true }))
+    expect(codesOf(updated)).toEqual(['STORE_PROJECT_NOT_FOUND'])
+  })
+})
+
+describe('project store checkFreshness', () => {
+  it('is unknown when the storage cannot be read', async () => {
+    const adapter = createMemoryStoreAdapter()
+    const failing = withFaults(adapter, { call: 'getRecord', fails: [2] })
+    const store = createProjectStore(failing)
+    await store.save(memoryProject('p1', 'Checkout'))
+    await store.read('p1')
+    expect(await store.checkFreshness('p1')).toBe(FRESHNESS.unknown)
   })
 })

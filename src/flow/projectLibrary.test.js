@@ -10,7 +10,8 @@ import {
   toOpenOutcome,
 } from './projectLibrary.js'
 import { toExportDownload } from './projectFile.js'
-import { FRESHNESS, createProjectStore } from './projectStore.js'
+import { createProjectStore } from './projectStore.js'
+import { FRESHNESS } from './storeRevision.js'
 import oldFile from './schema/fixtures/0.0.0.json?raw'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { makeMemoryProject } from './testHelpers.js'
@@ -179,6 +180,14 @@ describe('project library list', () => {
 })
 
 describe('project library rename', () => {
+  it('reports a rename of a file that cannot be opened with its name, outside the queue', async () => {
+    const adapter = createMemoryStoreAdapter()
+    await adapter.put({ id: 'b', name: 'Broken', modifiedAt: DAY_ONE }, '{')
+    const renamed = await createProjectLibrary(createProjectStore(adapter)).rename('b', 'Fixed')
+    expect(codes(renamed)[0]).toBe('STORE_FILE_INVALID')
+    expect(renamed.name).toBe('Broken')
+  })
+
   it('renames and saves the project, keeping its id and map', async () => {
     const { library } = await libraryWith()
     await library.save(memoryProject('p1', 'Checkout'))
@@ -663,7 +672,7 @@ describe('project library when the store fails', () => {
   })
 })
 
-// Two tabs: two stores and libraries over one adapter, as two tabs share one IndexedDB (#54).
+// Two tabs: two stores and libraries over one adapter, as two tabs share one IndexedDB.
 describe('project library with two tabs open', () => {
   const twoTabs = () => {
     const adapter = createMemoryStoreAdapter()
@@ -679,6 +688,31 @@ describe('project library with two tabs open', () => {
     const saved = await editorTab.save(opened.project)
     expect(codes(saved)).toEqual(['STORE_DELETED_ELSEWHERE'])
     expect((await homeTab.list()).projects).toEqual([])
+  })
+
+  it('imports again, under its own id, a project this tab had open that another tab deleted', async () => {
+    const { homeTab, editorTab } = twoTabs()
+    await editorTab.save(memoryProject('p1', 'Checkout'))
+    await editorTab.open('p1')
+    const file = (await parseImport((await editorTab.exportFile('p1')).text)).file
+    await homeTab.remove('p1')
+    const imported = await editorTab.importNew(file)
+    expect(imported.ok).toBe(true)
+    expect(imported.isNewId).toBe(false)
+    expect((await homeTab.list()).projects.map(({ id }) => id)).toEqual(['p1'])
+  })
+
+  it('does not save over a project deleted and imported again in another tab', async () => {
+    const { homeTab, editorTab } = twoTabs()
+    await editorTab.save(memoryProject('p1', 'Checkout'))
+    const opened = await editorTab.open('p1')
+    const file = (await parseImport((await homeTab.exportFile('p1')).text)).file
+    await homeTab.remove('p1')
+    await homeTab.importNew({ ...file, project: { ...file.project, name: 'Imported' } })
+    expect(await editorTab.checkFreshness('p1')).toBe(FRESHNESS.changed)
+    const saved = await editorTab.save(opened.project)
+    expect(codes(saved)).toEqual(['STORE_CHANGED_ELSEWHERE'])
+    expect((await homeTab.list()).projects.map(({ name }) => name)).toEqual(['Imported'])
   })
 
   it('does not undo a rename made in another tab', async () => {
@@ -750,32 +784,13 @@ describe('project library with two tabs open', () => {
     const { homeTab, editorTab } = twoTabs()
     await homeTab.save(memoryProject('p1', 'Checkout'))
     await homeTab.save(memoryProject('p2', 'Payments'))
-    expect(await editorTab.freshness('p1')).toBe(FRESHNESS.unknown)
+    expect(await editorTab.checkFreshness('p1')).toBe(FRESHNESS.unknown)
     await editorTab.open('p1')
     await editorTab.open('p2')
-    expect(await editorTab.freshness('p1')).toBe(FRESHNESS.current)
+    expect(await editorTab.checkFreshness('p1')).toBe(FRESHNESS.current)
     await homeTab.rename('p1', 'Renamed')
     await homeTab.remove('p2')
-    expect(await editorTab.freshness('p1')).toBe(FRESHNESS.changed)
-    expect(await editorTab.freshness('p2')).toBe(FRESHNESS.deleted)
-  })
-
-  it('fails a rename whose change throws, and keeps the project', async () => {
-    const adapter = createMemoryStoreAdapter()
-    const store = createProjectStore(adapter)
-    await store.save(memoryProject('p1', 'Checkout'))
-    const failed = await store.update('p1', () => {
-      throw new Error('broken change')
-    })
-    expect(codes(failed)).toEqual(['STORE_WRITE_FAILED'])
-    expect((await store.list()).projects.map(({ name }) => name)).toEqual(['Checkout'])
-  })
-
-  it('reports a rename of a file that cannot be opened with its name, outside the queue', async () => {
-    const { adapter, homeTab } = twoTabs()
-    await adapter.put({ id: 'b', name: 'Broken', modifiedAt: DAY_ONE }, '{')
-    const renamed = await homeTab.rename('b', 'Fixed')
-    expect(codes(renamed)[0]).toBe('STORE_FILE_INVALID')
-    expect(renamed.name).toBe('Broken')
+    expect(await editorTab.checkFreshness('p1')).toBe(FRESHNESS.changed)
+    expect(await editorTab.checkFreshness('p2')).toBe(FRESHNESS.deleted)
   })
 })

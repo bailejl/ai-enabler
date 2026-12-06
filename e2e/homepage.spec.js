@@ -13,6 +13,7 @@ import {
   chooseAction,
   menuButton,
   projectsRegion,
+  renameProject,
   storageProblems,
 } from './home.js'
 import { FILES_STORE, abortFileWrites, readIndex, readStored, seedProjects } from './store.js'
@@ -303,11 +304,7 @@ test.describe('card actions', () => {
     ['c', 'C', '2026-11-20T10:00:00.000Z'],
   ]
   const renameDialog = (page) => page.getByRole('dialog', { name: 'Rename project' })
-  const renameTo = async (page, from, to) => {
-    await chooseAction(page, from, 'Rename')
-    await renameDialog(page).getByLabel('Project name').fill(to)
-    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
-  }
+  const renameTo = renameProject
   const deleteDialog = (page, name) =>
     page.getByRole('dialog', { name: `Delete ${name}? This can't be undone.` })
   const deleteAndConfirm = async (page, name) => {
