@@ -128,20 +128,25 @@ describe('trackOpens', () => {
     ['deletes', (otherTab) => otherTab.remove('p1'), FRESHNESS.deleted],
   ])('marks it again when another tab %s it while it opened', async (_, write, freshness) => {
     const adapter = createMemoryStoreAdapter()
-    const thisTab = await tabWithProjects(adapter)
     const otherTab = createProjectLibrary(createProjectStore(adapter))
-    await otherTab.open('p1')
-    // The other tab writes just after this tab's read finishes, before trackOpens checks.
-    const writtenWhileOpening = {
-      ...thisTab,
-      open: async (id) => {
-        const result = await thisTab.open(id)
-        await write(otherTab)
-        return result
+    const race = { armed: false }
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; the other tab's write is
+    // made through a real library just after this tab's read, before trackOpens checks.
+    const thisTab = await tabWithProjects({
+      ...adapter,
+      getRecord: async (id) => {
+        const record = await adapter.getRecord(id)
+        if (race.armed) {
+          race.armed = false
+          await write(otherTab)
+        }
+        return record
       },
-    }
+    })
+    await otherTab.open('p1')
+    race.armed = true
     const dispatch = vi.fn()
-    await trackOpens(writtenWhileOpening, dispatch).open('p1')
+    await trackOpens(thisTab, dispatch).open('p1')
     expect(dispatch.mock.calls).toEqual([[opened('p1')], [toElsewhereEvent('p1', freshness)]])
   })
 

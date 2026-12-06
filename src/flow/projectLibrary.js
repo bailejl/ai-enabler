@@ -169,11 +169,7 @@ export const createProjectLibrary = (
     return saved.ok ? { ok: true, problems: [], project: created.project } : saved
   }
 
-  /**
-   * Saves a parsed project file (parseImport's `file`) as a new project under its own id, or a new
-   * one when that id is taken. `isNewId` says which.
-   * @returns {Promise<{ ok: boolean, problems: object[], project?: object, isNewId?: boolean }>}
-   */
+  // One import attempt: list the stored ids, choose the id, save it as a new project.
   const importOnce = async (file) => {
     const listed = await store.list()
     if (!listed.ok) return listed
@@ -184,10 +180,18 @@ export const createProjectLibrary = (
     if (!saved.ok) return saved
     return { ok: true, problems: [], project, isNewId: id !== file.project.id }
   }
+
   // Another tab can store the chosen id between the list and the save; the save then refuses
-  // with STORE_CHANGED_ELSEWHERE, and one more try lists again and picks a free id.
+  // with STORE_CHANGED_ELSEWHERE.
   const isIdTaken = (result) =>
     !result.ok && result.problems[0]?.code === STORE_CODES.changedElsewhere
+
+  /**
+   * Saves a parsed project file (parseImport's `file`) as a new project under its own id, or a new
+   * one when that id is taken. `isNewId` says which. When another tab takes the chosen id first,
+   * one more try lists again and picks a free id.
+   * @returns {Promise<{ ok: boolean, problems: object[], project?: object, isNewId?: boolean }>}
+   */
   const importNew = (file) =>
     inImportTurn(async () => {
       const first = await importOnce(file)

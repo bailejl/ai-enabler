@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { hasUnsavedWork, storeNoticeText } from '../flow/storeStatus.js'
 import { STORE_STATUS, useStore } from './StoreProvider.jsx'
 
-// While the notice shows, closing or reloading the tab asks first: the work exists only here.
+// While "Not saved in this browser" shows, closing or reloading the tab asks first: the work
+// exists only here.
 const askBeforeUnload = (event) => {
   event.preventDefault()
   // Older browsers ask only when a return value is set.
@@ -23,12 +24,12 @@ export default function StoreNotice({ openId = null, className = '' }) {
   const isReady = store.status === STORE_STATUS.ready
   const text = isReady ? storeNoticeText(store, openId) : null
   // Only work kept in this tab alone asks first; an out-of-date tab with every change saved does not.
-  const asksBeforeUnload = isReady && hasUnsavedWork(store, openId)
+  const shouldAskBeforeUnload = isReady && hasUnsavedWork(store, openId)
   useEffect(() => {
-    if (!asksBeforeUnload) return undefined
+    if (!shouldAskBeforeUnload) return undefined
     window.addEventListener('beforeunload', askBeforeUnload)
     return () => window.removeEventListener('beforeunload', askBeforeUnload)
-  }, [asksBeforeUnload])
+  }, [shouldAskBeforeUnload])
   return (
     <div role="status" className={`store-notice-region ${className}`.trim()}>
       {text !== null && <p className="store-notice">{text}</p>}
