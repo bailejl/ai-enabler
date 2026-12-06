@@ -64,7 +64,7 @@ const linkTargets = (text) => [...text.matchAll(/\]\(([^)\s]+)\)/g)].map(([, tar
 describe('llms.txt', () => {
   // The site the published schema lives on also serves the app and its help pages.
   const SITE = new URL('..', PUBLISHED_SCHEMA_URL).href
-  const HELP_FOR_PEOPLE = ['vsm-primer', 'glossary']
+  const HELP_FOR_PEOPLE = ['vsm-primer', 'glossary', 'problems']
 
   it.each(HELP_FOR_PEOPLE)('links the %s help page under "Help for people"', (slug) => {
     expect(linkTargets(section(LLMS, 'Help for people'))).toContain(`${SITE}#/help/${slug}`)
@@ -72,6 +72,14 @@ describe('llms.txt', () => {
 
   it('says the help pages need a browser', () => {
     expect(section(LLMS, 'Help for people')).toContain('need a browser')
+  })
+
+  it('says the problem pages need a browser and points AIs to get_repair_guide', () => {
+    const line = section(LLMS, 'Help for people')
+      .split('\n')
+      .find((entry) => entry.includes(`${SITE}#/help/problems)`))
+    expect(line).toContain('needs a browser')
+    expect(line).toContain('`get_repair_guide`')
   })
 
   it('is in the llms.txt format: an H1, then a blockquote summary', () => {
