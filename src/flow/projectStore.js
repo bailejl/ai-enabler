@@ -39,7 +39,7 @@ const failWith = (code, untrusted) => ({ ok: false, problems: [problem(code, { u
 // browser closed the storage.
 const ADAPTER_ERROR_CODES = {
   [STORE_OUTDATED_ERROR]: STORE_CODES.tabOutdated,
-  [STORE_CLOSED_ERROR]: 'STORE_UNAVAILABLE',
+  [STORE_CLOSED_ERROR]: STORE_CODES.unavailable,
 }
 const failFrom = (error, code, untrusted) =>
   failWith(
@@ -123,7 +123,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       seenRevisions.set(id, outcome.revision)
       return succeed({ modifiedAt })
     } catch (error) {
-      return failFrom(error, 'STORE_WRITE_FAILED', { id, name })
+      return failFrom(error, STORE_CODES.writeFailed, { id, name })
     }
   }
 
@@ -161,7 +161,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       const entries = await adapter.listIndex()
       return succeed({ projects: [...entries].sort(COMPARATORS[sort] ?? byModifiedNewestFirst) })
     } catch (error) {
-      return failFrom(error, 'STORE_UNAVAILABLE', {})
+      return failFrom(error, STORE_CODES.unavailable, {})
     }
   }
 
@@ -169,11 +169,11 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
   const readRecord = async (id) => {
     try {
       const record = await adapter.getRecord(id)
-      if (record === undefined) return failWith('STORE_PROJECT_NOT_FOUND', { id })
+      if (record === undefined) return failWith(STORE_CODES.projectNotFound, { id })
       seenRevisions.set(id, record.revision)
       return succeed({ text: record.text })
     } catch (error) {
-      return failFrom(error, 'STORE_UNAVAILABLE', { id })
+      return failFrom(error, STORE_CODES.unavailable, { id })
     }
   }
 
@@ -198,7 +198,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
       // `change` must not call this store for `id`: it runs inside the project's queue.
       const changed = await Promise.resolve()
         .then(() => change(record.text))
-        .catch(() => failWith('STORE_WRITE_FAILED', { id }))
+        .catch(() => failWith(STORE_CODES.writeFailed, { id }))
       if (!changed.ok) return changed
       const saved = await write(changed.project, changedAt, lastSeenRevision(id))
       return saved.ok ? succeed({ project: changed.project }) : saved
@@ -213,17 +213,17 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
     enqueue(id, async () => {
       try {
         if ((await adapter.getFile(id)) === undefined) {
-          return failWith('STORE_PROJECT_NOT_FOUND', { id })
+          return failWith(STORE_CODES.projectNotFound, { id })
         }
       } catch (error) {
-        return failFrom(error, 'STORE_UNAVAILABLE', { id })
+        return failFrom(error, STORE_CODES.unavailable, { id })
       }
       try {
         await adapter.remove(id)
         seenRevisions.delete(id)
         return succeed()
       } catch (error) {
-        return failFrom(error, 'STORE_WRITE_FAILED', { id })
+        return failFrom(error, STORE_CODES.writeFailed, { id })
       }
     })
 

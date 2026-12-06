@@ -1,4 +1,4 @@
-// What tabs on one browser store tell each other: each write that works is announced as
+// What tabs on one browser store tell each other: each write that works is broadcast as
 // `{ id, deleted }`, and a tab that hears one checks whether the project it read is still the
 // stored one. The channel itself is browser glue (src/shell/storeChannel.js).
 
@@ -11,7 +11,7 @@ import { STORE_STATUS_EVENT } from './storeStatus.js'
  * @param {object} library
  * @param {(message: { id: string, deleted: boolean }) => void} onWritten
  */
-export const announceWrites = (library, onWritten) => {
+export const broadcastWrites = (library, onWritten) => {
   const written = (id, result, deleted = false) => {
     if (result.ok) onWritten({ id, deleted })
     return result
@@ -31,7 +31,7 @@ export const announceWrites = (library, onWritten) => {
 }
 
 /**
- * A message from another tab as `{ id, deleted }`, or null when it is not one `announceWrites`
+ * A message from another tab as `{ id, deleted }`, or null when it is not one `broadcastWrites`
  * sends: another tab is the same app, but its message is still checked before it is used.
  */
 export const parseWriteMessage = (message) =>

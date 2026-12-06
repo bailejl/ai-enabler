@@ -25,7 +25,7 @@ export const useTabOutdated = (onOutdated) => {
 
 /**
  * The channel to the other tabs while `storeLibrary` is open: `post(message)` tells them about a
- * write, and `otherTabWriteCount` counts the writes they announced, so a page can reload what it
+ * write, and `otherTabWriteCount` counts the writes they broadcast, so a page can reload what it
  * lists. A project this tab read that another tab wrote is reported through `dispatch` as written
  * elsewhere.
  * @param {object | null} storeLibrary

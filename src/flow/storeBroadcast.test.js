@@ -5,7 +5,7 @@ import { createProjectStore } from './projectStore.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { makeMemoryProject } from './testHelpers.js'
 import {
-  announceWrites,
+  broadcastWrites,
   parseWriteMessage,
   toElsewhereEvent,
   trackOpens,
@@ -69,7 +69,7 @@ const refusingAdapter = (adapter) => ({
   remove: () => Promise.reject(new Error('quota')),
 })
 
-describe('announceWrites', () => {
+describe('broadcastWrites', () => {
   const file = (id) => ({ schemaVersion: CURRENT_SCHEMA_VERSION, ...project(id, 'Imported') })
   // Each write, how it is called, and the id a write that works announces for its result.
   const WRITES = [
@@ -83,7 +83,7 @@ describe('announceWrites', () => {
 
   it.each(WRITES)('tells other tabs about a %s that works', async (name, write, idOf) => {
     const onWritten = vi.fn()
-    const result = await write(announceWrites(await tabWithProjects(), onWritten))
+    const result = await write(broadcastWrites(await tabWithProjects(), onWritten))
     expect(result.ok).toBe(true)
     expect(onWritten.mock.calls).toEqual([[{ id: idOf(result), deleted: name === 'remove' }]])
   })
@@ -95,14 +95,14 @@ describe('announceWrites', () => {
     await library.open('p1')
     await library.open('p2')
     const onWritten = vi.fn()
-    const result = await write(announceWrites(library, onWritten))
+    const result = await write(broadcastWrites(library, onWritten))
     expect(result.ok).toBe(false)
     expect(onWritten).not.toHaveBeenCalled()
   })
 
   it('passes every other call through', async () => {
     const onWritten = vi.fn()
-    const library = announceWrites(await tabWithProjects(), onWritten)
+    const library = broadcastWrites(await tabWithProjects(), onWritten)
     expect((await library.list()).projects.map(({ id }) => id).toSorted()).toEqual([
       'p1',
       'p2',

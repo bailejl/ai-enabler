@@ -1,5 +1,6 @@
 import { problem } from '../flow/diagnostics/problem.js'
 import { createMemoryStoreAdapter } from '../flow/memoryStoreAdapter.js'
+import { STORE_CODES } from '../flow/storeRevision.js'
 import { createIndexedDbAdapter, openProjectsDatabase } from './indexedDbAdapter.js'
 
 /**
@@ -23,7 +24,7 @@ export const openStoreAdapter = async ({
     return {
       adapter: createMemoryStoreAdapter(),
       persistent: false,
-      problems: [problem('STORE_UNAVAILABLE')],
+      problems: [problem(STORE_CODES.unavailable)],
     }
   }
 }

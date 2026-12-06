@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { createProjectLibrary, observeLibrary } from '../flow/projectLibrary.js'
 import { createProjectStore } from '../flow/projectStore.js'
-import { announceWrites, trackOpens } from '../flow/storeBroadcast.js'
+import { broadcastWrites, trackOpens } from '../flow/storeBroadcast.js'
 import {
   INITIAL_STORE_STATUS,
   STORE_STATUS_EVENT,
@@ -62,7 +62,7 @@ const openStoreOnce = () => {
  * saveProject, otherTabWriteCount }`. `saveProject(memoryProject, options)` saves through the library
  * (options as projectStore's `save`) and keeps
  * `storeStatus` (see storeStatus.js); it resolves to the save's result and never rejects.
- * `otherTabWriteCount` counts the writes other tabs announced, so a page can reload what it lists.
+ * `otherTabWriteCount` counts the writes other tabs broadcast, so a page can reload what it lists.
  */
 export function StoreProvider({ children }) {
   const [store, setStore] = useState(OPENING)
@@ -87,7 +87,7 @@ export function StoreProvider({ children }) {
     const tracked = trackStoredWrites(storeLibrary, (id) =>
       dispatchStoreStatus({ type: STORE_STATUS_EVENT.saveSucceeded, id }),
     )
-    return trackOpens(announceWrites(tracked, post), dispatchStoreStatus)
+    return trackOpens(broadcastWrites(tracked, post), dispatchStoreStatus)
   }, [storeLibrary, post])
   const saveProject = useCallback(
     async (memoryProject, options) => {

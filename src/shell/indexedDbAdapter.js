@@ -77,8 +77,8 @@ const inTransaction = (db, mode, work) =>
  * not open it: `open` throws, or fires `error` or `blocked`. When a newer version of the app opens
  * the database in another tab, the connection closes so that tab need not wait, and
  * `onVersionChange` is called; every later call of an adapter over it rejects with
- * STORE_OUTDATED_ERROR. When the browser closes the connection itself, every later call rejects
- * with STORE_CLOSED_ERROR.
+ * STORE_OUTDATED_ERROR. When the browser closes the connection itself, or the database is
+ * deleted, every later call rejects with STORE_CLOSED_ERROR.
  * @param {IDBFactory} factory
  * @param {{ onVersionChange?: () => void }} [options]
  * @returns {Promise<IDBDatabase>}
@@ -104,11 +104,13 @@ export const openProjectsDatabase = (factory, { onVersionChange = () => {} } = {
         db.close()
         return
       }
-      // A newer version opened in another tab must not wait on this one.
-      db.onversionchange = () => {
-        closeReasons.set(db, CLOSED_BY.newerVersion)
+      // A newer version opened in another tab must not wait on this one. A deletion of the
+      // database is a versionchange to no version: closed, but not by a newer app.
+      db.onversionchange = (event) => {
+        const isNewerVersion = event.newVersion !== null
+        closeReasons.set(db, isNewerVersion ? CLOSED_BY.newerVersion : CLOSED_BY.browser)
         db.close()
-        onVersionChange()
+        if (isNewerVersion) onVersionChange()
       }
       // The browser closed the connection itself, as when the site's data is cleared.
       db.onclose = () => {

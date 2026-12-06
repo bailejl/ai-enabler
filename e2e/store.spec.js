@@ -504,12 +504,7 @@ test('a tab left open from before project types cannot save over a typed project
   page,
   context,
 }) => {
-  const layout = {
-    database: 'ai-enabler',
-    version: PRE_TYPE_DATABASE_VERSION,
-    indexStore: 'index',
-    filesStore: FILES_STORE,
-  }
+  const layout = { ...STORE_LAYOUT, version: PRE_TYPE_DATABASE_VERSION }
   // A page on the app's origin that runs no app code stands in for the old build.
   await page.goto('/llms.txt')
   await page.evaluate(openAsOldBuild, layout)

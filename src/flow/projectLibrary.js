@@ -81,7 +81,7 @@ export const createProjectLibrary = (
     const name = (await entryFor(id))?.name
     return {
       ok: false,
-      problems: [problem('STORE_FILE_INVALID', { untrusted: { id, name } }), ...problems],
+      problems: [problem(STORE_CODES.fileInvalid, { untrusted: { id, name } }), ...problems],
       ...(name === undefined ? {} : { name }),
     }
   }
@@ -228,7 +228,7 @@ export const OPEN_OUTCOME = Object.freeze({
  */
 export const toOpenOutcome = (opened) => {
   if (opened.ok) return { type: OPEN_OUTCOME.found, project: opened.project }
-  if (opened.problems[0]?.code === 'STORE_PROJECT_NOT_FOUND') {
+  if (opened.problems[0]?.code === STORE_CODES.projectNotFound) {
     return { type: OPEN_OUTCOME.missing, problems: opened.problems }
   }
   return { type: OPEN_OUTCOME.unopenable, name: opened.name ?? null, problems: opened.problems }

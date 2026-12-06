@@ -83,6 +83,18 @@ describe('hasUnsavedWork', () => {
     expect(hasUnsavedWork(store(true, run(failed('p1'), succeeded('p1'))), 'p1')).toBe(false)
   })
 
+  it('does not show for an out-of-date tab, or a project another tab wrote, alone', () => {
+    const outdated = run({ type: STORE_STATUS_EVENT.tabOutdated })
+    const elsewhere = run({
+      type: STORE_STATUS_EVENT.writtenElsewhere,
+      id: 'p1',
+      code: STORE_CODES.changedElsewhere,
+    })
+    expect(hasUnsavedWork(store(true, outdated), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, elsewhere), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, reduceStoreStatus(outdated, failed('p1'))), 'p1')).toBe(true)
+  })
+
   it('does not show for another project, or on a page with no map, while the browser saves', () => {
     expect(hasUnsavedWork(store(true, run(failed('p2'))), 'p1')).toBe(false)
     expect(hasUnsavedWork(store(true, run(failed('p2'))), null)).toBe(false)
@@ -161,6 +173,17 @@ describe('asksBeforeLeaving', () => {
 
   it('does not ask for a failed save of another project', () => {
     expect(asksBeforeLeaving(run(failed('p2')), 'p1')).toBe(false)
+  })
+
+  it('does not ask for an out-of-date tab, or a project another tab wrote, alone', () => {
+    const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
+    const elsewhere = {
+      type: STORE_STATUS_EVENT.writtenElsewhere,
+      id: 'p1',
+      code: STORE_CODES.changedElsewhere,
+    }
+    expect(asksBeforeLeaving(run(outdated, elsewhere), 'p1')).toBe(false)
+    expect(asksBeforeLeaving(run(outdated, failed('p1')), 'p1')).toBe(true)
   })
 
   it('does not ask when every save worked', () => {

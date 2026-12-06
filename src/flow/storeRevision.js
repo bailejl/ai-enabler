@@ -3,8 +3,16 @@
 // before revisions counts as 0), so a tab can tell whether a project changed since it last read
 // it, even when two tabs write in the same millisecond.
 
-/** The catalog codes for this tab falling behind the storage another tab writes. */
+/** The project store's catalog codes. */
 export const STORE_CODES = Object.freeze({
+  // The browser keeps no projects, or the storage could not be reached.
+  unavailable: 'STORE_UNAVAILABLE',
+  // The browser refused a write.
+  writeFailed: 'STORE_WRITE_FAILED',
+  // No project is stored under the id.
+  projectNotFound: 'STORE_PROJECT_NOT_FOUND',
+  // A stored file does not open.
+  fileInvalid: 'STORE_FILE_INVALID',
   // A newer version of the app took the storage over.
   tabOutdated: 'STORE_TAB_OUTDATED',
   // Another tab changed a project after this tab read it.

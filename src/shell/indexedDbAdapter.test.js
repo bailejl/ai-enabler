@@ -51,7 +51,7 @@ describe('an IndexedDB adapter over a closed connection', () => {
     '%s rejects with the outdated error once a newer version of the app takes over',
     async (_, run) => {
       const { db, state } = await openFakeDatabase()
-      db.onversionchange()
+      db.onversionchange({ newVersion: 3 })
       expect(state.versionChanges).toBe(1)
       await expect(run(createIndexedDbAdapter(db))).rejects.toMatchObject({
         name: STORE_OUTDATED_ERROR,
@@ -70,6 +70,16 @@ describe('an IndexedDB adapter over a closed connection', () => {
       })
     },
   )
+
+  it('rejects with the closed error, not the outdated one, when the database is deleted', async () => {
+    const { db, state } = await openFakeDatabase()
+    // A deletion is a versionchange to no version.
+    db.onversionchange({ newVersion: null })
+    expect(state.versionChanges).toBe(0)
+    await expect(createIndexedDbAdapter(db).listIndex()).rejects.toMatchObject({
+      name: STORE_CLOSED_ERROR,
+    })
+  })
 
   it('passes an InvalidStateError through when nothing recorded why the connection closed', async () => {
     const { db } = await openFakeDatabase()

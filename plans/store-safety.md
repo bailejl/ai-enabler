@@ -101,7 +101,7 @@ Scenario: This build tells the user when a newer build takes over
 **Complexity**: standard
 **IMPLEMENT**: on `versionchange` the adapter marks itself closed; later calls reject with a tagged error the store maps to `STORE_TAB_OUTDATED`; the store status shows the lasting notice. Catalog entry and repair guide.
 **TEST**: unit test on the store mapping; e2e opens version 3 from a second page and sees the notice.
-**Files**: `src/shell/indexedDbAdapter.js`, `src/flow/projectStore.js`, `src/flow/projectStore.test.js`, `src/flow/storeStatus.js`, `src/shell/StoreProvider.jsx`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/STORE_TAB_OUTDATED.md`, `e2e/store.spec.js`
+**Files**: `src/shell/indexedDbAdapter.js`, `src/shell/storeAdapter.js` (passes `onOutdated` through), `src/flow/projectStore.js`, `src/flow/projectStore.test.js`, `src/flow/storeStatus.js`, `src/shell/StoreProvider.jsx`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/STORE_TAB_OUTDATED.md`, `e2e/store.spec.js`
 **Covers**: AC10, AC11
 **Commit**: `feat: tell an out-of-date tab to reload`
 
@@ -209,7 +209,7 @@ Scenario: The help menu describes two open tabs
 **Complexity**: complex
 **IMPLEMENT**: a project view whose project changed or was deleted elsewhere shows a lasting notice and stops saving; edits stay on the map and Export works. Replace the help line; update homepage AC27 and the decision table.
 **TEST**: `e2e/two-tabs.spec.js` notice cases; `e2e/help-pages.spec.js` help line.
-**Files**: `src/shell/StoreNotice.jsx`, `src/flow/storeStatus.js`, `src/flow/storeBroadcast.js`, `src/shell/help/ProjectsPage.jsx`, `e2e/help-pages.spec.js`, `e2e/two-tabs.spec.js`, `docs/specs/homepage.md`
+**Files**: `src/shell/StoreNotice.jsx`, `src/flow/storeStatus.js`, `src/flow/storeBroadcast.js`, `src/shell/help/ProjectsPage.jsx`, `e2e/help-pages.spec.js`, `e2e/two-tabs.spec.js`, `docs/specs/homepage.md`, `src/shell/help/TroubleshootingPage.jsx` (reads the notice text from `storeStatus.js`); the e2e helpers for rename, delete and deleting a step move to `e2e/home.js` and `e2e/canvas.js` so `two-tabs.spec.js` shares them
 **Covers**: AC5, AC6
 **Commit**: `feat: say when an open project changed in another tab (#54)`
 
