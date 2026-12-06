@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
-import { showsStoreNotice, storeNoticeText } from '../flow/storeStatus.js'
+import { NOT_SAVED_NOTICE, showsStoreNotice, storeNoticeText } from '../flow/storeStatus.js'
 import { STORE_STATUS, useStore } from './StoreProvider.jsx'
+
+// The "Not saved in this browser" text, for pages that quote it.
+export const STORE_NOTICE_TEXT = NOT_SAVED_NOTICE
 
 // While the notice shows, closing or reloading the tab asks first: the work exists only here.
 const askBeforeUnload = (event) => {
