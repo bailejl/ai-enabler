@@ -9,12 +9,20 @@ const COPY_SUFFIX = ' (copy)'
 // The suffix of a copy made as another type, such as " (office copy)".
 const typedCopySuffix = (type) => ` (${type} copy)`
 
-// A copy of `source` with a new id and a name that ends in the copy suffix. With a `type` it is
-// converted to that type and the suffix names it; without, it keeps the source's type.
+/**
+ * The name Duplicate gives a copy of the project `name`: "<name> (copy)", or with a `type`,
+ * "<name> (<type> copy)".
+ * @param {string} name
+ * @param {string} [type] The type the copy is made as, when it differs from the source's.
+ */
+export const copyName = (name, type) =>
+  `${name}${type === undefined ? COPY_SUFFIX : typedCopySuffix(type)}`
+
+// A copy of `source` with a new id and its copy name. With a `type` it is converted to that type;
+// without, it keeps the source's type.
 const copyOf = (source, id, type) => {
   const copy = type === undefined ? source : convertProjectType(source, type)
-  const suffix = type === undefined ? COPY_SUFFIX : typedCopySuffix(type)
-  return { ...copy, project: { ...copy.project, id, name: `${source.project.name}${suffix}` } }
+  return { ...copy, project: { ...copy.project, id, name: copyName(source.project.name, type) } }
 }
 
 /** The id an imported file is saved under: its own, unless a saved project already has it. */

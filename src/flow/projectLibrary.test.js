@@ -4,6 +4,7 @@ import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
 import {
   OPEN_OUTCOME,
   chooseImportId,
+  copyName,
   createProjectLibrary,
   observeLibrary,
   toOpenOutcome,
@@ -348,6 +349,16 @@ describe('project library save over a file that cannot be opened', () => {
     expect((await library.save(memoryProject('b', 'Fixed'), { overwrite: true })).ok).toBe(true)
     expect((await library.open('b')).project).toEqual(memoryProject('b', 'Fixed'))
     expect((await library.list()).projects.map(({ name }) => name)).toEqual(['Fixed'])
+  })
+})
+
+describe('copyName', () => {
+  it('names a plain copy "<name> (copy)"', () => {
+    expect(copyName('Checkout')).toBe('Checkout (copy)')
+  })
+
+  it('names a copy made as another type after that type', () => {
+    expect(copyName('Checkout', 'office')).toBe('Checkout (office copy)')
   })
 })
 

@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Homepage: saved projects are kept in this browser and listed as cards, sorted by last modified or by name. You can create, rename, duplicate, delete and export a project, replace one from a file, or import a file as a new project. Each project has its own link.
 - A lasting "Not saved in this browser" notice while the browser keeps no projects or a save fails, and a prompt before leaving a project whose last change is not saved.
 - Project type, software or office, chosen when a project is created and fixed after that. Cards and the project header show it. A card's "Duplicate as" copies a project as the other type. `create_project` takes an optional `type` (default software).
+- In-app help section at `#/help`: a page for each feature, a VSM primer, a glossary, install steps for the AI tools and skills that work with the app, and a footer with the app version and a What's new page. The project header and left menu link to it.
 
 ### Changed
 
