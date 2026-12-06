@@ -319,7 +319,7 @@ const CHANGELOG_RELEASES = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
 const releaseSection = (page, version) =>
   page
     .getByRole('main')
-    .locator('section.whats-new__version')
+    .locator('section.whats-new__release')
     .filter({ has: page.getByRole('heading', { level: 2, name: version, exact: true }) })
 
 test("What's new lists every CHANGELOG.md version, newest first", async ({ page }) => {

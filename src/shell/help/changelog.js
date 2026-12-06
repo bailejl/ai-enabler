@@ -1,7 +1,7 @@
 // Reads CHANGELOG.md (Keep a Changelog) into releases for the What's new page. Pure: the page
 // passes the file's text, so this never touches the file system.
 
-const VERSION_LINE = /^## \[([^\]]+)\](?:\s+-\s+(.*?))?\s*$/
+const RELEASE_LINE = /^## \[([^\]]+)\](?:\s+-\s+(.*?))?\s*$/
 const SECTION_LINE = /^### +(.*?)\s*$/
 const ITEM_LINE = /^- +(.*?)\s*$/
 const CONTINUATION_LINE = /^\s+(?:[-*+]\s+)?(\S.*?)\s*$/
@@ -12,12 +12,12 @@ const CODE_SLOT = new RegExp(`${CODE_MARK}(\\d+)${CODE_MARK}`)
 const LINK = /\[([^\]]*)\]\([^)]*\)/g
 const BOLD = /\*\*(.+?)\*\*/g
 
-// One line becomes one kind: a version heading, a section heading, an item's first line, an
+// One line becomes one kind: a release heading, a section heading, an item's first line, an
 // indented line that continues the item above it (a nested bullet included), or nothing.
 const classify = (line) => {
-  const versionMatch = VERSION_LINE.exec(line)
-  if (versionMatch)
-    return { kind: 'version', version: versionMatch[1], date: versionMatch[2] ?? '' }
+  const releaseMatch = RELEASE_LINE.exec(line)
+  if (releaseMatch)
+    return { kind: 'release', version: releaseMatch[1], date: releaseMatch[2] ?? '' }
   const sectionMatch = SECTION_LINE.exec(line)
   if (sectionMatch) return { kind: 'section', heading: sectionMatch[1] }
   const itemMatch = ITEM_LINE.exec(line)
@@ -78,7 +78,7 @@ const addToSections = (sections, entry) => {
 // release's `version` is its heading's label, such as `Unreleased` or `0.1.0`.
 const addLine = (releases, line) => {
   const entry = classify(line)
-  if (entry.kind === 'version') {
+  if (entry.kind === 'release') {
     return [...releases, { version: entry.version, date: entry.date, sections: [] }]
   }
   if (releases.length === 0) return releases

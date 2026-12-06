@@ -665,6 +665,8 @@ Serial by design: every slice writes the help registry.
   - `src/shell/help/HelpLink.jsx`: every in-app help link.
   - `src/shell/help/TermList.jsx`: the term lists on the Glossary and Metrics pages.
   - `copyName` in `src/flow/projectLibrary.js` and `duplicateAsLabel` in `src/shell/ProjectCard.jsx`, so the Projects page quotes the names the app gives.
+  - `e2e/crash.spec.js`: Slice 2's crash-screen scenario (no footer on the crash screen).
+  - `src/shell/HelpMenu.test.jsx`: Slice 6's menu-link tests.
 
   None of them changes behaviour; each removes code that was repeated.
 

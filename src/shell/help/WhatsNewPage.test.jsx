@@ -33,18 +33,18 @@ describe('WhatsNewPage', () => {
   const markup = renderToStaticMarkup(<WhatsNewPage changelog={FIXTURE} />)
   const headings = [...markup.matchAll(/<h2>(.*?)<\/h2>/g)].map(([, text]) => text)
 
-  test('lists every version heading in file order', () => {
+  test('lists every release heading in file order', () => {
     expect(headings).toEqual(['Unreleased', '0.2.0', '0.1.0'])
   })
 
-  test('an Unreleased version with no entries shows "No changes yet." and no section heading', () => {
+  test('an Unreleased release with no entries shows "No changes yet." and no section heading', () => {
     const unreleased = markup.slice(0, markup.indexOf('<h2>0.2.0</h2>'))
     expect(unreleased).toContain('<p>No changes yet.</p>')
     expect(unreleased).not.toContain('<h3>')
     expect(unreleased).not.toContain('Released')
   })
 
-  test('a version with items shows its section headings and bullets, and not "No changes yet."', () => {
+  test('a release with items shows its section headings and bullets, and not "No changes yet."', () => {
     const released = markup.slice(
       markup.indexOf('<h2>0.2.0</h2>'),
       markup.indexOf('<h2>0.1.0</h2>'),
@@ -56,7 +56,7 @@ describe('WhatsNewPage', () => {
     expect(released).not.toContain('No changes yet.')
   })
 
-  test("shows a version's date", () => {
+  test("shows a release's date", () => {
     expect(markup).toContain('Released 2026-12-01')
   })
 
@@ -64,7 +64,7 @@ describe('WhatsNewPage', () => {
     expect(markup).toContain('<li>The <code>rename_project</code> command.</li>')
   })
 
-  test('text with no version shows nothing', () => {
+  test('text with no release shows nothing', () => {
     expect(renderToStaticMarkup(<WhatsNewPage changelog="" />)).toBe('')
   })
 })

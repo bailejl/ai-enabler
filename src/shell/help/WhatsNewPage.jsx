@@ -16,7 +16,7 @@ function Item({ parts }) {
 function Release({ release }) {
   const sections = release.sections.filter(({ items }) => items.length > 0)
   return (
-    <section className="whats-new__version">
+    <section className="whats-new__release">
       <h2>{release.version}</h2>
       {release.date && <p className="whats-new__date">Released {release.date}</p>}
       {sections.length === 0 && <p>{NO_CHANGES}</p>}

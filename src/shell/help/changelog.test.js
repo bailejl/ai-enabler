@@ -22,19 +22,19 @@ describe('parseChangelog', () => {
 
   test.each([
     ['empty text', ''],
-    ['text with no version heading', '# Changelog\n\nSome words.\n\n### Added\n\n- An item.\n'],
+    ['text with no release heading', '# Changelog\n\nSome words.\n\n### Added\n\n- An item.\n'],
   ])('%s has no releases', (_name, text) => {
     expect(parseChangelog(text)).toEqual([])
   })
 
-  test('an Unreleased version with no entries has no sections', () => {
+  test('an Unreleased release with no entries has no sections', () => {
     expect(parseChangelog('## [Unreleased]\n\n## [0.1.0] - 2026-11-22\n')).toEqual([
       { version: 'Unreleased', date: '', sections: [] },
       { version: '0.1.0', date: '2026-11-22', sections: [] },
     ])
   })
 
-  test('an Unreleased version with entries lists them under its sections', () => {
+  test('an Unreleased release with entries lists them under its sections', () => {
     const text = '## [Unreleased]\n\n### Added\n\n- One.\n- Two.\n\n### Fixed\n\n- Three.\n'
     expect(parseChangelog(text)).toEqual([
       {
@@ -102,7 +102,8 @@ describe('parseChangelog', () => {
   })
 
   test('an indented line before any item is ignored', () => {
-    const text = '## [0.1.0]\n  after the version\n\n### Added\n  after the section\n- Real.\n'
+    const text =
+      '## [0.1.0]\n  after the release heading\n\n### Added\n  after the section\n- Real.\n'
     expect(parseChangelog(text)[0].sections).toEqual([
       { heading: 'Added', items: [plainParts('Real.')] },
     ])
