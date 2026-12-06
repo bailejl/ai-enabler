@@ -3,6 +3,7 @@ import { contentHash } from './contentHash.js'
 import { isCatalogCode } from './diagnostics/problem.js'
 import { parseImport, unreadableImport } from './importFile.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const step = (id, label, extra = {}) => ({
   id,
@@ -12,14 +13,21 @@ const step = (id, label, extra = {}) => ({
   ...extra,
 })
 
+// The `project` object of a test project file, with the given fields changed.
+const projectWith = (patch) => makeMemoryProject({ project: { id: 'p1', ...patch } }).project
+
 const validFile = (overrides = {}) => ({
   schemaVersion: CURRENT_SCHEMA_VERSION,
   exportedAt: '2026-11-14T12:00:00.000Z',
-  project: { id: 'p1', name: 'Checkout' },
-  nodes: [step('a', 'Plan'), step('b', 'Design'), step('c', 'Build')],
-  edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+  ...makeMemoryProject({
+    project: { id: 'p1' },
+    nodes: [step('a', 'Plan'), step('b', 'Design'), step('c', 'Build')],
+    edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+  }),
   ...overrides,
 })
+
+const withHash = async (file) => ({ ...file, contentHash: await contentHash(file) })
 
 const withoutPosition = (node) =>
   Object.fromEntries(Object.entries(node).filter(([key]) => key !== 'position'))
@@ -50,7 +58,12 @@ const fixtureVersions = Object.keys(fixtures).map((path) => path.match(/([^/]+)\
 describe('parseImport', () => {
   it('accepts a valid file at the current version, flagging it edited since it has no hash, and returns it unchanged', async () => {
     const file = validFile()
-    expect(await parse(file)).toEqual({ ok: true, file, edited: true })
+    expect(await parse(file)).toEqual({
+      ok: true,
+      file,
+      fileVersion: file.schemaVersion,
+      edited: true,
+    })
   })
 
   describe('rejects files that are not project files', () => {
@@ -109,7 +122,7 @@ describe('parseImport', () => {
 
   it('passes every validator problem through, not only the first', async () => {
     const file = validFile({
-      project: { id: 'p1', name: '' },
+      project: projectWith({ name: '' }),
       nodes: [withoutPosition(step('a', 'Plan')), step('b', 'Design'), withoutPosition(step('c'))],
     })
     const problems = rejectedProblems(await parse(file))
@@ -126,7 +139,7 @@ describe('parseImport', () => {
   it('rejects an invalid file that carries an AI mark and lists every problem', async () => {
     const file = validFile({
       modifiedBy: { tool: 'aie-mcp', at: '2026-11-21T00:00:00.000Z' },
-      project: { id: 'p1', name: '' },
+      project: projectWith({ name: '' }),
       nodes: [withoutPosition(step('a', 'Plan')), step('b', 'Design')],
     })
     expect(codesOf(await parse(file))).toEqual(['FILE_PROJECT_NAME_EMPTY', 'STEP_POSITION_MISSING'])
@@ -168,7 +181,12 @@ describe('parseImport', () => {
 
     it('accepts a file at the injected current version, flagging it edited since it has no hash', async () => {
       const file = validFile({ schemaVersion: '0.2.0' })
-      expect(await parse(file, settings)).toEqual({ ok: true, file, edited: true })
+      expect(await parse(file, settings)).toEqual({
+        ok: true,
+        file,
+        fileVersion: file.schemaVersion,
+        edited: true,
+      })
     })
 
     it('reports a version above the injected current as newer', async () => {
@@ -191,6 +209,12 @@ describe('parseImport', () => {
       const result = await parse(validFile({ schemaVersion: '0.0.0' }), { ...settings, registry })
       expect(result.ok).toBe(true)
       expect(result.file).toMatchObject({ schemaVersion: '0.2.0', project: { name: 'Upgraded' } })
+    })
+
+    it('reports the version the file was written at, not the version it was upgraded to', async () => {
+      const registry = [{ from: '0.0.0', to: '0.2.0', upgrade: (file) => file }]
+      const result = await parse(validFile({ schemaVersion: '0.0.0' }), { ...settings, registry })
+      expect(result.fileVersion).toBe('0.0.0')
     })
 
     it('validates the upgraded file, not the original', async () => {
@@ -234,11 +258,14 @@ describe('parseImport', () => {
   })
 
   describe('edit detection', () => {
-    const withHash = async (file) => ({ ...file, contentHash: await contentHash(file) })
-
     it('is not edited when the contentHash matches the file', async () => {
       const file = await withHash(validFile())
-      expect(await parse(file)).toEqual({ ok: true, file, edited: false })
+      expect(await parse(file)).toEqual({
+        ok: true,
+        file,
+        fileVersion: file.schemaVersion,
+        edited: false,
+      })
     })
 
     it('does not count the key order of the file', async () => {
@@ -305,13 +332,106 @@ describe('parseImport', () => {
     })
 
     it('reports no edited flag for a rejected file', async () => {
-      expect(await parse(validFile({ project: { id: 'p1', name: '' } }))).not.toHaveProperty(
+      expect(await parse(validFile({ project: projectWith({ name: '' }) }))).not.toHaveProperty(
         'edited',
       )
     })
 
     it('accepts a file whose contentHash is a number without rejecting it', async () => {
       expect((await parse(validFile({ contentHash: 42 }))).ok).toBe(true)
+    })
+  })
+
+  // AC15, AC17: the mark is honored only for an untouched file of a version that defines it.
+  describe('the AI mark', () => {
+    const mark = { tool: 'aie-mcp', at: '2026-11-20T09:30:00.000Z' }
+    const markedFile = (overrides = {}) => validFile({ modifiedBy: mark, ...overrides })
+
+    it('reports who changed a marked file whose hash matches', async () => {
+      const file = await withHash(markedFile())
+      expect(await parse(file)).toEqual({
+        ok: true,
+        file,
+        fileVersion: file.schemaVersion,
+        edited: false,
+        changedBy: mark,
+      })
+    })
+
+    it('reports only the tool and the time of the mark', async () => {
+      const file = await withHash(markedFile({ modifiedBy: { ...mark, extra: 'x' } }))
+      expect((await parse(file)).changedBy).toEqual(mark)
+    })
+
+    it('reports nothing for an unmarked file whose hash matches', async () => {
+      expect(await parse(await withHash(validFile()))).not.toHaveProperty('changedBy')
+    })
+
+    it('reports nothing for a marked file whose hash does not match', async () => {
+      const result = await parse({ ...(await withHash(markedFile())), exportedAt: 'later' })
+      expect(result).toMatchObject({ ok: true, edited: true })
+      expect(result).not.toHaveProperty('changedBy')
+    })
+
+    it.each([
+      ['missing', undefined],
+      ['an empty string', ''],
+    ])('reports nothing for a marked file whose hash is %s', async (_name, hash) => {
+      const result = await parse(markedFile({ contentHash: hash }))
+      expect(result).toMatchObject({ ok: true, edited: true })
+      expect(result).not.toHaveProperty('changedBy')
+    })
+
+    it('rejects an invalid marked file with a valid hash and no changedBy', async () => {
+      const result = await parse(await withHash(markedFile({ project: projectWith({ name: '' }) })))
+      expect(codesOf(result)).toEqual(['FILE_PROJECT_NAME_EMPTY'])
+      expect(result).not.toHaveProperty('changedBy')
+    })
+
+    it('rejects a malformed mark, with no changedBy', async () => {
+      const result = await parse(await withHash(markedFile({ modifiedBy: { tool: 'aie-mcp' } })))
+      expect(codesOf(result)).toEqual(['MARK_TIME_INVALID'])
+      expect(result).not.toHaveProperty('changedBy')
+    })
+
+    describe('for a file older than the version that defines the mark', () => {
+      const olderMarked = () => validFile({ schemaVersion: '0.0.0', modifiedBy: mark })
+
+      it('ignores the stray mark of a 0.0.0 file whose hash matches', async () => {
+        const result = await parse(await withHash(olderMarked()))
+        expect(result).toMatchObject({ ok: true, edited: false })
+        expect(result).not.toHaveProperty('changedBy')
+      })
+
+      it('ignores a malformed stray mark instead of rejecting the file', async () => {
+        const result = await parse(
+          await withHash({ ...olderMarked(), modifiedBy: { tool: '', at: 'soon' } }),
+        )
+        expect(result).toMatchObject({ ok: true, edited: false })
+        expect(result).not.toHaveProperty('changedBy')
+      })
+
+      it('ignores a mark that an injected upgrade adds to an older file', async () => {
+        const settings = {
+          current: '0.1.0',
+          released: ['0.0.0', '0.1.0'],
+          registry: [
+            {
+              from: '0.0.0',
+              to: '0.1.0',
+              upgrade: (file) => ({ ...file, schemaVersion: '0.1.0', modifiedBy: mark }),
+            },
+          ],
+        }
+        const result = await parse(await withHash(validFile({ schemaVersion: '0.0.0' })), settings)
+        expect(result).toMatchObject({ ok: true, edited: false })
+        expect(result).not.toHaveProperty('changedBy')
+      })
+    })
+
+    it('reports changedBy for the 0.1.0-marked fixture', async () => {
+      const result = await parseImport(fixtures['./schema/fixtures/0.1.0-marked.json'])
+      expect(result).toMatchObject({ ok: true, edited: false, changedBy: mark })
     })
   })
 
@@ -340,6 +460,28 @@ describe('parseImport', () => {
       const result = await parseImport(fixtures[`./schema/fixtures/${version}.json`])
       expect(result.edited).toBe(false)
     })
+
+    it.each([['0.0.0'], ['0.1.0'], ['0.1.0-marked']])(
+      'imports the %s fixture as software, keeping its name, id, steps and connections',
+      async (version) => {
+        const released = JSON.parse(fixtures[`./schema/fixtures/${version}.json`])
+        const { file } = await parseImport(fixtures[`./schema/fixtures/${version}.json`])
+        expect(file.project).toEqual({ ...released.project, type: 'software' })
+        expect(file.nodes).toEqual(released.nodes)
+        expect(file.edges).toEqual(released.edges)
+      },
+    )
+
+    it('keeps the type of the 0.2.0 fixture', async () => {
+      const { file } = await parseImport(fixtures['./schema/fixtures/0.2.0.json'])
+      expect(file.project.type).toBe('software')
+    })
+
+    it('shows no AI notice for the unmarked 0.0.0 fixture', async () => {
+      const result = await parseImport(fixtures['./schema/fixtures/0.0.0.json'])
+      expect(result.ok).toBe(true)
+      expect(result).not.toHaveProperty('changedBy')
+    })
   })
 })
 
@@ -347,5 +489,38 @@ describe('unreadableImport', () => {
   it('is a rejection with the one unreadable-file problem', () => {
     expect(unreadableImport()).toMatchObject({ ok: false, problems: [{ code: 'FILE_UNREADABLE' }] })
     expect(unreadableImport().problems).toHaveLength(1)
+  })
+})
+
+describe('the project type of a 0.2.0 file', () => {
+  it('keeps office', async () => {
+    const result = await parse(validFile({ project: projectWith({ type: 'office' }) }))
+    expect(result.ok).toBe(true)
+    expect(result.file.project.type).toBe('office')
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('rejects a type that is %s with FILE_PROJECT_TYPE_INVALID only', async (_label, type) => {
+    const result = await parse(validFile({ project: projectWith({ type }) }))
+    const [found, ...rest] = rejectedProblems(result)
+    expect(rest).toEqual([])
+    expect(found).toMatchObject({ code: 'FILE_PROJECT_TYPE_INVALID', field: 'project.type' })
+    expect(found.message).toContain('project.type')
+    expect(found.message).toContain('software')
+    expect(found.message).toContain('office')
+  })
+
+  it('opens a 0.1.0 file with a stray type as software', async () => {
+    const result = await parse(
+      validFile({ schemaVersion: '0.1.0', project: projectWith({ type: 'office' }) }),
+    )
+    expect(result.file.project.type).toBe('software')
   })
 })

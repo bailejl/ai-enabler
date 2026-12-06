@@ -1,5 +1,8 @@
-import { toExportEdge, toExportNode } from './projectFile.js'
-import { withAriaLabel } from './step.js'
+import { problem } from './diagnostics/problem.js'
+import { pickProjectFields, toMemoryProject } from './projectFile.js'
+import { projectTypeLabel, typeOf } from './projectType.js'
+import { toRejection } from './problemsView.js'
+import { formatCount } from './text.js'
 
 export const IMPORT_IDLE = 'idle'
 export const IMPORT_CONFIRMING = 'confirming'
@@ -10,6 +13,7 @@ export const IMPORT_EVENT = Object.freeze({
   confirm: 'confirm',
   cancel: 'cancel',
   dismiss: 'dismiss',
+  reset: 'reset',
 })
 
 export const IMPORT_CANCELLED = 'Import cancelled'
@@ -17,41 +21,43 @@ export const IMPORT_CANCELLED = 'Import cancelled'
 // AC48: shown in the confirmation and the outcome line for a file that does not match its hash.
 export const EDITED_NOTICE = 'This file was changed outside AI Enabler after it was exported.'
 
-// The list shows this many problems; the rest are counted in a trailing "and N more" line.
-export const MAX_LISTED_PROBLEMS = 10
+// AC15: shown in place of EDITED_NOTICE for an unedited file marked as changed by an AI tool.
+// `date` is YYYY-MM-DD.
+export const AI_NOTICE = (tool, date) =>
+  `This file was changed by AI tools (${tool}) on ${date}. Review the steps and numbers before relying on them.`
 
-const formatCount = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+// The mark's time is ISO 8601 with a zone (validation requires one); the notice names the UTC day.
+const utcDate = (at) => new Date(at).toISOString().slice(0, 10)
 
-const describeRejection = (problems) =>
-  `Import rejected: ${formatCount(problems.length, 'problem')}`
+const describeChangedBy = (changedBy) =>
+  changedBy ? AI_NOTICE(changedBy.tool, utcDate(changedBy.at)) : null
 
-const describeMore = (problems) =>
-  problems.length > MAX_LISTED_PROBLEMS ? `and ${problems.length - MAX_LISTED_PROBLEMS} more` : null
+// The notices that apply to an imported file, in the order they are shown and spoken.
+const noticesFor = (isEdited, aiNotice) =>
+  [isEdited ? EDITED_NOTICE : null, aiNotice].filter(Boolean)
+
+/** The notice texts for a parsed file (parseImport's ok result): edited first, then the AI mark. */
+export const importNotices = ({ edited, changedBy }) =>
+  noticesFor(edited === true, describeChangedBy(changedBy))
 
 export const INITIAL_IMPORT_STATE = Object.freeze({ type: IMPORT_IDLE, status: null })
 
-// The allowlist an export writes is the allowlist an import reads: unknown keys in the file
-// (style, className, hidden, ...) never reach React Flow. Each node is named by its step title.
-export const fromProjectFile = (file) => ({
-  nodes: file.nodes.map((node, index) => withAriaLabel(toExportNode(node), index)),
-  edges: file.edges.map(toExportEdge),
-})
-
-const describeImported = (name, stepCount, isEdited) => {
+const describeImported = (name, stepCount, notices) => {
   const outcome = `Imported ${name}, ${formatCount(stepCount, 'step')}`
-  return isEdited ? `${outcome}. ${EDITED_NOTICE}` : outcome
+  return notices.length > 0 ? `${outcome}. ${notices.join(' ')}` : outcome
 }
 
 // D2: exact match, no case folding, no trimming. The file's id never decides.
 const isSameName = (current, incoming) => current.name === incoming.name
 
-const describeConfirmation = (isSame, incomingName) =>
+// The question names the open project as the target, so a card's import and the header's read alike.
+const describeConfirmation = (isSame, currentName, incomingName) =>
   isSame
-    ? `Replace current map with the imported version of ${incomingName}?`
-    : `Replace current map with ${incomingName}?`
+    ? `Replace ${currentName} with the imported version of ${incomingName}?`
+    : `Replace ${currentName} with ${incomingName}?`
 
 // A transition returns the next state plus what to do about it: the text to speak (or null) and
-// the project and map to apply (or null). Only `confirm` from `confirming` replaces anything.
+// the in-memory project to apply (or null). Only `confirm` from `confirming` replaces anything.
 const transition = (state, { announcement = null, replacement = null } = {}) => ({
   state,
   announcement,
@@ -60,43 +66,84 @@ const transition = (state, { announcement = null, replacement = null } = {}) => 
 
 const stay = (state) => transition(state)
 
-const receiveFile = (state, { result, project }) => {
-  if (!result.ok) {
-    const { problems } = result
-    return transition(
-      { type: IMPORT_ERROR, problems },
-      { announcement: `${describeRejection(problems)}. ${problems[0].message}` },
-    )
-  }
-  const { file, edited } = result
-  const isEdited = edited === true
+const rejectFile = (problems) =>
+  transition(
+    { type: IMPORT_ERROR, problems },
+    { announcement: toRejection('Import', problems).announcement },
+  )
+
+const acceptFile = (state, { result: { file, edited, changedBy }, project }) => {
+  const notices = importNotices({ edited, changedBy })
   const isSame = isSameName(project, file.project)
-  const message = describeConfirmation(isSame, file.project.name)
+  const message = describeConfirmation(isSame, project.name, file.project.name)
   return transition(
     {
       type: IMPORT_CONFIRMING,
       // The last outcome, so a cancel puts it back: a success line stays until the next import.
       status: state.status ?? null,
       file,
-      isEdited,
+      notices,
       currentName: project.name,
       incomingName: file.project.name,
       message,
-      // Same name keeps the open project's id; a different name takes the file's name and id.
-      project: isSame
-        ? { id: project.id, name: project.name }
-        : { id: file.project.id, name: file.project.name },
+      // The open project when the file was read: the confirm event brings the newest one.
+      project: pickProjectFields(project),
     },
-    // The dialog shows the notice, so an edited file speaks it when the dialog opens.
-    { announcement: isEdited ? `${message} ${EDITED_NOTICE}` : null },
+    // The dialog shows the notices, so a file with one speaks it when the dialog opens.
+    { announcement: notices.length > 0 ? `${message} ${notices.join(' ')}` : null },
   )
 }
 
-const confirmReplace = (state) => {
-  const announcement = describeImported(state.project.name, state.file.nodes.length, state.isEdited)
+// "an Office project", "a Software project": the type as a noun phrase for the refusal message.
+const describeProjectType = (type) => {
+  const label = projectTypeLabel(type)
+  return `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label} project`
+}
+
+/**
+ * The problems of replacing a project of `targetType` with the parsed `file` (parseImport's
+ * `file`, already upgraded): none when the types match, else one STORE_TYPE_MISMATCH. Both sides
+ * read through typeOf, so a project or file saved before project types counts as software.
+ */
+export const checkReplaceType = (targetType, file) => {
+  const fileType = typeOf(file.project)
+  const projectType = typeOf({ type: targetType })
+  if (projectType === fileType) return []
+  return [
+    problem('STORE_TYPE_MISMATCH', {
+      params: {
+        fileDescription: describeProjectType(fileType),
+        projectDescription: describeProjectType(projectType),
+      },
+    }),
+  ]
+}
+
+// A file that fails to parse, or whose type differs from the project's, is refused before any
+// confirmation, as a list of import errors.
+const receiveFile = (state, event) => {
+  if (!event.result.ok) return rejectFile(event.result.problems)
+  const mismatch = checkReplaceType(event.project?.type, event.result.file)
+  return mismatch.length > 0 ? rejectFile(mismatch) : acceptFile(state, event)
+}
+
+// The replacement keeps the open project's id and takes the file's name and type. The open project
+// is the one the confirm event brings, so a rename or edit while the dialog was open is not undone.
+const confirmReplace = (state, { project: current = state.project }) => {
+  const project = pickProjectFields({ ...state.file.project, id: current.id })
+  const announcement = describeImported(project.name, state.file.nodes.length, state.notices)
   return transition(
     { type: IMPORT_IDLE, status: announcement },
-    { announcement, replacement: { project: state.project, ...fromProjectFile(state.file) } },
+    {
+      announcement,
+      // The allowlist an export writes is the allowlist an import reads: unknown keys in the file
+      // (style, className, hidden, ...) never reach the project.
+      replacement: toMemoryProject({
+        project,
+        nodes: state.file.nodes,
+        edges: state.file.edges,
+      }),
+    },
   )
 }
 
@@ -108,24 +155,20 @@ const HANDLERS = {
   [IMPORT_EVENT.confirm]: { from: IMPORT_CONFIRMING, run: confirmReplace },
   [IMPORT_EVENT.cancel]: { from: IMPORT_CONFIRMING, run: cancelConfirmation },
   [IMPORT_EVENT.dismiss]: { from: IMPORT_ERROR, run: () => transition(INITIAL_IMPORT_STATE) },
+  // Another status took the place of this one's, so it shows nothing.
+  [IMPORT_EVENT.reset]: { from: null, run: () => transition(INITIAL_IMPORT_STATE) },
 }
 
 /**
  * What the visible status shows for a state: the last outcome (idle) or the rejection. Nothing
- * shows while a confirmation is pending or before any import. A rejection is the lead line in
- * `text`, up to MAX_LISTED_PROBLEMS messages in `items`, and "and N more" in `more` (null when
- * every problem is listed); an outcome is just `text`.
- * @returns {{ text: string, isError: false } | { text: string, isError: true, items: string[],
- *   more: string | null } | null}
+ * shows while a confirmation is pending or before any import. A rejection is a shared problems
+ * `view` (see toProblemsView) led by the count; an outcome is just `text`.
+ * @returns {{ text: string, isError: false } | { isError: true,
+ *   view: ReturnType<typeof toProblemsView> } | null}
  */
 export const describeImportStatus = (state) => {
   if (state.type === IMPORT_ERROR) {
-    return {
-      text: describeRejection(state.problems),
-      isError: true,
-      items: state.problems.slice(0, MAX_LISTED_PROBLEMS).map(({ message }) => message),
-      more: describeMore(state.problems),
-    }
+    return { isError: true, view: toRejection('Import', state.problems).view }
   }
   if (state.type === IMPORT_IDLE && state.status) return { text: state.status, isError: false }
   return null
@@ -133,12 +176,16 @@ export const describeImportStatus = (state) => {
 
 /**
  * Pure import flow.
- * State: { type: 'idle', status } | { type: 'confirming', status, file, isEdited, currentName,
+ * State: { type: 'idle', status } | { type: 'confirming', status, file, notices, currentName,
  *   incomingName, message, project } | { type: 'error', problems: object[] }.
- * Events: { type: 'fileParsed', result: parseImport's result, project: { id, name } },
- *   { type: 'confirm' }, { type: 'cancel' }, { type: 'dismiss' }.
+ * `notices` is the notice texts for the file, the edited notice first, then the AI notice.
+ * Events: { type: 'fileParsed', result: parseImport's result, project: { id, name, type } } (a file
+ *   of another type than `project.type` is an error, see checkReplaceType),
+ *   { type: 'confirm', project?: { id, name, type } } (the open project now; the one read with the file
+ *   when absent), { type: 'cancel' }, { type: 'dismiss' }, { type: 'reset' } (from any state).
  * @returns {{ state: object, announcement: string | null,
- *   replacement: { project: { id: string, name: string }, nodes: object[], edges: object[] } | null }}
+ *   replacement: { project: { id: string, name: string, type: string }, nodes: object[], edges: object[] } | null }}
+ *   `replacement` is an in-memory project: the allowlisted fields of the file's steps and connections.
  */
 export const reduceImport = (state, event) => {
   const handler = HANDLERS[event.type]

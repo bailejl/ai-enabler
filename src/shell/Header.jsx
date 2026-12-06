@@ -1,27 +1,26 @@
 import { useEffect, useRef } from 'react'
+import { projectTypeLabel } from '../flow/projectType.js'
+import FileInput from './FileInput.jsx'
+import HelpLink from './help/HelpLink.jsx'
+import { HELP_SLUG, helpPage } from './help/pages.js'
+import WorksWith, { WORKS_WITH_VARIANT } from './help/WorksWith.jsx'
+import { APP_NAME, toDocumentTitle } from './documentTitle.js'
 
-const APP_NAME = 'AI Enabler'
-const IMPORT_ACCEPT = '.json,application/json'
+const MAP_SKILLS = helpPage(HELP_SLUG.MAP).skills
 
-export const toDocumentTitle = (projectName) => `${projectName} · ${APP_NAME}`
-
-export default function Header({ projectName, onExport, onImportFile, importButtonRef }) {
+export default function Header({
+  projectName,
+  projectType,
+  onExport,
+  onImportFile,
+  importButtonRef,
+  onLinkClick,
+}) {
   const fileInputRef = useRef(null)
 
   useEffect(() => {
     document.title = toDocumentTitle(projectName)
   }, [projectName])
-
-  // Clearing the value once the file is read lets the same file be chosen again.
-  const handleFileChosen = async (event) => {
-    const input = event.target
-    const [file] = input.files
-    try {
-      if (file) await onImportFile(file)
-    } finally {
-      input.value = ''
-    }
-  }
 
   return (
     <header className="header">
@@ -30,12 +29,18 @@ export default function Header({ projectName, onExport, onImportFile, importButt
         <circle cx="19" cy="12" r="3" />
         <path d="M8 12h8" />
       </svg>
-      <span className="header__brand">{APP_NAME}</span>
+      <a className="header__brand" href="#/" onClick={onLinkClick}>
+        {APP_NAME}
+      </a>
       <span className="header__divider" role="separator" aria-orientation="vertical" />
       <span className="header__project" title={projectName}>
         {projectName}
       </span>
+      <span className="header__type">{projectTypeLabel(projectType)}</span>
       <div className="header__actions">
+        <HelpLink className="header__link" onClick={onLinkClick}>
+          Help
+        </HelpLink>
         <button
           ref={importButtonRef}
           type="button"
@@ -45,13 +50,7 @@ export default function Header({ projectName, onExport, onImportFile, importButt
         >
           Import
         </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={IMPORT_ACCEPT}
-          hidden
-          onChange={handleFileChosen}
-        />
+        <FileInput ref={fileInputRef} onFile={onImportFile} />
         <button
           type="button"
           className="button"
@@ -60,6 +59,11 @@ export default function Header({ projectName, onExport, onImportFile, importButt
         >
           Export
         </button>
+        <WorksWith
+          skills={MAP_SKILLS}
+          variant={WORKS_WITH_VARIANT.HEADER}
+          onLinkClick={onLinkClick}
+        />
       </div>
     </header>
   )

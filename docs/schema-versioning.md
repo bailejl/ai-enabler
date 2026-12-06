@@ -14,6 +14,21 @@ An upgrade does not rewrite `contentHash`: the stored value stays the hash of th
 
 Fixtures carry a valid `contentHash`. After editing a fixture, recompute it with `contentHash` from `src/flow/contentHash.js`. `importFile.test.js` fails for a released fixture whose hash does not match.
 
+## AI mark (`modifiedBy`)
+
+Schema 0.1.0 adds the optional top-level `modifiedBy: { tool, at }`, written by tools that change a project file for the user (the MCP server (`mcp/`) writes `tool: "aie-mcp"`). `tool` is 1 to 40 letters, digits, dots, dashes or underscores (the app's AI notice shows it, so other text is rejected) and `at` is an ISO 8601 date and time with a `Z` or offset zone. The content hash covers `modifiedBy`, so the mark must be added before the hash.
+
+- A file with no mark is valid. A present mark that is not an object, or has a bad `tool` or `at`, is a problem (`MARK_NOT_AN_OBJECT`, `MARK_TOOL_INVALID`, `MARK_TIME_INVALID`). Each message names the bad part and says that removing the `modifiedBy` field fixes the file.
+- The 0.0.0 to 0.1.0 hop copies every field and drops a `modifiedBy` on a 0.0.0 file. 0.0.0 never defined the mark, so a stray one is ignored, never validated and never honored.
+- The app's export never writes a mark.
+
+## Project type (`project.type`)
+
+Schema 0.2.0 adds the required `project.type`, `"software"` or `"office"`, fixed when the project is created.
+
+- A 0.2.0 file with a missing type, a type that is not a string, or an unknown value is a problem (`FILE_PROJECT_TYPE_INVALID`). The message never holds the value; it goes in `untrusted.value`.
+- The 0.1.0 to 0.2.0 hop sets `type: "software"` and keeps every other field, so a 0.0.0 or 0.1.0 file opens as software. The hop keeps its own `PRE_0_2_0_PROJECT_TYPE` literal and never reads the app's default type, so a later default change cannot rewrite old files.
+
 ## Bump levels
 
 - **Major:** a breaking change, such as a field removed, renamed, or its meaning changed.
@@ -22,14 +37,16 @@ Fixtures carry a valid `contentHash`. After editing a fixture, recompute it with
 
 Every bump, at any level, adds an upgrade function (identity is allowed) and a fixture.
 
+A version that adds an optional field also gets a second fixture with the field set, named `<version>-marked.json` for the mark. The plain `<version>.json` matches the app's export and carries no optional field; the marked one carries the field and nothing else extra. Both hold a valid `contentHash`, and each gets its own snapshot under `fixtures/expected/`.
+
 ## Bump the schema
 
-1. Add a fixture for the new version: `src/flow/schema/fixtures/<new>.json`. Copy the shape of the export at that version, including a valid `contentHash`.
+1. Add a fixture for the new version: `src/flow/schema/fixtures/<new>.json`. Copy the shape of the export at that version, including a valid `contentHash`. When the version adds an optional field, add the `<new>-marked.json` variant too.
 2. In `src/flow/schema/version.js`, add the new version to `RELEASED_SCHEMA_VERSIONS` and set `CURRENT_SCHEMA_VERSION` to it.
-3. Add a hop to `REGISTRY` in `src/flow/schema/upgrades.js`:
+3. Add a hop to `REGISTRY` in `src/flow/schema/upgrades.js`. Its shape is below. The real 0.0.0 to 0.1.0 hop is `{ from: '0.0.0', to: '0.1.0', upgrade: dropModifiedBy }`.
 
    ```js
-   { from: '0.0.0', to: '0.1.0', upgrade: (file) => ({ ...file, notes: '' }) }
+   { from: '<old>', to: '<new>', upgrade: (file) => ({ ...file /* the data change */ }) }
    ```
 
    - The upgrade is pure: it must not mutate its input, and it returns a plain object.
@@ -37,11 +54,15 @@ Every bump, at any level, adds an upgrade function (identity is allowed) and a f
    - Hops run oldest first with no gaps, one `from` each, and `from` below `to`.
 
 4. Regenerate the expected snapshots (below).
-5. Run `npm test`. The registry and fixture checks in `upgrades.test.js` fail if a released version has no fixture or no upgrade path to current.
+5. Publish the JSON Schema as `public/schema/project-<new>.json`, and point the hard-coded `project-<version>.json` paths at it: `SCHEMA_SOURCE` in `vite.mcp.config.js`, `PUBLISHED_SCHEMA_URL` in `src/flow/schema/testHelpers.js`, `PLUGIN_SCHEMA` in `scripts/plugin-bundle-check.test.js`, the schema paths in `parity.test.js`, `jsonSchema.test.js` and `mcp/plugin-manifest.test.js`, and the schema URL in `AGENTS.md`. Keep `parity.test.js` and `jsonSchema.test.js` green: they check that every writable schema field has a command and that the schema agrees with the validator.
+6. Update `public/llms.txt` for the new version. A new writable field also needs a command, an MCP tool argument and an `llms.txt` entry (the Definition of Done rule in `.claude/CLAUDE.md`).
+7. Run `npm run build:plugin`. It rebuilds `plugin/server/aie-mcp.js` and copies the schema to `plugin/schema/`, emptying that folder first so the old version does not linger. Commit the result, because CI runs `npm run check:plugin`.
+8. On a major bump, update `Supported schema major` in `plugin/skills/aie-guide/SKILL.md` and `plugin/skills/aie-review/SKILL.md`. `mcp/plugin-manifest.test.js` checks that they match the schema.
+9. Run `npm test`. The registry and fixture checks in `upgrades.test.js` fail if a released version has no fixture or no upgrade path to current.
 
 ## Expected snapshots
 
-Each released input fixture is upgraded to current and compared with `src/flow/schema/fixtures/expected/<v>.json`. After adding a hop, regenerate:
+Each input fixture (marked variants included) is upgraded to current and compared with `src/flow/schema/fixtures/expected/<name>.json`. After adding a hop, regenerate:
 
 ```sh
 npx vitest run -u src/flow/schema/upgrades.test.js
@@ -61,6 +82,6 @@ On a push to `main` the diff against `origin/main` is empty by design, so the gu
 
 ## Export shape check
 
-`src/flow/schema/shape.test.js` compares the key paths and value types of a starter project export with the fixture for `CURRENT_SCHEMA_VERSION`. If the export shape changes without a version bump and a new fixture, that test fails.
+`src/flow/schema/shape.test.js` compares the key paths and value types of a starter project export with the unmarked fixture for `CURRENT_SCHEMA_VERSION`, and checks that the marked fixture adds only the `modifiedBy` paths to it. If the export shape changes without a version bump and a new fixture, that test fails.
 
 The test only catches changes to fields that the starter export or the fixture contains. A new optional data field that neither sets is not caught.

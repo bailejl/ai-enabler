@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { connectionProblem, findEdgeProblems, isValidConnection, reachable } from './connections.js'
 
 const edge = (source, target) => ({ id: `${source}-${target}`, source, target })
@@ -90,11 +90,78 @@ describe('findEdgeProblems', () => {
     expect(findEdgeProblems(edges)).toEqual([{ kind: 'loop', edge: edges[2] }])
   })
 
-  it('handles a 5,000-edge reverse-ordered chain', () => {
-    const chainLength = 5000
-    const edges = Array.from({ length: chainLength }, (_, i) =>
-      edge(`step-${chainLength - i - 1}`, `step-${chainLength - i}`),
+  // These count work instead of timing the run, so machine load cannot fail them. In a
+  // reverse-ordered chain every loop check walks the whole chain accepted so far, so the walk is
+  // quadratic by design; the guards keep edge reads linear and the walk no worse than quadratic.
+  // Results on a reverse-ordered chain are checked at SMALL_CHAIN; the counts cover larger sizes.
+  const SMALL_CHAIN = 200
+  const DOUBLED_CHAIN = 2 * SMALL_CHAIN
+  // Each limit sits halfway (geometrically) between the allowed growth and the next order up, so
+  // small changes in lower-order terms cannot fail a guard and the next order up always does.
+  const GROWTH = DOUBLED_CHAIN / SMALL_CHAIN
+  const LINEAR_LIMIT = GROWTH ** 1.5
+  const QUADRATIC_LIMIT = GROWTH ** 2.5
+  const reverseChain = (chainLength, makeEdge) =>
+    Array.from({ length: chainLength }, (_, i) =>
+      makeEdge(`step-${chainLength - i - 1}`, `step-${chainLength - i}`),
     )
-    expect(findEdgeProblems(edges)).toEqual([])
+
+  const edgeReadsForReverseChain = (chainLength) => {
+    const read = vi.fn()
+    const countedEdge = (source, target) => ({
+      get source() {
+        read()
+        return source
+      },
+      get target() {
+        read()
+        return target
+      },
+    })
+    findEdgeProblems(reverseChain(chainLength, countedEdge))
+    return read.mock.calls.length
+  }
+
+  // The edge index is a Map, so its lookups count the steps of each walk. This ties the guard to
+  // the Map-based index: if the index changes, the count drops to 0 and the guard fails loudly.
+  // The spy patches a global, so these tests must not run concurrently; finally restores it.
+  const indexLookupsForReverseChain = (chainLength) => {
+    const edges = reverseChain(chainLength, edge)
+    const lookups = vi.spyOn(Map.prototype, 'get')
+    try {
+      findEdgeProblems(edges)
+      return lookups.mock.calls.length
+    } finally {
+      lookups.mockRestore()
+    }
+  }
+
+  it('reports nothing for a reverse-ordered chain', () => {
+    expect(findEdgeProblems(reverseChain(SMALL_CHAIN, edge))).toEqual([])
+  })
+
+  // Linear growth gives 2x when the chain doubles; a quadratic scan would give 4x.
+  it('reads edges linearly as the chain doubles', () => {
+    const smallReads = edgeReadsForReverseChain(SMALL_CHAIN)
+    expect(smallReads).toBeGreaterThan(0)
+    expect(edgeReadsForReverseChain(DOUBLED_CHAIN)).toBeLessThan(LINEAR_LIMIT * smallReads)
+  })
+
+  // Quadratic growth gives 4x when the chain doubles; a cubic walk would give 8x.
+  it('walks at most quadratically as the chain doubles', () => {
+    const smallLookups = indexLookupsForReverseChain(SMALL_CHAIN)
+    expect(smallLookups).toBeGreaterThan(0)
+    expect(indexLookupsForReverseChain(DOUBLED_CHAIN)).toBeLessThan(QUADRATIC_LIMIT * smallLookups)
+  })
+
+  // Deeper than Node's default call stack allows a recursive walk, which is why the loop check
+  // keeps its own stack. A forward chain checks in linear time, so the depth costs little.
+  it('finds the loop that closes a 20,000-step chain', () => {
+    const chainLength = 20000
+    const chain = Array.from({ length: chainLength - 1 }, (_, i) =>
+      edge(`step-${i}`, `step-${i + 1}`),
+    )
+    const closing = edge(`step-${chainLength - 1}`, 'step-0')
+    expect(findEdgeProblems([...chain, closing])).toEqual([{ kind: 'loop', edge: closing }])
   })
 })

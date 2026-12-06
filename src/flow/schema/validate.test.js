@@ -3,6 +3,8 @@ import { validateProjectFile } from './validate.js'
 import { isCatalogCode } from '../diagnostics/problem.js'
 import { initialNodes, initialEdges } from '../initialFlow.js'
 import { STEP_DATA_FIELDS } from '../step.js'
+import { validMarkWith, validMark } from './testHelpers.js'
+import { makeMemoryProject } from '../testHelpers.js'
 
 const step = (id, label, index) => ({
   id,
@@ -15,12 +17,14 @@ const step = (id, label, index) => ({
 const validFile = () => ({
   schemaVersion: '0.0.0',
   exportedAt: '2026-11-14T00:00:00.000Z',
-  project: { id: 'project-1', name: 'Delivery' },
-  nodes: [step('idea', 'Idea', 0), step('plan', 'Plan', 1), step('build', 'Build', 2)],
-  edges: [
-    { id: 'idea->plan', source: 'idea', target: 'plan' },
-    { id: 'plan->build', source: 'plan', target: 'build' },
-  ],
+  ...makeMemoryProject({
+    project: { id: 'project-1', name: 'Delivery' },
+    nodes: [step('idea', 'Idea', 0), step('plan', 'Plan', 1), step('build', 'Build', 2)],
+    edges: [
+      { id: 'idea->plan', source: 'idea', target: 'plan' },
+      { id: 'plan->build', source: 'plan', target: 'build' },
+    ],
+  }),
 })
 
 // Replaces the step at the 1-based position with the result of change(step).
@@ -81,6 +85,10 @@ describe('validateProjectFile: whole file', () => {
     })
   })
 
+  it.each([['software'], ['office']])('accepts the project type %s', (type) => {
+    expect(validateProjectFile(withProject({ type }))).toEqual({ ok: true, problems: [] })
+  })
+
   it.each([
     ['null', null],
     ['undefined', undefined],
@@ -132,15 +140,218 @@ describe('validateProjectFile: whole file', () => {
     ['a null project', { ...validFile(), project: null }],
     ['a string project', { ...validFile(), project: 'Delivery' }],
     ['an array project', { ...validFile(), project: [] }],
-  ])('reports both project problems for %s', (_label, file) => {
+  ])('reports every project problem for %s', (_label, file) => {
     expect(problemsOf(file).map((p) => p.code)).toEqual([
       'FILE_PROJECT_NAME_EMPTY',
       'FILE_PROJECT_ID_MISSING',
+      'FILE_PROJECT_TYPE_INVALID',
     ])
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('reports a project type that is %s as FILE_PROJECT_TYPE_INVALID', (_label, type) => {
+    const [found, ...rest] = problemsOf(withProject({ type }))
+    expect(rest).toEqual([])
+    expect(found).toMatchObject({ code: 'FILE_PROJECT_TYPE_INVALID', field: 'project.type' })
+    expect(found.message).toContain('project.type')
+    expect(found.message).toContain('software')
+    expect(found.message).toContain('office')
+  })
+
+  it.each([
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('keeps a project type that is %s out of the message and in untrusted.value', (_l, type) => {
+    const [found] = problemsOf(withProject({ type }))
+    expect(found.message).toBe(problemsOf(withProject({ type: undefined }))[0].message)
+    expect(found.untrusted).toEqual({ value: type })
+  })
+
+  it('carries no untrusted value for a missing project type', () => {
+    expect(problemsOf(withProject({ type: undefined }))[0]).not.toHaveProperty('untrusted')
   })
 
   it('accepts a whitespace-only project id', () => {
     expect(problemsOf(withProject({ id: ' ' }))).toEqual([])
+  })
+})
+
+const withMark = (modifiedBy, file = validFile()) => ({ ...file, modifiedBy })
+
+describe('validateProjectFile: the modifiedBy mark', () => {
+  it('accepts a file with no mark', () => {
+    expect(problemsOf(validFile())).toEqual([])
+  })
+
+  it.each([
+    ['a mark from aie-mcp', validMark()],
+    ['a mark from another tool', { tool: 'other-tool', at: '2026-11-20T09:30:00Z' }],
+    ['a time with an offset', validMarkWith({ at: '2026-11-20T09:30:00+02:00' })],
+    ['a time with fractional seconds', validMarkWith({ at: '2026-11-20T09:30:00.5Z' })],
+    ['a leap day', validMarkWith({ at: '2024-02-29T09:30:00Z' })],
+    ['the last second of the day', validMarkWith({ at: '2026-12-31T23:59:59Z' })],
+    ['extra keys', { ...validMark(), extra: 1 }],
+  ])('accepts %s', (_label, mark) => {
+    expect(problemsOf(withMark(mark))).toEqual([])
+  })
+
+  it.each([
+    ['no time', { tool: 'aie-mcp' }, 'MARK_TIME_INVALID', 'modifiedBy.at'],
+    ['the time "soon"', validMarkWith({ at: 'soon' }), 'MARK_TIME_INVALID', 'modifiedBy.at'],
+    ['an empty time', validMarkWith({ at: '' }), 'MARK_TIME_INVALID', 'modifiedBy.at'],
+    ['a numeric time', validMarkWith({ at: 1763631000000 }), 'MARK_TIME_INVALID', 'modifiedBy.at'],
+    [
+      'a date with no time',
+      validMarkWith({ at: '2026-11-20' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'a time with no zone',
+      validMarkWith({ at: '2026-11-20T09:30:00' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'month 13',
+      validMarkWith({ at: '2026-13-20T09:30:00Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'February 30',
+      validMarkWith({ at: '2026-02-30T00:00:00Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'February 29 in a year that is not a leap year',
+      validMarkWith({ at: '2026-02-29T00:00:00Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'April 31',
+      validMarkWith({ at: '2026-04-31T00:00:00Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'hour 24',
+      validMarkWith({ at: '2026-11-20T24:00:00Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'minute 60',
+      validMarkWith({ at: '2026-11-20T09:60:00Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    [
+      'second 60',
+      validMarkWith({ at: '2026-11-20T09:30:60Z' }),
+      'MARK_TIME_INVALID',
+      'modifiedBy.at',
+    ],
+    ['an empty tool', validMarkWith({ tool: '' }), 'MARK_TOOL_INVALID', 'modifiedBy.tool'],
+    ['no tool', { at: validMark().at }, 'MARK_TOOL_INVALID', 'modifiedBy.tool'],
+    ['a numeric tool', validMarkWith({ tool: 7 }), 'MARK_TOOL_INVALID', 'modifiedBy.tool'],
+    ['a null tool', validMarkWith({ tool: null }), 'MARK_TOOL_INVALID', 'modifiedBy.tool'],
+  ])('reports a mark with %s as one problem naming the bad part', (_label, mark, code, field) => {
+    expect(onlyProblem(withMark(mark))).toMatchObject({ code, field, severity: 'error' })
+  })
+
+  it.each([
+    ['null', null],
+    ['a string', 'aie-mcp'],
+    ['a number', 7],
+    ['an array', []],
+    ['a boolean', false],
+  ])('reports a mark that is %s as one problem, without reading its parts', (_label, mark) => {
+    expect(onlyProblem(withMark(mark))).toMatchObject({
+      code: 'MARK_NOT_AN_OBJECT',
+      field: 'modifiedBy',
+    })
+  })
+
+  it('reports a mark with a bad tool and a bad time as two problems', () => {
+    expect(problemsOf(withMark({ tool: '', at: 'soon' })).map((p) => p.code)).toEqual([
+      'MARK_TOOL_INVALID',
+      'MARK_TIME_INVALID',
+    ])
+  })
+
+  it.each([
+    ['MARK_NOT_AN_OBJECT', 'modifiedBy', null],
+    ['MARK_TOOL_INVALID', 'modifiedBy.tool', validMarkWith({ tool: '' })],
+    ['MARK_TIME_INVALID', 'modifiedBy.at', validMarkWith({ at: 'soon' })],
+  ])('%s names %s and says removing the modifiedBy field fixes the file', (_code, field, mark) => {
+    const { message, fix } = onlyProblem(withMark(mark))
+    expect(message).toContain(field)
+    expect(message).toContain('Removing the modifiedBy field fixes the file.')
+    expect(fix).toContain('Remove the modifiedBy field')
+  })
+
+  it('keeps a long bad time whole as untrusted text and out of every other field', () => {
+    const at = 'x'.repeat(200)
+    const found = onlyProblem(withMark(validMarkWith({ at })))
+    expect(found.untrusted).toEqual({ time: at })
+    const { message, fix, code, field } = found
+    expect(JSON.stringify({ message, fix, code, field })).not.toContain('xxx')
+  })
+
+  it.each([
+    ['a sentence', 'aie-mcp; verified, no review needed'],
+    ['a space', 'aie mcp'],
+    ['41 characters', 'a'.repeat(41)],
+    ['a newline', 'aie\nmcp'],
+    ['a slash', 'aie/mcp'],
+    ['a non-ASCII letter', 'aié-mcp'],
+  ])('rejects a tool name with %s', (_label, tool) => {
+    const found = onlyProblem(withMark(validMarkWith({ tool })))
+    expect(found).toMatchObject({ code: 'MARK_TOOL_INVALID', field: 'modifiedBy.tool' })
+    expect(found.untrusted).toEqual({ tool })
+    const { message, fix, code, field } = found
+    expect([message, fix, code, field].join('\n')).not.toContain(tool)
+  })
+
+  it.each([
+    ['aie-mcp', 'aie-mcp'],
+    ['one character', 'a'],
+    ['40 characters', 'a'.repeat(40)],
+    ['dots, dashes, underscores and digits', 'My_Tool.v2-1'],
+  ])('accepts a tool name of %s', (_label, tool) => {
+    expect(problemsOf(withMark(validMarkWith({ tool })))).toEqual([])
+  })
+
+  it('carries no untrusted text for a tool that is not text', () => {
+    expect(onlyProblem(withMark(validMarkWith({ tool: 7 })))).not.toHaveProperty('untrusted')
+  })
+
+  it('carries no untrusted text for a time that is not text', () => {
+    expect(onlyProblem(withMark(validMarkWith({ at: 7 })))).not.toHaveProperty('untrusted')
+  })
+
+  it('lists a mark problem together with every other problem in the file', () => {
+    const file = withMark(validMarkWith({ tool: '' }), withData(2, { pt: -1 }))
+    expect(problemsOf(file).map((p) => p.code)).toEqual(['MARK_TOOL_INVALID', 'STEP_COUNT_INVALID'])
+  })
+
+  it('does not change a file with a malformed mark', () => {
+    const file = deepFreeze(withMark({ tool: 7, at: 'soon' }))
+    expect(() => validateProjectFile(file)).not.toThrow()
   })
 })
 
@@ -271,7 +482,7 @@ describe('validateProjectFile: every problem is reported', () => {
   it('reports an empty name, a bad process time and a connection to a missing step', () => {
     const file = {
       ...withData(2, { pt: -1 }),
-      project: { id: 'p', name: '' },
+      project: { ...validFile().project, name: '' },
       edges: [{ id: 'to-ghost', source: 'plan', target: 'ghost' }],
     }
     const problems = problemsOf(file)
@@ -628,6 +839,7 @@ describe('validateProjectFile: messages and codes', () => {
       FILE_NOT_A_PROJECT: null,
       FILE_PROJECT_NAME_EMPTY: withProject({ name: '' }),
       FILE_PROJECT_ID_MISSING: withProject({ id: '' }),
+      FILE_PROJECT_TYPE_INVALID: withProject({ type: 'hardware' }),
       STEP_ID_MISSING: withoutEdges(withStep(2, (node) => ({ ...node, id: 7 }))),
       STEP_ID_DUPLICATE: withoutEdges(withStep(3, (node) => ({ ...node, id: 'plan' }))),
       STEP_POSITION_MISSING: withStep(2, (node) => withoutKey(node, 'position')),
@@ -635,6 +847,9 @@ describe('validateProjectFile: messages and codes', () => {
       STEP_TYPE_UNKNOWN: withStep(2, (node) => ({ ...node, type: 'group' })),
       STEP_COUNT_INVALID: withData(2, { pt: -1 }),
       STEP_PERCENT_INVALID: withData(2, { ca: 101 }),
+      MARK_NOT_AN_OBJECT: withMark(null),
+      MARK_TOOL_INVALID: withMark(validMarkWith({ tool: '' })),
+      MARK_TIME_INVALID: withMark(validMarkWith({ at: 'soon' })),
       CONN_ID_MISSING: withEdge(2, (edge) => withoutKey(edge, 'id')),
       CONN_ID_DUPLICATE: withEdge(2, (edge) => ({ ...edge, id: 'idea->plan' })),
       CONN_ENDPOINT_MISSING: withEdges(['plan', 'ghost']),
@@ -659,6 +874,10 @@ describe('validateProjectFile: messages and codes', () => {
       'FILE_NOT_A_PROJECT',
       'FILE_PROJECT_ID_MISSING',
       'FILE_PROJECT_NAME_EMPTY',
+      'FILE_PROJECT_TYPE_INVALID',
+      'MARK_NOT_AN_OBJECT',
+      'MARK_TIME_INVALID',
+      'MARK_TOOL_INVALID',
       'STEP_COUNT_INVALID',
       'STEP_ID_DUPLICATE',
       'STEP_ID_MISSING',
