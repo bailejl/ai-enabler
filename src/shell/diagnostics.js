@@ -9,6 +9,9 @@ import { APP_VERSION } from './version.js'
 const PLATFORM = 'browser'
 const EMPTY_LIMITER_STATE = Object.freeze({})
 
+/** How many written lines a sink keeps; the oldest drops first. */
+export const RECORD_BUFFER_SIZE = 200
+
 const CONSOLE_METHOD_BY_SEVERITY = Object.freeze({
   error: 'error',
   warning: 'warn',
@@ -54,6 +57,8 @@ export const newSessionId = () =>
  * `catalog` and write nothing. Otherwise the record goes through the per-code rate limit and then
  * to `console.error`, `console.warn` or `console.info` by the catalog's severity. `reset()` clears
  * the rate limit. A record's `severity` is always the catalog's, never the caller's.
+ * `records()` returns a new array of the last RECORD_BUFFER_SIZE lines written to the console,
+ * oldest first; `reset()` does not clear them. `session` is the session id the records carry.
  */
 export const createDiagnostics = ({
   console: sink = globalThis.console,
@@ -64,6 +69,12 @@ export const createDiagnostics = ({
   catalog = defaultCatalog,
 } = {}) => {
   let limiterState = EMPTY_LIMITER_STATE
+  let keptLines = []
+
+  // Called after the console write, so a kept line is one that was emitted.
+  const remember = (line) => {
+    keptLines = [...keptLines, line].slice(-RECORD_BUFFER_SIZE)
+  }
 
   // The limiter state is committed only after the record is built, so a build that throws does
   // not use up a slot of the code's rate limit.
@@ -80,7 +91,10 @@ export const createDiagnostics = ({
         )
       : null
     limiterState = admission.state
-    if (record) sink[CONSOLE_METHOD_BY_SEVERITY[record.severity]](serializeRecord(record))
+    if (!record) return
+    const line = serializeRecord(record)
+    sink[CONSOLE_METHOD_BY_SEVERITY[record.severity]](line)
+    remember(line)
   }
 
   const report = (problem) =>
@@ -98,7 +112,9 @@ export const createDiagnostics = ({
     limiterState = EMPTY_LIMITER_STATE
   }
 
-  return { report, reportError, reset }
+  const records = () => [...keptLines]
+
+  return { report, reportError, reset, records, session }
 }
 
 const diagnostics = createDiagnostics()
@@ -106,3 +122,5 @@ const diagnostics = createDiagnostics()
 export const report = diagnostics.report
 export const reportError = diagnostics.reportError
 export const resetDiagnostics = diagnostics.reset
+export const diagnosticRecords = diagnostics.records
+export const diagnosticSession = diagnostics.session

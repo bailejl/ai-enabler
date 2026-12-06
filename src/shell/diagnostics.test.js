@@ -4,7 +4,10 @@ import { MAX_RECORDS_PER_WINDOW, RATE_WINDOW_MS } from '../flow/diagnostics/rate
 import { parseRecord } from '../flow/diagnostics/record.js'
 import {
   createDiagnostics,
+  diagnosticRecords,
+  diagnosticSession,
   newSessionId,
+  RECORD_BUFFER_SIZE,
   report,
   reportError,
   resetDiagnostics,
@@ -261,6 +264,97 @@ describe('rate limit', () => {
   })
 })
 
+describe('kept records', () => {
+  const numberedCatalog = (count) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [`CODE_${index + 1}`, { severity: 'error' }]),
+    )
+
+  it('keeps what it wrote, in order', () => {
+    const { report: write, records, calls } = sinkWith({ catalog: TEST_CATALOG })
+
+    write({ code: 'TEST_ERROR' })
+    write({ code: 'TEST_WARNING' })
+    write({ code: 'TEST_HINT' })
+
+    expect(records()).toEqual(calls.map(({ text }) => text))
+    expect(records()).toHaveLength(3)
+  })
+
+  it('keeps reportError records too', () => {
+    const { reportError: write, records, calls } = sinkWith({ catalog: TEST_CATALOG })
+
+    write('TEST_ERROR', new Error('x'))
+
+    expect(records()).toEqual([calls[0].text])
+  })
+
+  it('drops the oldest record at the cap', () => {
+    const { report: write, records } = sinkWith({
+      catalog: numberedCatalog(RECORD_BUFFER_SIZE + 1),
+    })
+
+    for (let count = 1; count <= RECORD_BUFFER_SIZE + 1; count += 1)
+      write({ code: `CODE_${count}` })
+
+    const codes = records().map((text) => parseRecord(text).code)
+    expect(RECORD_BUFFER_SIZE).toBe(200)
+    expect(codes).toHaveLength(RECORD_BUFFER_SIZE)
+    expect(codes[0]).toBe('CODE_2')
+    expect(codes.at(-1)).toBe('CODE_201')
+  })
+
+  it('does not keep a rate-limited record, and the next kept one counts it', () => {
+    let at = 0
+    const { report: write, records } = sinkWith({ now: () => at })
+
+    for (let count = 0; count <= MAX_RECORDS_PER_WINDOW; count += 1) write(problem('FILE_NOT_JSON'))
+    expect(records()).toHaveLength(MAX_RECORDS_PER_WINDOW)
+
+    at = RATE_WINDOW_MS
+    write(problem('FILE_NOT_JSON'))
+
+    expect(records()).toHaveLength(MAX_RECORDS_PER_WINDOW + 1)
+    expect(parseRecord(records().at(-1)).suppressed).toBe(1)
+  })
+
+  it('keeps nothing for an unknown code', () => {
+    const { report: write, records } = sinkWith()
+
+    expect(() => write({ code: 'NOPE_UNKNOWN' })).toThrow('NOPE_UNKNOWN')
+
+    expect(records()).toEqual([])
+  })
+
+  it('stays when reset clears the rate limit', () => {
+    const { report: write, reset, records } = sinkWith()
+    write(problem('FILE_NOT_JSON'))
+
+    reset()
+
+    expect(records()).toHaveLength(1)
+  })
+
+  it('cannot be changed by the caller', () => {
+    const { report: write, records } = sinkWith()
+    write(problem('FILE_NOT_JSON'))
+
+    const handedOut = records()
+    handedOut.length = 0
+
+    expect(records()).toHaveLength(1)
+    expect(records()).not.toBe(records())
+  })
+
+  it('exposes the session the records carry', () => {
+    const { session, report: write, records } = sinkWith({ session: 'session-7' })
+    write(problem('FILE_NOT_JSON'))
+
+    expect(session).toBe('session-7')
+    expect(parseRecord(records()[0]).session).toBe(session)
+  })
+})
+
 describe('without crypto.randomUUID', () => {
   const stubCryptoWithoutRandomUuid = (fillByte) => {
     vi.stubGlobal('crypto', {
@@ -309,5 +403,15 @@ describe('the default sink', () => {
     const [firstRecord, secondRecord] = capturedConsoleCalls('error').map(parseRecord)
     expect(firstRecord).toMatchObject({ code: 'FILE_NOT_JSON', version: APP_VERSION, build: 'dev' })
     expect(secondRecord).toMatchObject({ code: 'APP_UNCAUGHT_ERROR', error: { name: 'Error' } })
+  })
+
+  it('keeps what it wrote and shares its session', () => {
+    expectDiagnostics(['FILE_UNREADABLE'])
+
+    report(problem('FILE_UNREADABLE'))
+
+    const kept = parseRecord(diagnosticRecords().at(-1))
+    expect(kept).toMatchObject({ code: 'FILE_UNREADABLE', session: diagnosticSession })
+    expect(diagnosticSession).toMatch(UUID_V4)
   })
 })
