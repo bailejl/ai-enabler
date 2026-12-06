@@ -118,6 +118,19 @@ test('no served JavaScript asset contains the dev crash event name', async ({ pa
   expect(bodies.filter((body) => body.includes(DEV_CRASH_EVENT))).toEqual([])
 })
 
+test('no served JavaScript asset contains installDevAccess', async ({ page, request }) => {
+  const bodies = await loadAndReadScripts(page, request)
+  expect(bodies.filter((body) => body.includes('installDevAccess'))).toEqual([])
+})
+
+test('window.aie is undefined in production', async ({ page }) => {
+  await openStarterProject(page, { base: PAGES_BASE })
+  await expectStarterSteps(page)
+
+  expect(await page.evaluate(() => window.aie)).toBeUndefined()
+  expect(await page.evaluate(() => 'aie' in window)).toBe(false)
+})
+
 test('the dev crash event does nothing in production', async ({ page, capture }) => {
   const { messages } = capture
   await openStarterProject(page, { base: PAGES_BASE })
