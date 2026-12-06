@@ -172,7 +172,7 @@ body,
   min-width: 0;
 }
 
-/* The Report a problem page: the two buttons wrap at 320 px, and a disabled one looks disabled. */
+/* The Report a problem page: the two buttons wrap at 320 px, and its disabled buttons look disabled. */
 .report__actions {
   display: flex;
   flex-wrap: wrap;
@@ -183,7 +183,7 @@ body,
   min-height: 1lh;
 }
 
-.button:disabled {
+.report__actions .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

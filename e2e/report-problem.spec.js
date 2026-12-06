@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures.js'
-import { COPY_LABEL, DOWNLOAD_LABEL, EMPTY_HINT } from '../src/flow/diagnostics/copyDiagnostics.js'
+import { COPY_LABEL, DOWNLOAD_LABEL } from '../src/flow/diagnostics/copyDiagnostics.js'
 import { parseRecord } from '../src/flow/diagnostics/record.js'
 import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
@@ -17,7 +17,8 @@ import {
 
 const REPORT_SLUG = HELP_SLUG.REPORT_A_PROBLEM
 const REPORT_TITLE = 'Report a problem'
-const EMPTY_LINE = 'No problems recorded since this page loaded.'
+const EMPTY_TEXT =
+  'No problems recorded since this page loaded. Reproduce the problem, then come back here.'
 const REFUSED_TEXT = 'Copy did not work. Use "Download diagnostics" instead.'
 const NOT_JSON_TEXT = 'This file is not valid JSON.'
 const NEW_ISSUE_URL = 'https://github.com/bailejl/ai-enabler/issues/new'
@@ -33,9 +34,12 @@ const NARROW_VIEWPORT = { width: 320, height: 640 }
 const RATE_LIMIT_WINDOW_MS = 61_000
 const BULK_CODES = ['STEP_POSITION_MISSING', 'STEP_COUNT_INVALID', 'STEP_ID_MISSING']
 const FULL_BULK = { noPosition: 5, badTime: 5, noId: 5 }
-const FULL_IMPORTS = 13
 const LAST_BULK = { noPosition: 5, badTime: 0, noId: 0 }
-const PROBLEM_COUNT = 1 + FULL_IMPORTS * 15 + 5
+const RECORDS_PER_FULL_IMPORT = Object.values(FULL_BULK).reduce((sum, count) => sum + count, 0)
+// One more than the sink keeps, so the first record drops: the one rejected import, the full
+// imports, then the last import.
+const PROBLEM_COUNT = KEPT_RECORD_COUNT + 1
+const FULL_IMPORTS = (PROBLEM_COUNT - 1 - LAST_BULK.noPosition) / RECORDS_PER_FULL_IMPORT
 
 const copyButton = (page) => page.getByRole('button', { name: COPY_LABEL, exact: true })
 const downloadButton = (page) => page.getByRole('button', { name: DOWNLOAD_LABEL, exact: true })
@@ -162,7 +166,6 @@ test.describe('Copy diagnostics', () => {
     for (let at = 0; at < FULL_IMPORTS; at += 1) await importFile(bulkFile(FULL_BULK))
     await importFile(bulkFile(LAST_BULK))
     expect(await waitForRecords(page, capture.messages, PROBLEM_COUNT)).toHaveLength(PROBLEM_COUNT)
-    expect(PROBLEM_COUNT).toBe(KEPT_RECORD_COUNT + 1)
     await openReportPage(page)
     await expect(countLine(page)).toHaveText('200 diagnostics ready')
 
@@ -181,7 +184,7 @@ test.describe('Copy diagnostics', () => {
 test('with no records the page says so, before two disabled buttons', async ({ page }) => {
   await openReportPage(page)
 
-  await expect(countLine(page)).toHaveText(`${EMPTY_LINE} ${EMPTY_HINT}`)
+  await expect(countLine(page)).toHaveText(EMPTY_TEXT)
   await expect(copyButton(page)).toBeDisabled()
   await expect(downloadButton(page)).toBeDisabled()
   const count = await countLine(page).boundingBox()
@@ -207,7 +210,7 @@ test('the page says what the records hold, the three steps and the new-issue lin
   const issue = body.getByRole('link', { name: /opens GitHub in a new tab/ })
   await expect(issue).toHaveAttribute('href', NEW_ISSUE_URL)
   await expect(issue).toHaveAttribute('target', '_blank')
-  await expect(issue).toHaveAttribute('rel', 'noopener')
+  await expect(issue).toHaveAttribute('rel', 'noopener noreferrer')
 })
 
 const UNAVAILABLE_CLIPBOARDS = [
@@ -301,7 +304,7 @@ test('a reload starts with no records', async ({ page, diagnostics }) => {
 
   await page.reload()
 
-  await expect(countLine(page)).toHaveText(`${EMPTY_LINE} ${EMPTY_HINT}`)
+  await expect(countLine(page)).toHaveText(EMPTY_TEXT)
   await expect(copyButton(page)).toBeDisabled()
 })
 

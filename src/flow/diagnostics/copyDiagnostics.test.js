@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { COPIED, FAILED } from '../copyOutcome.js'
 import {
   COPY_LABEL,
   DOWNLOAD_LABEL,
@@ -8,8 +9,10 @@ import {
 } from './copyDiagnostics.js'
 
 describe('describeReady', () => {
-  it('says there is nothing recorded when the count is 0', () => {
-    expect(describeReady(0)).toBe('No problems recorded since this page loaded.')
+  it('says there is nothing recorded, and what to do next, when the count is 0', () => {
+    expect(describeReady(0)).toBe(
+      'No problems recorded since this page loaded. Reproduce the problem, then come back here.',
+    )
   })
 
   it('uses the singular for 1', () => {
@@ -27,18 +30,18 @@ describe('describeReady', () => {
 
 describe('describeCopy', () => {
   it('names the count that was copied, singular for 1', () => {
-    expect(describeCopy('copied', 1)).toBe('Copied 1 diagnostic')
+    expect(describeCopy(COPIED, 1)).toBe('Copied 1 diagnostic')
   })
 
   it('names the count that was copied, plural for 2 and 200', () => {
-    expect(describeCopy('copied', 2)).toBe('Copied 2 diagnostics')
-    expect(describeCopy('copied', 200)).toBe('Copied 200 diagnostics')
+    expect(describeCopy(COPIED, 2)).toBe('Copied 2 diagnostics')
+    expect(describeCopy(COPIED, 200)).toBe('Copied 200 diagnostics')
   })
 
   it('points to the download when the copy failed, whatever the count', () => {
     const text = 'Copy did not work. Use "Download diagnostics" instead.'
-    expect(describeCopy('failed', 1)).toBe(text)
-    expect(describeCopy('failed', 0)).toBe(text)
+    expect(describeCopy(FAILED, 1)).toBe(text)
+    expect(describeCopy(FAILED, 0)).toBe(text)
   })
 })
 
@@ -50,6 +53,6 @@ describe('shared wording', () => {
   })
 
   it('keeps the failure text pointing at the real download label', () => {
-    expect(describeCopy('failed', 1)).toContain(`"${DOWNLOAD_LABEL}"`)
+    expect(describeCopy(FAILED, 1)).toContain(`"${DOWNLOAD_LABEL}"`)
   })
 })

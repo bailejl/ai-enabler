@@ -1,31 +1,23 @@
 import { useState } from 'react'
+import { COPIED } from '../../flow/copyOutcome.js'
 import { describeCopy, describeReady } from '../../flow/diagnostics/copyDiagnostics.js'
 import { toJsonl } from '../../flow/diagnostics/jsonl.js'
 
 const NDJSON_MIME_TYPE = 'application/x-ndjson'
 const CLIPBOARD_BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
-const COPIED = 'copied'
 
 /**
  * The press handlers behind the Report a problem page, apart from React so they run without a
- * renderer. `onUpdate(status)` is called when the page must re-read `records()`: `status` is a new
- * `{ text }` object for the latest press's outcome and `undefined` for a press that was overtaken.
+ * renderer. `copy()` answers with a new `{ text }` status for the latest press's outcome, and
+ * `undefined` for a press that a later press overtook.
  * @param {{
  *   records: () => string[], session: string,
  *   writeText: (text: string) => Promise<'copied' | 'failed'>,
  *   download: (fileName: string, text: string, mimeType: string) => void,
  *   report: (problem: { code: string }) => void,
- *   onUpdate: (status?: { text: string }) => void,
  * }} deps
  */
-export const createReportActions = ({
-  records,
-  session,
-  writeText,
-  download,
-  report,
-  onUpdate,
-}) => {
+export const createReportActions = ({ records, session, writeText, download, report }) => {
   // Counts presses, so a slow answer to an earlier press never replaces a later press's outcome.
   let latestPress = 0
 
@@ -36,7 +28,7 @@ export const createReportActions = ({
     const outcome = await writeText(toJsonl(lines))
     // The block is a fact about this press even when a later press has taken over the status.
     if (outcome !== COPIED) report({ code: CLIPBOARD_BLOCKED_CODE })
-    onUpdate(press === latestPress ? { text: describeCopy(outcome, lines.length) } : undefined)
+    return press === latestPress ? { text: describeCopy(outcome, lines.length) } : undefined
   }
 
   const save = () => {
@@ -47,26 +39,36 @@ export const createReportActions = ({
 }
 
 /**
+ * The view after a press: the new status, or the previous one when the press was overtaken. Always
+ * a new object, so the page re-reads `records()` even when the status is unchanged.
+ * @param {{ status: { text: string } | null }} previous
+ * @param {{ text: string } | undefined} status
+ */
+export const nextView = (previous, status) => ({ status: status ?? previous.status })
+
+/**
  * State for the Report a problem page. `records()` is read on every render and after every press,
  * so the count and `isEmpty` stay current. `status` is `null` before a copy, then a new
- * `{ text }` object for each press's outcome, so a page can announce a repeated text again.
+ * `{ text }` object for each press's outcome. `copy()` answers with that status, or `undefined`
+ * when a later press overtook it, so the page can announce it.
  * The deps are read once, on the first render: pass stable functions.
  */
 export const useReportProblem = (deps) => {
   const [view, setView] = useState({ status: null })
-  const [actions] = useState(() =>
-    createReportActions({
-      ...deps,
-      // A new view object each time re-renders the page even when the status is unchanged.
-      onUpdate: (status) => setView((previous) => ({ status: status ?? previous.status })),
-    }),
-  )
+  const [actions] = useState(() => createReportActions(deps))
+  const copy = async () => {
+    const status = await actions.copy()
+    setView((previous) => nextView(previous, status))
+    return status
+  }
+  // The count refreshes on render and on each press only: a record that arrives while the page is
+  // open shows after the next press or visit.
   const count = deps.records().length
   return {
     count,
-    ready: describeReady(count),
+    readyText: describeReady(count),
     isEmpty: count === 0,
-    copy: actions.copy,
+    copy,
     download: actions.download,
     status: view.status,
   }

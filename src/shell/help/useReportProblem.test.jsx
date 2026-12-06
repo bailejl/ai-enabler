@@ -1,12 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
-import { createReportActions, useReportProblem } from './useReportProblem.js'
+import { createReportActions, nextView, useReportProblem } from './useReportProblem.js'
 
 const SESSION = 'session-1'
 const LINE_A = '{"source":"aie","code":"FILE_NOT_JSON"}'
 const LINE_B = '{"source":"aie","code":"CONN_SELF"}'
 const BLOCKED_LINE = '{"source":"aie","code":"APP_CLIPBOARD_BLOCKED"}'
 const REFUSED_TEXT = 'Copy did not work. Use "Download diagnostics" instead.'
+const EMPTY_TEXT =
+  'No problems recorded since this page loaded. Reproduce the problem, then come back here.'
 
 // Fakes for the five deps. `report` appends a line to the records, as the real sink does.
 // `writeResults` is what successive writes answer; the last one repeats.
@@ -15,7 +17,6 @@ const setup = ({ lines = [], writeResults = ['copied'] } = {}) => {
   const written = []
   const reported = []
   const downloads = []
-  const updates = []
   const results = [...writeResults]
   const deps = {
     records: () => [...kept],
@@ -30,8 +31,8 @@ const setup = ({ lines = [], writeResults = ['copied'] } = {}) => {
       kept.push(BLOCKED_LINE)
     },
   }
-  const actions = createReportActions({ ...deps, onUpdate: (status) => updates.push(status) })
-  return { actions, written, reported, downloads, updates, deps }
+  const actions = createReportActions(deps)
+  return { actions, written, reported, downloads, deps }
 }
 
 const renderHookState = (deps) => {
@@ -50,7 +51,7 @@ describe('useReportProblem', () => {
     expect(renderHookState(deps)).toMatchObject({
       count: 0,
       isEmpty: true,
-      ready: 'No problems recorded since this page loaded.',
+      readyText: EMPTY_TEXT,
       status: null,
     })
   })
@@ -60,65 +61,87 @@ describe('useReportProblem', () => {
     expect(renderHookState(deps)).toMatchObject({
       count: 2,
       isEmpty: false,
-      ready: '2 diagnostics ready',
+      readyText: '2 diagnostics ready',
     })
   })
 })
 
 describe('createReportActions copy', () => {
-  test('a successful copy writes the JSONL and reports "Copied 2 diagnostics"', async () => {
-    const { actions, written, reported, updates } = setup({ lines: [LINE_A, LINE_B] })
-    await actions.copy()
+  test('a successful copy writes the JSONL and answers "Copied 2 diagnostics"', async () => {
+    const { actions, written, reported } = setup({ lines: [LINE_A, LINE_B] })
+    const status = await actions.copy()
     expect(written).toEqual([`${LINE_A}\n${LINE_B}\n`])
-    expect(updates).toEqual([{ text: 'Copied 2 diagnostics' }])
+    expect(status).toEqual({ text: 'Copied 2 diagnostics' })
     expect(reported).toEqual([])
   })
 
-  test('a refused copy reports the failure text and one APP_CLIPBOARD_BLOCKED', async () => {
-    const { actions, reported, updates } = setup({ lines: [LINE_A], writeResults: ['failed'] })
-    await actions.copy()
-    expect(updates).toEqual([{ text: REFUSED_TEXT }])
+  test('a refused copy answers the failure text and reports one APP_CLIPBOARD_BLOCKED', async () => {
+    const { actions, reported } = setup({ lines: [LINE_A], writeResults: ['failed'] })
+    expect(await actions.copy()).toEqual({ text: REFUSED_TEXT })
     expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
   })
 
   test('two refused presses report two blocks and each gets its own status object', async () => {
-    const { actions, reported, updates } = setup({ lines: [LINE_A], writeResults: ['failed'] })
-    await actions.copy()
-    await actions.copy()
+    const { actions, reported } = setup({ lines: [LINE_A], writeResults: ['failed'] })
+    const first = await actions.copy()
+    const second = await actions.copy()
     expect(reported).toHaveLength(2)
-    expect(updates).toEqual([{ text: REFUSED_TEXT }, { text: REFUSED_TEXT }])
-    expect(updates[0]).not.toBe(updates[1])
+    expect(first).toEqual({ text: REFUSED_TEXT })
+    expect(second).toEqual({ text: REFUSED_TEXT })
+    expect(first).not.toBe(second)
   })
 
   test('the block record is in the next copy, so its count and text include it', async () => {
-    const { actions, written, updates, deps } = setup({
+    const { actions, written, deps } = setup({
       lines: [LINE_A],
       writeResults: ['failed', 'copied'],
     })
     await actions.copy()
-    await actions.copy()
+    const second = await actions.copy()
     expect(deps.records()).toEqual([LINE_A, BLOCKED_LINE])
     expect(written[1]).toBe(`${LINE_A}\n${BLOCKED_LINE}\n`)
-    expect(updates[1]).toEqual({ text: 'Copied 2 diagnostics' })
+    expect(second).toEqual({ text: 'Copied 2 diagnostics' })
   })
 
   test('an overtaken press gives no status, and its refusal is still reported', async () => {
     const answers = []
     const { deps, reported } = setup({ lines: [LINE_A] })
-    const updates = []
     const slow = createReportActions({
       ...deps,
       writeText: () => new Promise((resolve) => answers.push(resolve)),
-      onUpdate: (status) => updates.push(status),
     })
     const first = slow.copy()
     const second = slow.copy()
     answers[1]('copied')
-    await second
+    const latest = await second
     answers[0]('failed')
-    await first
-    expect(updates).toEqual([{ text: 'Copied 1 diagnostic' }, undefined])
+    const overtaken = await first
+    expect(latest).toEqual({ text: 'Copied 1 diagnostic' })
+    expect(overtaken).toBeUndefined()
     expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
+  })
+})
+
+describe('nextView', () => {
+  const SHOWN = { text: 'Copied 1 diagnostic' }
+
+  test('shows the status of the latest press', () => {
+    const next = nextView({ status: SHOWN }, { text: REFUSED_TEXT })
+    expect(next.status).toEqual({ text: REFUSED_TEXT })
+  })
+
+  test('keeps the previous status when the press was overtaken', () => {
+    const previous = { status: SHOWN }
+    expect(nextView(previous, undefined).status).toBe(SHOWN)
+  })
+
+  test('keeps no status when nothing was shown yet and the press was overtaken', () => {
+    expect(nextView({ status: null }, undefined).status).toBeNull()
+  })
+
+  test('is a new object each time, so the page re-reads the records', () => {
+    const previous = { status: SHOWN }
+    expect(nextView(previous, undefined)).not.toBe(previous)
   })
 })
 

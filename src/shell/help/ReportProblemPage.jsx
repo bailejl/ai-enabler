@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { COPY_LABEL, DOWNLOAD_LABEL, EMPTY_HINT } from '../../flow/diagnostics/copyDiagnostics.js'
+import { COPY_LABEL, DOWNLOAD_LABEL } from '../../flow/diagnostics/copyDiagnostics.js'
 import { diagnosticRecords, diagnosticSession, report } from '../diagnostics.js'
 import { downloadTextFile } from '../download.js'
 import { copyToClipboard } from './copyOutcome.js'
@@ -22,13 +21,12 @@ const REPORT_DEPS = Object.freeze({
  * @param {{ announce: (text: string) => void }} props
  */
 export default function ReportProblemPage({ announce }) {
-  const { ready, isEmpty, copy, download, status } = useReportProblem(REPORT_DEPS)
-  // `status` is a new object for each press, so a repeated outcome is announced again. `announce`
-  // flushes a state update synchronously, which React forbids inside an effect: a microtask runs it
-  // once the effect has returned.
-  useEffect(() => {
-    if (status) queueMicrotask(() => announce(status.text))
-  }, [status, announce])
+  const { readyText, isEmpty, copy, download, status } = useReportProblem(REPORT_DEPS)
+  // `copy` answers with the new status, or nothing when a later press took over.
+  const press = async () => {
+    const latest = await copy()
+    if (latest) announce(latest.text)
+  }
   return (
     <>
       <section>
@@ -49,9 +47,9 @@ export default function ReportProblemPage({ announce }) {
       </section>
       <section>
         <h2>Your diagnostics</h2>
-        <p className="report__count">{isEmpty ? `${ready} ${EMPTY_HINT}` : ready}</p>
+        <p className="report__count">{readyText}</p>
         <div className="report__actions">
-          <button type="button" className="button" disabled={isEmpty} onClick={copy}>
+          <button type="button" className="button" disabled={isEmpty} onClick={press}>
             {COPY_LABEL}
           </button>
           <button type="button" className="button" disabled={isEmpty} onClick={download}>
@@ -60,7 +58,7 @@ export default function ReportProblemPage({ announce }) {
         </div>
         <p className="report__status">{status?.text}</p>
         <p>
-          <a href={NEW_ISSUE_URL} target="_blank" rel="noopener">
+          <a href={NEW_ISSUE_URL} target="_blank" rel="noopener noreferrer">
             Open a new issue on GitHub (opens GitHub in a new tab)
           </a>
         </p>
