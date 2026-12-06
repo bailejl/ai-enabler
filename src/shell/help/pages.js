@@ -143,8 +143,14 @@ export const helpPage = (slug) => HELP_PAGES.find((entry) => entry.slug === slug
 /** The index's title and heading text; page titles follow it in the tab. */
 export const INDEX_TITLE = 'Help'
 
-/** The title text a help view shows in the tab: `Help` for the index, `<Title> · Help` for a page. */
-export const helpTitle = (entry) => (entry ? `${entry.title} · ${INDEX_TITLE}` : INDEX_TITLE)
+/**
+ * The title text a help view shows in the tab: `Help` for the index, `<Title> · Help` for a page
+ * and `<CODE> · Help` for a problem code's page.
+ */
+export const helpTitle = (entry, code) => {
+  if (code) return `${code} · ${INDEX_TITLE}`
+  return entry ? `${entry.title} · ${INDEX_TITLE}` : INDEX_TITLE
+}
 
 /**
  * Resolves the segments after `#/help` to `{ page }`, `{ page, code }`, `{ index: true }`, or

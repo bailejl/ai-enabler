@@ -8,13 +8,15 @@ import MapPage from './MapPage.jsx'
 import MetricsPage from './MetricsPage.jsx'
 import { HELP_SLUG } from './pages.js'
 import PrimerPage from './PrimerPage.jsx'
+import ProblemsBody from './ProblemsBody.jsx'
 import ProjectsPage from './ProjectsPage.jsx'
 import ReportProblemPage from './ReportProblemPage.jsx'
 import TroubleshootingPage from './TroubleshootingPage.jsx'
 import WhatsNewPage from './WhatsNewPage.jsx'
 
 // The body of each help page, by registry slug. A body is a component, so it may hold state and
-// hooks. It gets `announce` from its view, and renders no `h1`: the view owns the page heading.
+// hooks. It gets `announce` and the route's `code` (problems only) from its view, and renders no
+// `h1`: the view owns the page heading.
 export const HELP_BODIES = Object.freeze({
   [HELP_SLUG.PROJECTS]: ProjectsPage,
   [HELP_SLUG.MAP]: MapPage,
@@ -27,7 +29,6 @@ export const HELP_BODIES = Object.freeze({
   [HELP_SLUG.GLOSSARY]: GlossaryPage,
   [HELP_SLUG.TROUBLESHOOTING]: TroubleshootingPage,
   [HELP_SLUG.REPORT_A_PROBLEM]: ReportProblemPage,
-  // Placeholder until Step 4.4 adds the problems index and problem pages.
-  [HELP_SLUG.PROBLEMS]: () => null,
+  [HELP_SLUG.PROBLEMS]: ProblemsBody,
   [HELP_SLUG.WHATS_NEW]: () => <WhatsNewPage changelog={changelog} />,
 })

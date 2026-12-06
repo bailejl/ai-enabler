@@ -66,7 +66,6 @@ forEachHelpPage('a help page loads directly and survives a reload', async (page,
 
 for (const hash of [
   '#/help/nope',
-  '#/help/problems/X',
   '#/help/a/b',
   '#/help/Glossary',
   '#/help/glossary//',

@@ -82,6 +82,11 @@ describe('helpPage and helpTitle', () => {
     expect(helpTitle(helpPage('glossary'))).toBe('Glossary · Help')
   })
 
+  test('helpTitle names a problem code, whatever the page title is', () => {
+    expect(helpTitle(helpPage('problems'), 'CONN_LOOP')).toBe('CONN_LOOP · Help')
+    expect(helpTitle(helpPage('problems'))).toBe('Problems · Help')
+  })
+
   test("What's new is registered under About", () => {
     expect(helpPage('whats-new')).toMatchObject({ title: "What's new", group: 'About' })
     expect(helpTitle(helpPage('whats-new'))).toBe("What's new · Help")

@@ -247,7 +247,7 @@ function RouteView({ route }) {
   if (route.name === ROUTE.HELP)
     return (
       <PageFrame>
-        <HelpView slug={route.slug} />
+        <HelpView slug={route.slug} code={route.code} />
       </PageFrame>
     )
   return <HomeRoute />
