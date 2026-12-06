@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { problem } from '../flow/diagnostics/problem.js'
 import { MAX_RECORDS_PER_WINDOW, RATE_WINDOW_MS } from '../flow/diagnostics/rateLimit.js'
+import { toJsonl } from '../flow/diagnostics/jsonl.js'
 import { parseRecord } from '../flow/diagnostics/record.js'
 import {
   createDiagnostics,
@@ -226,16 +227,25 @@ describe('rate limit', () => {
   const IN_WINDOW = [0, 1000, 2000, 3000, 4000, 10_000, 20_000]
   const DROPPED_COUNT = IN_WINDOW.length - MAX_RECORDS_PER_WINDOW
 
-  it('drops records over the limit and carries the dropped count on the next emitted one', () => {
+  const writeAcrossWindow = () => {
     const times = [...IN_WINDOW, RATE_WINDOW_MS + 4000]
     const { report: write, calls } = sinkWith({ now: fixedClock(...times) })
     times.forEach(() => write(problem('FILE_NOT_JSON')))
+    return recordsOf(calls)
+  }
 
-    const records = recordsOf(calls)
+  it('drops records over the limit within a window', () => {
+    const records = writeAcrossWindow()
+
     expect(records).toHaveLength(MAX_RECORDS_PER_WINDOW + 1)
     records
       .slice(0, MAX_RECORDS_PER_WINDOW)
       .forEach((record) => expect(record).not.toHaveProperty('suppressed'))
+  })
+
+  it('carries the dropped count on the next emitted record', () => {
+    const records = writeAcrossWindow()
+
     expect(records[MAX_RECORDS_PER_WINDOW].suppressed).toBe(DROPPED_COUNT)
   })
 
@@ -298,23 +308,27 @@ describe('kept records', () => {
       write({ code: `CODE_${count}` })
 
     const codes = records().map((text) => parseRecord(text).code)
-    expect(RECORD_BUFFER_SIZE).toBe(200)
     expect(codes).toHaveLength(RECORD_BUFFER_SIZE)
     expect(codes[0]).toBe('CODE_2')
     expect(codes.at(-1)).toBe('CODE_201')
   })
 
-  it('does not keep a rate-limited record, and the next kept one counts it', () => {
-    let at = 0
-    const { report: write, records } = sinkWith({ now: () => at })
+  it('does not keep a rate-limited record', () => {
+    const { report: write, records } = sinkWith()
 
     for (let count = 0; count <= MAX_RECORDS_PER_WINDOW; count += 1) write(problem('FILE_NOT_JSON'))
+
     expect(records()).toHaveLength(MAX_RECORDS_PER_WINDOW)
+  })
+
+  it('counts a rate-limited record on the next kept one', () => {
+    let at = 0
+    const { report: write, records } = sinkWith({ now: () => at })
+    for (let count = 0; count <= MAX_RECORDS_PER_WINDOW; count += 1) write(problem('FILE_NOT_JSON'))
 
     at = RATE_WINDOW_MS
     write(problem('FILE_NOT_JSON'))
 
-    expect(records()).toHaveLength(MAX_RECORDS_PER_WINDOW + 1)
     expect(parseRecord(records().at(-1)).suppressed).toBe(1)
   })
 
@@ -326,13 +340,39 @@ describe('kept records', () => {
     expect(records()).toEqual([])
   })
 
-  it('stays when reset clears the rate limit', () => {
+  it('reset does not clear the kept records', () => {
     const { report: write, reset, records } = sinkWith()
     write(problem('FILE_NOT_JSON'))
 
     reset()
 
     expect(records()).toHaveLength(1)
+  })
+
+  it('keeps nothing when the console write throws', () => {
+    const failingConsole = () => {
+      throw new Error('console unavailable')
+    }
+    const { report: write, records } = sinkWith({
+      catalog: TEST_CATALOG,
+      console: { error: failingConsole, warn: failingConsole, info: failingConsole },
+    })
+
+    expect(() => write({ code: 'TEST_ERROR' })).toThrow('console unavailable')
+
+    expect(records()).toEqual([])
+  })
+
+  it('joins into JSONL text whose every line parses as JSON from aie', () => {
+    const { report: write, records } = sinkWith({ catalog: TEST_CATALOG })
+    write({ code: 'TEST_ERROR' })
+    write({ code: 'TEST_WARNING' })
+
+    const outputLines = toJsonl(records()).split('\n')
+
+    expect(outputLines.at(-1)).toBe('')
+    const sources = outputLines.slice(0, -1).map((line) => JSON.parse(line).source)
+    expect(sources).toEqual(['aie', 'aie'])
   })
 
   it('cannot be changed by the caller', () => {
@@ -405,13 +445,20 @@ describe('the default sink', () => {
     expect(secondRecord).toMatchObject({ code: 'APP_UNCAUGHT_ERROR', error: { name: 'Error' } })
   })
 
-  it('keeps what it wrote and shares its session', () => {
+  it('keeps what it wrote', () => {
     expectDiagnostics(['FILE_UNREADABLE'])
 
     report(problem('FILE_UNREADABLE'))
 
-    const kept = parseRecord(diagnosticRecords().at(-1))
-    expect(kept).toMatchObject({ code: 'FILE_UNREADABLE', session: diagnosticSession })
+    expect(parseRecord(diagnosticRecords().at(-1)).code).toBe('FILE_UNREADABLE')
+  })
+
+  it('shares one UUID session between its records and its session export', () => {
+    expectDiagnostics(['FILE_UNREADABLE'])
+
+    report(problem('FILE_UNREADABLE'))
+
+    expect(parseRecord(diagnosticRecords().at(-1)).session).toBe(diagnosticSession)
     expect(diagnosticSession).toMatch(UUID_V4)
   })
 })
