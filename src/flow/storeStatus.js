@@ -124,20 +124,29 @@ export const showsStoreNotice = ({ persistent, storeStatus }, openId) =>
 
 export const NOT_SAVED_NOTICE = 'Not saved in this browser. Export to keep your work.'
 
-/**
- * The lasting notice's text, or null when none shows: the out-of-date tab's message first (on every
- * page), then, with a project open that another tab changed or deleted, that code's message, then
- * "Not saved in this browser" when `showsStoreNotice`.
- * @param {{ persistent: boolean, storeStatus: object }} store
- * @param {string | null} openId
- */
-export const storeNoticeText = (store, openId) => {
-  const { isOutdated, elsewhereCodes } = store.storeStatus
+// Why this tab cannot save: out of date (on every page), else the open project was changed or
+// deleted in another tab. Null when neither holds.
+const cannotSaveText = ({ isOutdated, elsewhereCodes }, openId) => {
   if (isOutdated) return problem(STORE_CODES.tabOutdated).message
   if (openId !== null && Object.hasOwn(elsewhereCodes, openId)) {
     return problem(elsewhereCodes[openId]).message
   }
-  return showsStoreNotice(store, openId) ? NOT_SAVED_NOTICE : null
+  return null
+}
+
+/**
+ * The lasting notice's text, or null when none shows: why this tab cannot save (out of date, or
+ * the open project changed or deleted in another tab), followed by "Not saved in this browser"
+ * when `showsStoreNotice`. The unsaved warning is never hidden by the other.
+ * @param {{ persistent: boolean, storeStatus: object }} store
+ * @param {string | null} openId
+ */
+export const storeNoticeText = (store, openId) => {
+  const texts = [
+    cannotSaveText(store.storeStatus, openId),
+    showsStoreNotice(store, openId) ? NOT_SAVED_NOTICE : null,
+  ].filter((text) => text !== null)
+  return texts.length === 0 ? null : texts.join(' ')
 }
 
 /**

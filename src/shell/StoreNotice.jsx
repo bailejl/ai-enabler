@@ -12,8 +12,9 @@ const askBeforeUnload = (event) => {
 /**
  * The lasting storage notice, on every page (see `storeNoticeText`): "This tab is out of date"
  * once a newer version of the app took the storage over; else, with a project open that another
- * tab changed or deleted, that code's message; else "Not saved in this browser" while the browser
- * keeps no projects or the open project's last save failed. The status region stays mounted with
+ * tab changed or deleted, that code's message; then "Not saved in this browser" while the browser
+ * keeps no projects or the open project's last save failed, after the other message when both
+ * apply. The status region stays mounted with
  * no text, so a screen reader announces the notice when it appears.
  * @param {{ openId?: string | null, className?: string }} props openId is the open project's id.
  */

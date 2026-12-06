@@ -3,7 +3,7 @@ import { makeMemoryProject } from './testHelpers.js'
 import { parseImport } from './importFile.js'
 import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
 import { SORT, createProjectStore } from './projectStore.js'
-import { FRESHNESS, STORE_OUTDATED_ERROR } from './storeRevision.js'
+import { FRESHNESS, STORE_CLOSED_ERROR, STORE_OUTDATED_ERROR } from './storeRevision.js'
 
 const DAY = '2026-11-2'
 const at = (iso) => () => new Date(iso)
@@ -192,6 +192,22 @@ describe('project store', () => {
       const outdated = Object.assign(new Error('outdated'), { name: STORE_OUTDATED_ERROR })
       const store = createProjectStore({ ...base, [call]: () => Promise.reject(outdated) })
       expect((await run(store)).problems.map(({ code }) => code)).toEqual(['STORE_TAB_OUTDATED'])
+    },
+  )
+
+  it.each([
+    ['put', (store) => store.save(memoryProject('p1', 'Checkout'))],
+    ['remove', (store) => store.remove('p1')],
+    ['getRecord', (store) => store.read('p1')],
+    ['listIndex', (store) => store.list()],
+  ])(
+    'reports STORE_UNAVAILABLE when %s finds the browser closed the storage',
+    async (call, run) => {
+      const base = createMemoryStoreAdapter()
+      await base.put({ id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z' }, '{}')
+      const closed = Object.assign(new Error('closed'), { name: STORE_CLOSED_ERROR })
+      const store = createProjectStore({ ...base, [call]: () => Promise.reject(closed) })
+      expect((await run(store)).problems.map(({ code }) => code)).toEqual(['STORE_UNAVAILABLE'])
     },
   )
 

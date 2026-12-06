@@ -1,5 +1,6 @@
 import { STORE_LAYOUT } from '../flow/storeLayout.js'
 import {
+  STORE_CLOSED_ERROR,
   STORE_OUTDATED_ERROR,
   checkPut,
   isStored,
@@ -16,19 +17,32 @@ const requestResult = (request) =>
     request.onerror = () => reject(request.error)
   })
 
-const outdatedError = () =>
-  Object.assign(new Error('a newer version of the app holds the projects database'), {
-    name: STORE_OUTDATED_ERROR,
-  })
+// Why a connection closed, set by openProjectsDatabase: this tab closed it for a newer version
+// of the app, or the browser closed it. Keyed by connection, so a closed one is never kept alive.
+const CLOSED_BY = Object.freeze({ newerVersion: 'newerVersion', browser: 'browser' })
+const closeReasons = new WeakMap()
 
-// A transaction over both stores, or the error for a connection that is closed. This tab closes
-// its connection only when a newer version of the app asks (see openProjectsDatabase), so a closed
-// one means this tab is out of date.
+const CLOSED_ERRORS = {
+  [CLOSED_BY.newerVersion]: () =>
+    Object.assign(new Error('a newer version of the app holds the projects database'), {
+      name: STORE_OUTDATED_ERROR,
+    }),
+  [CLOSED_BY.browser]: () =>
+    Object.assign(new Error('the browser closed the projects database'), {
+      name: STORE_CLOSED_ERROR,
+    }),
+}
+
+// A transaction over both stores, or the error for a connection that is closed: out of date when
+// this tab closed it for a newer version, closed when the browser did.
 const openTransaction = (db, mode) => {
   try {
     return { transaction: db.transaction([indexStore, filesStore], mode) }
   } catch (error) {
-    return { error: error?.name === 'InvalidStateError' ? outdatedError() : error }
+    const reason = closeReasons.get(db)
+    return {
+      error: error?.name === 'InvalidStateError' && reason ? CLOSED_ERRORS[reason]() : error,
+    }
   }
 }
 
@@ -67,7 +81,8 @@ const inTransaction = (db, mode, work) =>
  * not open it: `open` throws, or fires `error` or `blocked`. When a newer version of the app opens
  * the database in another tab, the connection closes so that tab need not wait, and
  * `onVersionChange` is called; every later call of an adapter over it rejects with
- * STORE_OUTDATED_ERROR.
+ * STORE_OUTDATED_ERROR. When the browser closes the connection itself, every later call rejects
+ * with STORE_CLOSED_ERROR.
  * @param {IDBFactory} factory
  * @param {{ onVersionChange?: () => void }} [options]
  * @returns {Promise<IDBDatabase>}
@@ -95,8 +110,13 @@ export const openProjectsDatabase = (factory, { onVersionChange = () => {} } = {
       }
       // A newer version opened in another tab must not wait on this one.
       db.onversionchange = () => {
+        closeReasons.set(db, CLOSED_BY.newerVersion)
         db.close()
         onVersionChange()
+      }
+      // The browser closed the connection itself, as when the site's data is cleared.
+      db.onclose = () => {
+        closeReasons.set(db, CLOSED_BY.browser)
       }
       resolve(db)
     }
@@ -107,7 +127,8 @@ export const openProjectsDatabase = (factory, { onVersionChange = () => {} } = {
 /**
  * The project store adapter over a database from openProjectsDatabase (see memoryStoreAdapter.js
  * for the interface). Request-to-promise plumbing only: ordering and error mapping live in the
- * store. Once the connection is closed, every call rejects with STORE_OUTDATED_ERROR.
+ * store. Once the connection is closed, every call rejects with STORE_OUTDATED_ERROR, or with
+ * STORE_CLOSED_ERROR when the browser closed it.
  * @param {IDBDatabase} db
  */
 export const createIndexedDbAdapter = (db) => {

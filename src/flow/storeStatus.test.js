@@ -86,7 +86,7 @@ describe('showsStoreNotice', () => {
   })
 })
 
-describe('storeNoticeText for an out-of-date tab', () => {
+describe('storeNoticeText', () => {
   const store = (storeStatus, persistent = true) => ({ persistent, storeStatus })
   const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
   const OUTDATED_TEXT = 'This tab is out of date. Reload the page to keep saving.'
@@ -113,7 +113,27 @@ describe('storeNoticeText for an out-of-date tab', () => {
   it('marks the tab out of date when a save reports it, and keeps the failed save', () => {
     const state = run(outdatedSave('p1'))
     expect(storeNoticeText(store(state), null)).toBe(OUTDATED_TEXT)
+    expect(storeNoticeText(store(state), 'p1')).toBe(`${OUTDATED_TEXT} ${NOT_SAVED_NOTICE}`)
     expect(asksBeforeLeaving(state, 'p1')).toBe(true)
+  })
+
+  it('keeps "Not saved in this browser" after the out-of-date text in a browser that keeps nothing', () => {
+    expect(storeNoticeText(store(run(outdated), false), null)).toBe(
+      `${OUTDATED_TEXT} ${NOT_SAVED_NOTICE}`,
+    )
+  })
+
+  it('says another tab changed the open project, then "Not saved" while its save failed', () => {
+    const changed = problem('STORE_CHANGED_ELSEWHERE').message
+    const elsewhere = {
+      type: STORE_STATUS_EVENT.writtenElsewhere,
+      id: 'p1',
+      code: 'STORE_CHANGED_ELSEWHERE',
+    }
+    expect(storeNoticeText(store(run(elsewhere)), 'p1')).toBe(changed)
+    expect(storeNoticeText(store(run(elsewhere, failed('p1'))), 'p1')).toBe(
+      `${changed} ${NOT_SAVED_NOTICE}`,
+    )
   })
 
   it('stays out of date after a later save of the project works', () => {
@@ -220,7 +240,7 @@ describe('a project another tab changed', () => {
       problems: [problem('STORE_CHANGED_ELSEWHERE')],
     }
     const state = run(refused)
-    expect(storeNoticeText(store(state), 'p1')).toBe(CHANGED)
+    expect(storeNoticeText(store(state), 'p1')).toBe(`${CHANGED} ${NOT_SAVED_NOTICE}`)
     expect(asksBeforeLeaving(state, 'p1')).toBe(true)
   })
 

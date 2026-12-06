@@ -7,7 +7,14 @@ import { problem } from '../src/flow/diagnostics/problem.js'
 import { cards, deleteStep } from './canvas.js'
 import { announcer, cardLink, deleteProject, renameProject } from './home.js'
 import { readIndex, seedProjects } from './store.js'
-import { EXPORT_BUTTON_NAME, STARTER_STEP_COUNT, starterRecordAs } from './views.js'
+import {
+  EXPORT_BUTTON_NAME,
+  STARTER_STEP_COUNT,
+  fixturePath,
+  importAndConfirm,
+  replaceQuestion,
+  starterRecordAs,
+} from './views.js'
 
 const CHANGED = problem('STORE_CHANGED_ELSEWHERE').message
 const DELETED = problem('STORE_DELETED_ELSEWHERE').message
@@ -93,4 +100,26 @@ test('a project reopened after another tab changed it saves again', async ({
   await deleteStep(editor, 'Idea')
   await expect(cards(editor)).toHaveCount(STARTER_STEP_COUNT - 1)
   await expect(notice(editor, CHANGED)).toHaveCount(0)
+})
+
+test('an import in a tab behind another tab replaces the stored project', async ({
+  page,
+  context,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
+  await openHomeWithCheckout(page)
+  const editor = await openEditorTab(context)
+  await renameProject(page, 'Checkout', 'Payments')
+  await expect(notice(editor, CHANGED)).toBeVisible()
+  await importAndConfirm(
+    editor,
+    fixturePath('different-name.json'),
+    replaceQuestion('Checkout Revamp', 'Checkout'),
+  )
+  await expect(cards(editor)).toHaveCount(3)
+  await expect(notice(editor, CHANGED)).toHaveCount(0)
+  await expect
+    .poll(async () => (await readIndex(page)).map(({ id, name }) => [id, name]))
+    .toEqual([['p1', 'Checkout Revamp']])
 })

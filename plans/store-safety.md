@@ -29,7 +29,7 @@ Approach stances:
 - [x] AC7 (#56): a card's "Replace from file" uses the card chosen for that file; a later card pick whose file is still being chosen or was cancelled does not change it
 - [x] AC8 (#57): `STORE_LAYOUT.version` is 2, so opening the app closes the database in tabs from older builds and their saves fail
 - [x] AC9 (#57): a unit test maps each save-file schema version to a database version and fails when `CURRENT_SCHEMA_VERSION` has no entry, so the next schema change forces a database bump
-- [x] AC10 (#57): when this build's connection is closed by a newer version, it shows a lasting "This tab is out of date. Reload the page to keep saving." notice, and saves report `STORE_TAB_OUTDATED`
+- [x] AC10 (#57): when this build's connection is closed by a newer version, it shows a lasting "This tab is out of date. Reload the page to keep saving." notice, and saves report `STORE_TAB_OUTDATED`. While a save of the open project has failed, "Not saved in this browser. Export to keep your work." follows it in the same notice (homepage AC32). A connection the browser closes itself (site data cleared) is not "out of date": its calls report `STORE_UNAVAILABLE`
 - [x] AC11: each new catalog code has a repair guide (the D2 guide gate)
 
 ## Slices
@@ -259,11 +259,11 @@ Steps 3.1, 3.2, 4.1 and 4.2 are `complex`; the rest are `standard`.
 - The database version bump is one way: once a browser opens version 2, a rollback to a version-1 build cannot open the database and falls back to memory storage (STORE_UNAVAILABLE) until the next deploy. No data is lost. Deploys are roll-forward only; `docs/schema-versioning.md` records the rule for later bumps.
 - Delete then re-create under the same id (Import keeps a free id): a removed project leaves a tombstone index entry, so its revision is never reused and a tab that saw the deleted project cannot save over the new one; Import saves as a new project whatever revision this tab saw. Found in code review.
 
-Decisions, all approved by the user on 2026-12-05 as recommended:
+Decisions, all approved by the user on 2026-12-05 as recommended (3 extended on 2026-12-06):
 
 1. Replace "last change wins" with refuse-and-notify? Recommended: yes.
 2. Stale project view: notice and stop saving (edits kept, Export works), or auto-reload? Recommended: notice, no auto-reload.
-3. Delete and Replace from file over a project changed in another tab: allowed or refused? Recommended: allowed, as explicit user actions; Replace still refused on a deleted project.
+3. Delete and Replace from file over a project changed in another tab: allowed or refused? Recommended: allowed, as explicit user actions; Replace still refused on a deleted project. Added 2026-12-06 by the user: the header Import inside an open project overwrites in the same way (it saves with `overwrite`), and is still refused on a deleted project.
 4. #57: bump the database version now and tie later schema bumps to it with a test? Recommended: yes.
 5. New help line. Recommended: "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again."
 

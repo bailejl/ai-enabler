@@ -59,7 +59,8 @@ const openStoreOnce = () => {
 
 /**
  * The browser project store for the app: `{ status, library, persistent, storeStatus,
- * saveProject, otherTabWrites }`. `saveProject(memoryProject)` saves through the library and keeps
+ * saveProject, otherTabWrites }`. `saveProject(memoryProject, options)` saves through the library
+ * (options as projectStore's `save`) and keeps
  * `storeStatus` (see storeStatus.js); it resolves to the save's result and never rejects.
  * `otherTabWrites` counts the writes other tabs announced, so a page can reload what it lists.
  */
@@ -89,8 +90,8 @@ export function StoreProvider({ children }) {
     return trackOpens(announceWrites(tracked, post), dispatchStoreStatus)
   }, [storeLibrary, post])
   const saveProject = useCallback(
-    async (memoryProject) => {
-      const saved = await library.save(memoryProject)
+    async (memoryProject, options) => {
+      const saved = await library.save(memoryProject, options)
       dispatchStoreStatus(toStoreStatusEvent(memoryProject.project.id, saved))
       return saved
     },

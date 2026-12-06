@@ -10,6 +10,7 @@ import {
   PUT_CONFLICT,
   PUT_EXPECT,
   STORE_CODES,
+  STORE_CLOSED_ERROR,
   STORE_OUTDATED_ERROR,
 } from './storeRevision.js'
 
@@ -34,9 +35,17 @@ const succeed = (fields = {}) => ({ ok: true, problems: [], ...fields })
 // The id and name are user text, so they travel only in `untrusted`, never in the message.
 const failWith = (code, untrusted) => ({ ok: false, problems: [problem(code, { untrusted })] })
 
-// An adapter failure as `code`, unless the adapter says this tab is out of date.
+// An adapter failure as `code`, unless the adapter says this tab is out of date, or that the
+// browser closed the storage.
+const ADAPTER_ERROR_CODES = {
+  [STORE_OUTDATED_ERROR]: STORE_CODES.tabOutdated,
+  [STORE_CLOSED_ERROR]: 'STORE_UNAVAILABLE',
+}
 const failFrom = (error, code, untrusted) =>
-  failWith(error?.name === STORE_OUTDATED_ERROR ? STORE_CODES.tabOutdated : code, untrusted)
+  failWith(
+    Object.hasOwn(ADAPTER_ERROR_CODES, error?.name) ? ADAPTER_ERROR_CODES[error.name] : code,
+    untrusted,
+  )
 
 // A put refused because the stored project is not the one this tab last saw.
 const CONFLICT_CODES = {

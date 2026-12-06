@@ -19,6 +19,12 @@ export const STORE_CODES = Object.freeze({
  */
 export const STORE_OUTDATED_ERROR = 'StoreOutdatedError'
 
+/**
+ * The `name` of the error an adapter rejects with once the browser itself has closed the storage
+ * (site data cleared, storage evicted): every later call of this tab is STORE_UNAVAILABLE.
+ */
+export const STORE_CLOSED_ERROR = 'StoreClosedError'
+
 /** Whether a project this tab read is still the stored one (see projectStore's checkFreshness). */
 export const FRESHNESS = Object.freeze({
   current: 'current',
