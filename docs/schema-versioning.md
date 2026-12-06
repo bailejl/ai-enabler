@@ -27,7 +27,7 @@ Schema 0.1.0 adds the optional top-level `modifiedBy: { tool, at }`, written by 
 Schema 0.2.0 adds the required `project.type`, `"software"` or `"office"`, fixed when the project is created.
 
 - A 0.2.0 file with a missing type, a type that is not a string, or an unknown value is a problem (`FILE_PROJECT_TYPE_INVALID`). The message never holds the value; it goes in `untrusted.value`.
-- The 0.1.0 to 0.2.0 hop sets `type: "software"` and keeps every other field, so a 0.0.0 or 0.1.0 file opens as software. The hop keeps its own `PRE_0_2_0_PROJECT_TYPE` literal and never reads the app's default type, so a later default change cannot rewrite old files.
+- The 0.1.0 to 0.2.0 hop sets `type: "software"` and keeps every other field, so a 0.0.0 or 0.1.0 file opens as software. The hop keeps its own `UNTYPED_PROJECT_TYPE` literal and never reads the app's default type, so a later default change cannot rewrite old files.
 
 ## Bump levels
 

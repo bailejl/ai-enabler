@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { showsStoreNotice, storeNoticeText } from '../flow/storeStatus.js'
+import { hasUnsavedWork, storeNoticeText } from '../flow/storeStatus.js'
 import { STORE_STATUS, useStore } from './StoreProvider.jsx'
 
 // While the notice shows, closing or reloading the tab asks first: the work exists only here.
@@ -23,12 +23,12 @@ export default function StoreNotice({ openId = null, className = '' }) {
   const isReady = store.status === STORE_STATUS.ready
   const text = isReady ? storeNoticeText(store, openId) : null
   // Only work kept in this tab alone asks first; an out-of-date tab with every change saved does not.
-  const hasUnsavedWork = isReady && showsStoreNotice(store, openId)
+  const asksBeforeUnload = isReady && hasUnsavedWork(store, openId)
   useEffect(() => {
-    if (!hasUnsavedWork) return undefined
+    if (!asksBeforeUnload) return undefined
     window.addEventListener('beforeunload', askBeforeUnload)
     return () => window.removeEventListener('beforeunload', askBeforeUnload)
-  }, [hasUnsavedWork])
+  }, [asksBeforeUnload])
   return (
     <div role="status" className={`store-notice-region ${className}`.trim()}>
       {text !== null && <p className="store-notice">{text}</p>}

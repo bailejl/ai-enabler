@@ -9,7 +9,7 @@ import {
   asksBeforeLeaving,
   notSavedAnnouncement,
   reduceStoreStatus,
-  showsStoreNotice,
+  hasUnsavedWork,
   storeNoticeText,
   storeProblemsOf,
   toStoreStatusEvent,
@@ -66,23 +66,23 @@ describe('toStoreStatusEvent', () => {
   })
 })
 
-describe('showsStoreNotice', () => {
+describe('hasUnsavedWork', () => {
   const store = (persistent, storeStatus = INITIAL_STORE_STATUS) => ({ persistent, storeStatus })
 
   it('shows on every page while the browser keeps nothing', () => {
-    expect(showsStoreNotice(store(false), null)).toBe(true)
-    expect(showsStoreNotice(store(false), 'p1')).toBe(true)
+    expect(hasUnsavedWork(store(false), null)).toBe(true)
+    expect(hasUnsavedWork(store(false), 'p1')).toBe(true)
   })
 
   it('shows with a project open whose last save failed, until a save works', () => {
-    expect(showsStoreNotice(store(true, run(failed('p1'))), 'p1')).toBe(true)
-    expect(showsStoreNotice(store(true, run(failed('p1'), succeeded('p1'))), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, run(failed('p1'))), 'p1')).toBe(true)
+    expect(hasUnsavedWork(store(true, run(failed('p1'), succeeded('p1'))), 'p1')).toBe(false)
   })
 
   it('does not show for another project, or on a page with no map, while the browser saves', () => {
-    expect(showsStoreNotice(store(true, run(failed('p2'))), 'p1')).toBe(false)
-    expect(showsStoreNotice(store(true, run(failed('p2'))), null)).toBe(false)
-    expect(showsStoreNotice(store(true), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, run(failed('p2'))), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, run(failed('p2'))), null)).toBe(false)
+    expect(hasUnsavedWork(store(true), 'p1')).toBe(false)
   })
 })
 
@@ -185,6 +185,8 @@ describe('trackStoredWrites', () => {
       save: async () => result,
       rename: async () => result,
       remove: async () => result,
+      importNew: async () =>
+        result.ok ? { ...result, project: makeMemoryProject({ project: { id: 'p1' } }) } : result,
     }
     return { stored, library: trackStoredWrites(library, (id) => stored.push(id)) }
   }
@@ -192,11 +194,12 @@ describe('trackStoredWrites', () => {
     ['save', (library) => library.save(makeMemoryProject({ project: { id: 'p1' } }))],
     ['rename', (library) => library.rename('p1', 'Payments')],
     ['remove', (library) => library.remove('p1')],
+    ['importNew', (library) => library.importNew({ project: { id: 'p1' } })],
   ]
 
   it.each(CALLS)('reports the project of a %s that works', async (_name, call) => {
     const { stored, library } = tracked({ ok: true, problems: [] })
-    expect(await call(library)).toEqual({ ok: true, problems: [] })
+    expect(await call(library)).toMatchObject({ ok: true, problems: [] })
     expect(stored).toEqual(['p1'])
   })
 

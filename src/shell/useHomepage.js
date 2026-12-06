@@ -11,6 +11,7 @@ import {
 } from '../flow/homeFlow.js'
 import { projectHref } from '../flow/homepageView.js'
 import { importNotices } from '../flow/importFlow.js'
+import { SAVE_MODE } from '../flow/projectStore.js'
 import { toRejection } from '../flow/problemsView.js'
 import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { report } from './diagnostics.js'
@@ -27,7 +28,7 @@ import { readImport, useImportFlow } from './useImportFlow.js'
  * @param {{ announce: (text: string) => void }} options
  */
 export const useHomepage = ({ announce }) => {
-  const { status, library, otherTabWrites } = useStore()
+  const { status, library, otherTabWriteCount } = useStore()
   const [state, setState] = useState(INITIAL_HOME_STATE)
   const latestState = useRef(state)
   const dispatch = useCallback((event) => {
@@ -59,8 +60,8 @@ export const useHomepage = ({ announce }) => {
   const reload = useCallback(() => loadList(latestState.current.sort), [loadList])
   // Another tab's write reloads the list, so a card never shows a project as it was.
   useEffect(() => {
-    if (otherTabWrites > 0) reload()
-  }, [otherTabWrites, reload])
+    if (otherTabWriteCount > 0) reload()
+  }, [otherTabWriteCount, reload])
 
   const pending = useRef(false)
   // Runs one card action at a time; one asked for while another is pending is dropped.
@@ -179,7 +180,7 @@ export const useHomepage = ({ announce }) => {
       const { id } = replacement.project
       // Replace from file is the user's call over whatever is stored, but never brings back a
       // project deleted in another tab.
-      const saved = await library.save(replacement, { overwrite: true })
+      const saved = await library.save(replacement, { mode: SAVE_MODE.replace })
       if (!saved.ok) {
         announce(notSavedAnnouncement(saved.problems))
         failed(id, saved.problems)

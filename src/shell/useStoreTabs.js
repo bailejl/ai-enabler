@@ -25,21 +25,21 @@ export const useTabOutdated = (onOutdated) => {
 
 /**
  * The channel to the other tabs while `storeLibrary` is open: `post(message)` tells them about a
- * write, and `otherTabWrites` counts the writes they announced, so a page can reload what it
+ * write, and `otherTabWriteCount` counts the writes they announced, so a page can reload what it
  * lists. A project this tab read that another tab wrote is reported through `dispatch` as written
  * elsewhere.
  * @param {object | null} storeLibrary
  * @param {(event: object) => void} dispatch
  */
 export const useOtherTabs = (storeLibrary, dispatch) => {
-  const [otherTabWrites, setOtherTabWrites] = useState(0)
+  const [otherTabWriteCount, setOtherTabWriteCount] = useState(0)
   const channelRef = useRef(null)
   useEffect(() => {
     if (!storeLibrary) return undefined
     const channel = openStoreChannel(async (data) => {
       const message = parseWriteMessage(data)
       if (message === null) return
-      setOtherTabWrites((count) => count + 1)
+      setOtherTabWriteCount((count) => count + 1)
       const event = toElsewhereEvent(message.id, await storeLibrary.checkFreshness(message.id))
       if (event !== null) dispatch(event)
     })
@@ -50,7 +50,7 @@ export const useOtherTabs = (storeLibrary, dispatch) => {
     }
   }, [storeLibrary, dispatch])
   const post = useCallback((message) => channelRef.current?.post(message), [])
-  return { post, otherTabWrites }
+  return { post, otherTabWriteCount }
 }
 
 /** The event that marks this tab out of date. */

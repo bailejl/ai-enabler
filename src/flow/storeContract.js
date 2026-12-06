@@ -243,11 +243,10 @@ export const STORE_CONTRACT = Object.freeze({
  * Runs every check, each on an adapter from `makeAdapter()`, and returns the failures as
  * `{ check, failure }`; an empty list means the adapter meets the contract.
  */
-export const runStoreContract = async (makeAdapter) => {
-  const outcomes = []
-  for (const [check, run] of Object.entries(STORE_CONTRACT)) {
+export const runStoreContract = (makeAdapter) =>
+  // One check at a time: the IndexedDB adapters share one browser database.
+  Object.entries(STORE_CONTRACT).reduce(async (earlier, [check, run]) => {
+    const outcomes = await earlier
     const failure = await run(await makeAdapter())
-    if (failure !== null) outcomes.push({ check, failure })
-  }
-  return outcomes
-}
+    return failure === null ? outcomes : [...outcomes, { check, failure }]
+  }, Promise.resolve([]))

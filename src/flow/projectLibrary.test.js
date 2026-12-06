@@ -10,7 +10,7 @@ import {
   toOpenOutcome,
 } from './projectLibrary.js'
 import { toExportDownload } from './projectFile.js'
-import { createProjectStore } from './projectStore.js'
+import { SAVE_MODE, createProjectStore } from './projectStore.js'
 import { FRESHNESS } from './storeRevision.js'
 import oldFile from './schema/fixtures/0.0.0.json?raw'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
@@ -355,7 +355,9 @@ describe('project library duplicate', () => {
 describe('project library save over a file that cannot be opened', () => {
   it('replaces it, so the project opens', async () => {
     const { library } = await libraryWith([['b', 'Broken', BROKEN]])
-    expect((await library.save(memoryProject('b', 'Fixed'), { overwrite: true })).ok).toBe(true)
+    expect((await library.save(memoryProject('b', 'Fixed'), { mode: SAVE_MODE.replace })).ok).toBe(
+      true,
+    )
     expect((await library.open('b')).project).toEqual(memoryProject('b', 'Fixed'))
     expect((await library.list()).projects.map(({ name }) => name)).toEqual(['Fixed'])
   })
@@ -421,6 +423,28 @@ describe('project library importNew', () => {
     ])
     expect(both.map(({ project }) => project.project.id)).toEqual(['abc', 'id-1'])
     expect((await library.list()).projects).toHaveLength(2)
+  })
+
+  it('takes a new id when another tab imports the same id between the list and the save', async () => {
+    const adapter = createMemoryStoreAdapter()
+    const otherTab = libraryOver(adapter).library
+    const lists = { count: 0 }
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; the other tab's write is
+    // made through a real library between this tab's list and its save.
+    const { library } = libraryOver({
+      ...adapter,
+      listIndex: async () => {
+        const listed = await adapter.listIndex()
+        lists.count += 1
+        if (lists.count === 1) await otherTab.importNew(fileOf('abc', 'Invoices'))
+        return listed
+      },
+    })
+    const imported = await library.importNew(fileOf('abc', 'Payments'))
+    expect(imported.ok).toBe(true)
+    expect(imported.isNewId).toBe(true)
+    expect((await library.open('abc')).project.project.name).toBe('Invoices')
+    expect((await library.open(imported.project.project.id)).project.project.name).toBe('Payments')
   })
 
   it('reports a failed write and saves nothing', async () => {
@@ -515,6 +539,7 @@ describe('toOpenOutcome', () => {
 
   it('is unopenable with no name when the store cannot be read', async () => {
     const adapter = createMemoryStoreAdapter()
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
     const failing = {
       ...adapter,
       getRecord: async () => {
@@ -536,6 +561,7 @@ describe('observeLibrary', () => {
       await failingPut(...args)
       return adapter.put(...args)
     }
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
     const base = failingPut ? { ...adapter, put } : adapter
     const library = createProjectLibrary(createProjectStore(base))
     const seen = { problems: [], firstSaves: 0 }
@@ -729,6 +755,7 @@ describe('project library with two tabs open', () => {
     const { adapter, editorTab } = twoTabs()
     await editorTab.save(memoryProject('p1', 'Checkout'))
     const opened = await editorTab.open('p1')
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
     // The home tab's read hands control to the editor tab, which saves an edit, before it writes.
     const interleaved = {
       ...adapter,
@@ -747,9 +774,11 @@ describe('project library with two tabs open', () => {
   it('replaces a project from a file whatever another tab saved, as the user asked', async () => {
     const { homeTab, editorTab } = twoTabs()
     await editorTab.save(memoryProject('p1', 'Checkout'))
-    await homeTab.list()
+    await homeTab.open('p1')
     await editorTab.save(memoryProject('p1', 'Checkout Edited'))
-    const replaced = await homeTab.save(memoryProject('p1', 'Payments'), { overwrite: true })
+    const replaced = await homeTab.save(memoryProject('p1', 'Payments'), {
+      mode: SAVE_MODE.replace,
+    })
     expect(replaced.ok).toBe(true)
     expect((await homeTab.list()).projects.map(({ name }) => name)).toEqual(['Payments'])
   })
@@ -758,7 +787,9 @@ describe('project library with two tabs open', () => {
     const { homeTab, editorTab } = twoTabs()
     await editorTab.save(memoryProject('p1', 'Checkout'))
     await editorTab.remove('p1')
-    const replaced = await homeTab.save(memoryProject('p1', 'Payments'), { overwrite: true })
+    const replaced = await homeTab.save(memoryProject('p1', 'Payments'), {
+      mode: SAVE_MODE.replace,
+    })
     expect(codes(replaced)).toEqual(['STORE_DELETED_ELSEWHERE'])
     expect((await homeTab.list()).projects).toEqual([])
   })
@@ -766,7 +797,7 @@ describe('project library with two tabs open', () => {
   it('deletes a project another tab changed, as the user asked', async () => {
     const { homeTab, editorTab } = twoTabs()
     await editorTab.save(memoryProject('p1', 'Checkout'))
-    await homeTab.list()
+    await homeTab.open('p1')
     await editorTab.save(memoryProject('p1', 'Checkout Edited'))
     expect((await homeTab.remove('p1')).ok).toBe(true)
     expect((await editorTab.list()).projects).toEqual([])

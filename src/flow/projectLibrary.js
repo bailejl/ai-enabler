@@ -3,6 +3,8 @@ import { problem } from './diagnostics/problem.js'
 import { parseImport } from './importFile.js'
 import { projectFileName, toExportDownload, toMemoryProject } from './projectFile.js'
 import { convertProjectType } from './projectType.js'
+import { SAVE_MODE } from './projectStore.js'
+import { STORE_CODES } from './storeRevision.js'
 import { validateProjectFile } from './schema/validate.js'
 
 const COPY_SUFFIX = ' (copy)'
@@ -70,12 +72,12 @@ export const createProjectLibrary = (
   const openText = async (id, text) => {
     const imported = await parseImport(text)
     if (imported.ok) return { ok: true, problems: [], project: toMemoryProject(imported.file) }
-    return unopenable(id, imported.problems)
+    return unopenableFailure(id, imported.problems)
   }
 
   // A stored file of project `id` that failed the import pipeline with `problems`. It reads the
   // list for the name, so it must run outside the project's store queue.
-  const unopenable = async (id, problems) => {
+  const unopenableFailure = async (id, problems) => {
     const name = (await entryFor(id))?.name
     return {
       ok: false,
@@ -120,7 +122,7 @@ export const createProjectLibrary = (
         ? { ok: true, project: changed.project }
         : { ok: false, problems: changed.problems }
     })
-    return renamed.isUnopenable ? unopenable(id, renamed.problems) : renamed
+    return renamed.isUnopenable ? unopenableFailure(id, renamed.problems) : renamed
   }
 
   /**
@@ -172,16 +174,24 @@ export const createProjectLibrary = (
    * one when that id is taken. `isNewId` says which.
    * @returns {Promise<{ ok: boolean, problems: object[], project?: object, isNewId?: boolean }>}
    */
+  const importOnce = async (file) => {
+    const listed = await store.list()
+    if (!listed.ok) return listed
+    const takenIds = listed.projects.map((entry) => entry.id)
+    const id = chooseImportId(file.project.id, takenIds, newId)
+    const project = toMemoryProject({ ...file, project: { ...file.project, id } })
+    const saved = await store.save(project, { mode: SAVE_MODE.create })
+    if (!saved.ok) return saved
+    return { ok: true, problems: [], project, isNewId: id !== file.project.id }
+  }
+  // Another tab can store the chosen id between the list and the save; the save then refuses
+  // with STORE_CHANGED_ELSEWHERE, and one more try lists again and picks a free id.
+  const isIdTaken = (result) =>
+    !result.ok && result.problems[0]?.code === STORE_CODES.changedElsewhere
   const importNew = (file) =>
     inImportTurn(async () => {
-      const listed = await store.list()
-      if (!listed.ok) return listed
-      const takenIds = listed.projects.map((entry) => entry.id)
-      const id = chooseImportId(file.project.id, takenIds, newId)
-      const project = toMemoryProject({ ...file, project: { ...file.project, id } })
-      const saved = await store.save(project, { isNew: true })
-      if (!saved.ok) return saved
-      return { ok: true, problems: [], project, isNewId: id !== file.project.id }
+      const first = await importOnce(file)
+      return isIdTaken(first) ? importOnce(file) : first
     })
 
   /** Whether stored project `id` is still the one this tab read; see projectStore's. */

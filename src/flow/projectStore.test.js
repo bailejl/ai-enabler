@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { makeMemoryProject } from './testHelpers.js'
 import { parseImport } from './importFile.js'
 import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
-import { SORT, createProjectStore } from './projectStore.js'
+import { SAVE_MODE, SORT, createProjectStore } from './projectStore.js'
 import { FRESHNESS, STORE_CLOSED_ERROR, STORE_OUTDATED_ERROR } from './storeRevision.js'
 
 const DAY = '2026-11-2'
@@ -190,6 +190,7 @@ describe('project store', () => {
       const base = createMemoryStoreAdapter()
       await base.put({ id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z' }, '{}')
       const outdated = Object.assign(new Error('outdated'), { name: STORE_OUTDATED_ERROR })
+      // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
       const store = createProjectStore({ ...base, [call]: () => Promise.reject(outdated) })
       expect((await run(store)).problems.map(({ code }) => code)).toEqual(['STORE_TAB_OUTDATED'])
     },
@@ -206,6 +207,7 @@ describe('project store', () => {
       const base = createMemoryStoreAdapter()
       await base.put({ id: 'p1', name: 'Checkout', modifiedAt: '2026-11-22T10:00:00.000Z' }, '{}')
       const closed = Object.assign(new Error('closed'), { name: STORE_CLOSED_ERROR })
+      // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
       const store = createProjectStore({ ...base, [call]: () => Promise.reject(closed) })
       expect((await run(store)).problems.map(({ code }) => code)).toEqual(['STORE_UNAVAILABLE'])
     },
@@ -285,13 +287,15 @@ describe('project store with another tab writing', () => {
     const store = createProjectStore(adapter)
     await store.read('p1')
     await adapter.remove('p1')
-    expect((await store.save(memoryProject('p1', 'Again'), { isNew: true })).ok).toBe(true)
+    expect((await store.save(memoryProject('p1', 'Again'), { mode: SAVE_MODE.create })).ok).toBe(
+      true,
+    )
     expect(names(await store.list())).toEqual(['Again'])
   })
 
   it('refuses a new project under an id that is stored', async () => {
     const store = createProjectStore(await seededWith('p1', 'Checkout'))
-    const saved = await store.save(memoryProject('p1', 'Again'), { isNew: true })
+    const saved = await store.save(memoryProject('p1', 'Again'), { mode: SAVE_MODE.create })
     expect(codesOf(saved)).toEqual(['STORE_CHANGED_ELSEWHERE'])
   })
 })

@@ -6,7 +6,7 @@ import { test, expect } from './fixtures.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { cards, deleteStep } from './canvas.js'
 import { announcer, cardLink, deleteProject, renameProject } from './home.js'
-import { readIndex, seedProjects } from './store.js'
+import { readIndex, seedProjects, waitForStored } from './store.js'
 import {
   EXPORT_BUTTON_NAME,
   STARTER_STEP_COUNT,
@@ -100,6 +100,12 @@ test('a project reopened after another tab changed it saves again', async ({
   await deleteStep(editor, 'Idea')
   await expect(cards(editor)).toHaveCount(STARTER_STEP_COUNT - 1)
   await expect(notice(editor, CHANGED)).toHaveCount(0)
+  // The store holds the edit under the other tab's name: the save was not refused.
+  await waitForStored(
+    page,
+    'p1',
+    (file) => file.project.name === 'Payments' && file.nodes.length === STARTER_STEP_COUNT - 1,
+  )
 })
 
 test('an import in a tab behind another tab replaces the stored project', async ({

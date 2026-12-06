@@ -1,6 +1,7 @@
 import { useReactFlow } from '@xyflow/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toExportDownload } from '../flow/projectFile.js'
+import { SAVE_MODE } from '../flow/projectStore.js'
 import { typeOf } from '../flow/projectType.js'
 import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { downloadTextFile } from './download.js'
@@ -51,7 +52,7 @@ export const useProject = ({
   const applyReplacement = useCallback(
     (replacement) => {
       replaceProject(replacement)
-      onAccepted(replacement, { overwrite: true })
+      onAccepted(replacement, { mode: SAVE_MODE.replace })
       setFitRequestCount((count) => count + 1)
     },
     [replaceProject, onAccepted],

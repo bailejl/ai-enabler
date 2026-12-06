@@ -29,7 +29,7 @@ const StoreContext = createContext({
   ...OPENING,
   storeStatus: INITIAL_STORE_STATUS,
   saveProject: async () => ({ ok: true, problems: [] }),
-  otherTabWrites: 0,
+  otherTabWriteCount: 0,
 })
 
 // The library the app uses: each failed call reports its problems once, where the call is made,
@@ -59,10 +59,10 @@ const openStoreOnce = () => {
 
 /**
  * The browser project store for the app: `{ status, library, persistent, storeStatus,
- * saveProject, otherTabWrites }`. `saveProject(memoryProject, options)` saves through the library
+ * saveProject, otherTabWriteCount }`. `saveProject(memoryProject, options)` saves through the library
  * (options as projectStore's `save`) and keeps
  * `storeStatus` (see storeStatus.js); it resolves to the save's result and never rejects.
- * `otherTabWrites` counts the writes other tabs announced, so a page can reload what it lists.
+ * `otherTabWriteCount` counts the writes other tabs announced, so a page can reload what it lists.
  */
 export function StoreProvider({ children }) {
   const [store, setStore] = useState(OPENING)
@@ -78,7 +78,7 @@ export function StoreProvider({ children }) {
   }, [])
   useTabOutdated(useCallback(() => dispatchStoreStatus(TAB_OUTDATED_EVENT), []))
   const { library: storeLibrary } = store
-  const { post, otherTabWrites } = useOtherTabs(storeLibrary, dispatchStoreStatus)
+  const { post, otherTabWriteCount } = useOtherTabs(storeLibrary, dispatchStoreStatus)
   // Every write that works clears that project's failed save, whichever page made it, and tells the
   // other tabs. A project opened again is read afresh, so it is no longer marked as written
   // elsewhere.
@@ -98,8 +98,8 @@ export function StoreProvider({ children }) {
     [library],
   )
   const value = useMemo(
-    () => ({ ...store, library, storeStatus, saveProject, otherTabWrites }),
-    [store, library, storeStatus, saveProject, otherTabWrites],
+    () => ({ ...store, library, storeStatus, saveProject, otherTabWriteCount }),
+    [store, library, storeStatus, saveProject, otherTabWriteCount],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

@@ -24,13 +24,17 @@ const isElsewhereCode = (code) =>
 const withoutKey = (record, key) =>
   Object.fromEntries(Object.entries(record).filter(([id]) => id !== key))
 
-// State with project `id` marked as changed elsewhere with `code`, or unmarked for null.
-const markElsewhere = (state, id, code) => {
-  if (code !== null) return { ...state, elsewhereCodes: { ...state.elsewhereCodes, [id]: code } }
-  return Object.hasOwn(state.elsewhereCodes, id)
+// State with project `id` marked as changed or deleted elsewhere with `code`.
+const markElsewhere = (state, id, code) => ({
+  ...state,
+  elsewhereCodes: { ...state.elsewhereCodes, [id]: code },
+})
+
+// State with project `id` no longer marked as written elsewhere.
+const clearElsewhere = (state, id) =>
+  Object.hasOwn(state.elsewhereCodes, id)
     ? { ...state, elsewhereCodes: withoutKey(state.elsewhereCodes, id) }
     : state
-}
 
 const failSave = (state, { id, problems }) => {
   const code = problems[0]?.code
@@ -46,7 +50,7 @@ const succeedSave = (state, { id }) => {
   const saved = Object.hasOwn(state.failedSaves, id)
     ? { ...state, failedSaves: withoutKey(state.failedSaves, id) }
     : state
-  return markElsewhere(saved, id, null)
+  return clearElsewhere(saved, id)
 }
 
 /**
@@ -72,7 +76,7 @@ export const reduceStoreStatus = (state, event) => {
     case STORE_STATUS_EVENT.writtenElsewhere:
       return isElsewhereCode(event.code) ? markElsewhere(state, event.id, event.code) : state
     case STORE_STATUS_EVENT.projectOpened:
-      return markElsewhere(state, event.id, null)
+      return clearElsewhere(state, event.id)
     default:
       return state
   }
@@ -88,11 +92,11 @@ export const toStoreStatusEvent = (id, saved) =>
 export const notSavedAnnouncement = (problems) => `Not saved. ${problems[0].message}`
 
 /**
- * Wraps a library so a write that works for project `id` (a save, a rename or a remove, from any
- * page) calls `onStored(id)`: that project's stored file is now what the user last kept, so an
+ * Wraps a library so a write that works for project `id` (a save, a rename, a remove or an
+ * import, from any page) calls `onStored(id)`: that project's stored file is now what the user last kept, so an
  * earlier failed save of it no longer stands. A homepage write comes only after the project's page
  * was left, which dropped its unsaved change, so nothing unsaved is hidden by clearing it.
- * @param {{ save: Function, rename: Function, remove: Function }} library
+ * @param {{ save: Function, rename: Function, remove: Function, importNew: Function }} library
  * @param {(id: string) => void} onStored
  */
 export const trackStoredWrites = (library, onStored) => {
@@ -106,6 +110,11 @@ export const trackStoredWrites = (library, onStored) => {
       stored(memoryProject.project.id, await library.save(memoryProject, options)),
     rename: async (id, name) => stored(id, await library.rename(id, name)),
     remove: async (id) => stored(id, await library.remove(id)),
+    // An import may store an id freed by a delete in another tab, whose save had failed here.
+    importNew: async (file) => {
+      const imported = await library.importNew(file)
+      return imported.ok ? stored(imported.project.project.id, imported) : imported
+    },
   }
 }
 
@@ -119,7 +128,7 @@ export const storeProblemsOf = (state, id) =>
  * @param {{ persistent: boolean, storeStatus: object }} store
  * @param {string | null} openId the open project's id, or null on a page with no map
  */
-export const showsStoreNotice = ({ persistent, storeStatus }, openId) =>
+export const hasUnsavedWork = ({ persistent, storeStatus }, openId) =>
   !persistent || (openId !== null && Object.hasOwn(storeStatus.failedSaves, openId))
 
 export const NOT_SAVED_NOTICE = 'Not saved in this browser. Export to keep your work.'
@@ -137,14 +146,14 @@ const cannotSaveText = ({ isOutdated, elsewhereCodes }, openId) => {
 /**
  * The lasting notice's text, or null when none shows: why this tab cannot save (out of date, or
  * the open project changed or deleted in another tab), followed by "Not saved in this browser"
- * when `showsStoreNotice`. The unsaved warning is never hidden by the other.
+ * when `hasUnsavedWork`. The unsaved warning is never hidden by the other.
  * @param {{ persistent: boolean, storeStatus: object }} store
  * @param {string | null} openId
  */
 export const storeNoticeText = (store, openId) => {
   const texts = [
     cannotSaveText(store.storeStatus, openId),
-    showsStoreNotice(store, openId) ? NOT_SAVED_NOTICE : null,
+    hasUnsavedWork(store, openId) ? NOT_SAVED_NOTICE : null,
   ].filter((text) => text !== null)
   return texts.length === 0 ? null : texts.join(' ')
 }

@@ -55,25 +55,21 @@ const inTransaction = (db, mode, work) =>
       reject(error)
       return
     }
-    const results = { value: undefined }
-    transaction.oncomplete = () => resolve(results.value)
     transaction.onerror = () => reject(transaction.error)
     transaction.onabort = () => reject(transaction.error ?? new Error('transaction aborted'))
     const index = transaction.objectStore(indexStore)
     const files = transaction.objectStore(filesStore)
-    work({ index, files }).then(
-      (value) => {
-        results.value = value
-      },
-      (error) => {
-        try {
-          transaction.abort()
-        } catch {
-          // Already finished or aborted: there is nothing left to undo.
-        }
-        reject(error)
-      },
-    )
+    const worked = work({ index, files })
+    // Resolves with what `work` gave once the transaction commits; a failed `work` rejects below.
+    transaction.oncomplete = () => worked.then(resolve, () => {})
+    worked.catch((error) => {
+      try {
+        transaction.abort()
+      } catch {
+        // Already finished or aborted: there is nothing left to undo.
+      }
+      reject(error)
+    })
   })
 
 /**

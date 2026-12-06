@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
+import { createProjectLibrary } from './projectLibrary.js'
+import { createProjectStore } from './projectStore.js'
+import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { makeMemoryProject } from './testHelpers.js'
-import { problem } from './diagnostics/problem.js'
 import {
   announceWrites,
   parseWriteMessage,
@@ -43,74 +46,109 @@ describe('parseWriteMessage', () => {
   )
 })
 
-describe('announceWrites', () => {
-  const project = (id) => makeMemoryProject({ project: { id } })
-  const created = (id) => ({ ok: true, problems: [], project: project(id) })
-  const refused = { ok: false, problems: [problem('STORE_WRITE_FAILED')] }
-  const worked = { ok: true, problems: [] }
-  const fakeLibrary = (result) => ({
-    save: async () => result ?? worked,
-    rename: async () => result ?? worked,
-    remove: async () => result ?? worked,
-    create: async () => result ?? created('new'),
-    duplicate: async () => result ?? created('copy'),
-    importNew: async () => result ?? created('imported'),
-    list: async () => 'listed',
+const project = (id, name = 'Checkout') => makeMemoryProject({ project: { id, name } })
+
+// A library over `adapter`, as one tab sees it, with p1 to p4 stored and read by this tab.
+const tabWithProjects = async (adapter = createMemoryStoreAdapter()) => {
+  const ids = { next: 0 }
+  const library = createProjectLibrary(createProjectStore(adapter), {
+    newId: () => {
+      ids.next += 1
+      return `n${ids.next}`
+    },
   })
-  // Each write, how it is called, and what a write that works announces.
+  for (const id of ['p1', 'p2', 'p3', 'p4']) await library.save(project(id))
+  return library
+}
+
+// An adapter that stores nothing: every write is refused as STORE_WRITE_FAILED.
+// double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
+const refusingAdapter = (adapter) => ({
+  ...adapter,
+  put: () => Promise.reject(new Error('quota')),
+  remove: () => Promise.reject(new Error('quota')),
+})
+
+describe('announceWrites', () => {
+  const file = (id) => ({ schemaVersion: CURRENT_SCHEMA_VERSION, ...project(id, 'Imported') })
+  // Each write, how it is called, and the id a write that works announces for its result.
   const WRITES = [
-    ['save', (library) => library.save(project('p1')), { id: 'p1', deleted: false }],
-    ['rename', (library) => library.rename('p2', 'Name'), { id: 'p2', deleted: false }],
-    ['remove', (library) => library.remove('p3'), { id: 'p3', deleted: true }],
-    ['create', (library) => library.create('Name', 'office'), { id: 'new', deleted: false }],
-    ['duplicate', (library) => library.duplicate('p4'), { id: 'copy', deleted: false }],
-    ['importNew', (library) => library.importNew({}), { id: 'imported', deleted: false }],
+    ['save', (library) => library.save(project('p1', 'Edited')), () => 'p1'],
+    ['rename', (library) => library.rename('p2', 'Payments'), () => 'p2'],
+    ['remove', (library) => library.remove('p3'), () => 'p3'],
+    ['create', (library) => library.create('Payments', 'office'), (r) => r.project.project.id],
+    ['duplicate', (library) => library.duplicate('p4'), (r) => r.project.project.id],
+    ['importNew', (library) => library.importNew(file('fresh')), (r) => r.project.project.id],
   ]
 
-  it.each(WRITES)('tells other tabs about a %s that works', async (_, write, message) => {
+  it.each(WRITES)('tells other tabs about a %s that works', async (name, write, idOf) => {
     const onWritten = vi.fn()
-    await write(announceWrites(fakeLibrary(), onWritten))
-    expect(onWritten.mock.calls).toEqual([[message]])
+    const result = await write(announceWrites(await tabWithProjects(), onWritten))
+    expect(result.ok).toBe(true)
+    expect(onWritten.mock.calls).toEqual([[{ id: idOf(result), deleted: name === 'remove' }]])
   })
 
   it.each(WRITES)('tells nobody about a refused %s', async (_, write) => {
+    const adapter = createMemoryStoreAdapter()
+    await tabWithProjects(adapter)
+    const library = createProjectLibrary(createProjectStore(refusingAdapter(adapter)))
+    await library.open('p1')
+    await library.open('p2')
     const onWritten = vi.fn()
-    expect(await write(announceWrites(fakeLibrary(refused), onWritten))).toBe(refused)
+    const result = await write(announceWrites(library, onWritten))
+    expect(result.ok).toBe(false)
     expect(onWritten).not.toHaveBeenCalled()
   })
 
   it('passes every other call through', async () => {
-    expect(await announceWrites(fakeLibrary(), vi.fn()).list()).toBe('listed')
+    const onWritten = vi.fn()
+    const library = announceWrites(await tabWithProjects(), onWritten)
+    expect((await library.list()).projects.map(({ id }) => id).toSorted()).toEqual([
+      'p1',
+      'p2',
+      'p3',
+      'p4',
+    ])
+    expect(onWritten).not.toHaveBeenCalled()
   })
 })
 
 describe('trackOpens', () => {
-  const opened = { ok: true, problems: [], project: makeMemoryProject() }
-  const fakeLibrary = (openResult, freshness) => ({
-    open: async () => openResult,
-    checkFreshness: async () => freshness,
-  })
+  const opened = (id) => ({ type: STORE_STATUS_EVENT.projectOpened, id })
 
   it('clears the mark of a project that opens', async () => {
     const dispatch = vi.fn()
-    const library = trackOpens(fakeLibrary(opened, FRESHNESS.current), dispatch)
-    expect(await library.open('p1')).toBe(opened)
-    expect(dispatch.mock.calls).toEqual([[{ type: STORE_STATUS_EVENT.projectOpened, id: 'p1' }]])
+    const result = await trackOpens(await tabWithProjects(), dispatch).open('p1')
+    expect(result.ok).toBe(true)
+    expect(dispatch.mock.calls).toEqual([[opened('p1')]])
   })
 
-  it('marks it again when another tab wrote it while it opened', async () => {
+  it.each([
+    ['changes', (otherTab) => otherTab.save(project('p1', 'Elsewhere')), FRESHNESS.changed],
+    ['deletes', (otherTab) => otherTab.remove('p1'), FRESHNESS.deleted],
+  ])('marks it again when another tab %s it while it opened', async (_, write, freshness) => {
+    const adapter = createMemoryStoreAdapter()
+    const thisTab = await tabWithProjects(adapter)
+    const otherTab = createProjectLibrary(createProjectStore(adapter))
+    await otherTab.open('p1')
+    // The other tab writes just after this tab's read finishes, before trackOpens checks.
+    const writtenWhileOpening = {
+      ...thisTab,
+      open: async (id) => {
+        const result = await thisTab.open(id)
+        await write(otherTab)
+        return result
+      },
+    }
     const dispatch = vi.fn()
-    await trackOpens(fakeLibrary(opened, FRESHNESS.changed), dispatch).open('p1')
-    expect(dispatch.mock.calls).toEqual([
-      [{ type: STORE_STATUS_EVENT.projectOpened, id: 'p1' }],
-      [toElsewhereEvent('p1', FRESHNESS.changed)],
-    ])
+    await trackOpens(writtenWhileOpening, dispatch).open('p1')
+    expect(dispatch.mock.calls).toEqual([[opened('p1')], [toElsewhereEvent('p1', freshness)]])
   })
 
   it('reports nothing for a project that does not open', async () => {
     const dispatch = vi.fn()
-    const missing = { ok: false, problems: [problem('STORE_PROJECT_NOT_FOUND')] }
-    expect(await trackOpens(fakeLibrary(missing), dispatch).open('p1')).toBe(missing)
+    const result = await trackOpens(await tabWithProjects(), dispatch).open('missing')
+    expect(result.problems.map(({ code }) => code)).toEqual(['STORE_PROJECT_NOT_FOUND'])
     expect(dispatch).not.toHaveBeenCalled()
   })
 })

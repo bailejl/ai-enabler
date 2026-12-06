@@ -39,7 +39,7 @@ const storeOperation = async ({ layout, operation, value }) => {
       )
     }
     const entries = await settle(transaction.objectStore(layout.indexStore).getAll(), 'onsuccess')
-    return entries.sort((left, right) => left.id.localeCompare(right.id))
+    return entries.toSorted((left, right) => left.id.localeCompare(right.id))
   } finally {
     db.close()
   }

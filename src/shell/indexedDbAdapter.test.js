@@ -4,7 +4,8 @@ import { createIndexedDbAdapter, openProjectsDatabase } from './indexedDbAdapter
 
 // Opens a fake connection through openProjectsDatabase. Once the connection is closed, by this tab
 // or by the browser, `transaction` throws InvalidStateError, as IndexedDB does.
-const openFakeDatabase = async () => {
+// `failure`, when given, is what `transaction` throws while the connection is open.
+const openFakeDatabase = async (failure = null) => {
   const state = { closed: false, versionChanges: 0 }
   const fake = {
     objectStoreNames: { contains: () => true },
@@ -13,6 +14,7 @@ const openFakeDatabase = async () => {
     },
     transaction: () => {
       if (state.closed) throw Object.assign(new Error('closed'), { name: 'InvalidStateError' })
+      if (failure !== null) throw failure
       throw new Error('a test that needs a transaction uses a real database')
     },
   }
@@ -36,22 +38,52 @@ const openFakeDatabase = async () => {
   return { db, state, closeByBrowser }
 }
 
+// Every adapter operation that opens a transaction.
+const OPERATIONS = [
+  ['listIndex', (adapter) => adapter.listIndex()],
+  ['getRecord', (adapter) => adapter.getRecord('p1')],
+  ['put', (adapter) => adapter.put({ id: 'p1', name: 'Checkout' }, '{}')],
+  ['remove', (adapter) => adapter.remove('p1')],
+]
+
 describe('an IndexedDB adapter over a closed connection', () => {
-  it('rejects with the outdated error once a newer version of the app takes over', async () => {
-    const { db, state } = await openFakeDatabase()
-    db.onversionchange()
-    expect(state.versionChanges).toBe(1)
+  it.each(OPERATIONS)(
+    '%s rejects with the outdated error once a newer version of the app takes over',
+    async (_, run) => {
+      const { db, state } = await openFakeDatabase()
+      db.onversionchange()
+      expect(state.versionChanges).toBe(1)
+      await expect(run(createIndexedDbAdapter(db))).rejects.toMatchObject({
+        name: STORE_OUTDATED_ERROR,
+      })
+    },
+  )
+
+  it.each(OPERATIONS)(
+    '%s rejects with the closed error, not the outdated one, when the browser closes it',
+    async (_, run) => {
+      const { db, state, closeByBrowser } = await openFakeDatabase()
+      closeByBrowser()
+      expect(state.versionChanges).toBe(0)
+      await expect(run(createIndexedDbAdapter(db))).rejects.toMatchObject({
+        name: STORE_CLOSED_ERROR,
+      })
+    },
+  )
+
+  it('passes an InvalidStateError through when nothing recorded why the connection closed', async () => {
+    const { db } = await openFakeDatabase()
+    db.close()
     await expect(createIndexedDbAdapter(db).listIndex()).rejects.toMatchObject({
-      name: STORE_OUTDATED_ERROR,
+      name: 'InvalidStateError',
     })
   })
+})
 
-  it('rejects with the closed error, not the outdated one, when the browser closes it', async () => {
-    const { db, state, closeByBrowser } = await openFakeDatabase()
-    closeByBrowser()
-    expect(state.versionChanges).toBe(0)
-    await expect(createIndexedDbAdapter(db).listIndex()).rejects.toMatchObject({
-      name: STORE_CLOSED_ERROR,
-    })
+describe('an IndexedDB adapter over an open connection', () => {
+  it('passes a failure other than InvalidStateError through unchanged', async () => {
+    const quota = Object.assign(new Error('full'), { name: 'QuotaExceededError' })
+    const { db } = await openFakeDatabase(quota)
+    await expect(createIndexedDbAdapter(db).listIndex()).rejects.toBe(quota)
   })
 })

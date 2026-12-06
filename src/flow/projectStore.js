@@ -47,6 +47,18 @@ const failFrom = (error, code, untrusted) =>
     untrusted,
   )
 
+/**
+ * What a save expects to find stored. `lastSeen`: the revision this tab last saw (an ordinary
+ * save). `create`: nothing stored, whatever this tab last saw, so an id freed by a delete in
+ * another tab can be used again (Import project). `replace`: a stored project at any revision,
+ * never one that is not stored (Replace from file, and Import inside an open project).
+ */
+export const SAVE_MODE = Object.freeze({
+  lastSeen: 'lastSeen',
+  create: 'create',
+  replace: 'replace',
+})
+
 // A put refused because the stored project is not the one this tab last saw.
 const CONFLICT_CODES = {
   [PUT_CONFLICT.missing]: STORE_CODES.deletedElsewhere,
@@ -119,24 +131,24 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
   const lastSeenRevision = (id) =>
     seenRevisions.has(id) ? seenRevisions.get(id) : PUT_EXPECT.absent
 
+  // What each save mode expects to find stored for `id`.
+  const SAVE_EXPECTATIONS = {
+    [SAVE_MODE.lastSeen]: lastSeenRevision,
+    [SAVE_MODE.create]: () => PUT_EXPECT.absent,
+    [SAVE_MODE.replace]: () => PUT_EXPECT.present,
+  }
+
   /**
    * Saves the in-memory project (`{ project, nodes, edges }`) in the export form, contentHash
    * included, with `modifiedAt` set to the moment of the call. The index entry carries the
-   * project's type, so a list needs no file reads. With `{ overwrite: true }` (Replace from file)
-   * it replaces the stored project whatever its revision, but still never brings back one that is
-   * not stored. With `{ isNew: true }` (Import project) it stores a new project and refuses when
-   * the id is stored, whatever revision this tab last saw: an id freed by a delete in another tab
-   * can be used again.
+   * project's type, so a list needs no file reads. `mode` is a SAVE_MODE: `lastSeen` by default.
    * @returns {Promise<{ ok: boolean, problems: object[], modifiedAt?: string }>}
    */
-  const save = (memoryProject, { overwrite = false, isNew = false } = {}) => {
+  const save = (memoryProject, { mode = SAVE_MODE.lastSeen } = {}) => {
     const changedAt = now()
     const { id } = memoryProject.project
-    const saveExpectation = () => {
-      if (isNew) return PUT_EXPECT.absent
-      return overwrite ? PUT_EXPECT.present : lastSeenRevision(id)
-    }
-    return enqueue(id, () => write(memoryProject, changedAt, saveExpectation()))
+    // Read when the save runs, so it sees every earlier write of this id in this tab.
+    return enqueue(id, () => write(memoryProject, changedAt, SAVE_EXPECTATIONS[mode](id)))
   }
 
   /**
