@@ -11,7 +11,8 @@ const REPAIR_HEADING = '## Repair with the tools'
 /** The title of the section that says what to ask the user; the skills name it too. */
 export const ASK_TITLE = 'Ask the user first'
 const ASK_HEADING = `## ${ASK_TITLE}`
-const SECTION_HEADINGS = [MEANING_HEADING, REPAIR_HEADING, ASK_HEADING]
+/** The three section headings, with their `## ` prefix, in the order a guide holds them. */
+export const SECTION_HEADINGS = [MEANING_HEADING, REPAIR_HEADING, ASK_HEADING]
 
 // What the "Ask the user first" section holds when there is nothing to ask.
 const NOTHING_TO_ASK = 'None.'
@@ -31,7 +32,11 @@ const FILE_ACCESS_PHRASES = [
 // A line that starts this way speaks to the user, who may touch their own file.
 const USER_ADDRESS = 'Tell the user'
 
-const NUMBERED_STEP = '1. '
+/** What the first numbered step of a repair starts with. */
+export const NUMBERED_STEP = '1. '
+
+/** A line that is a numbered step of any number, such as `2. Call the tool`. */
+export const NUMBERED_ITEM = /^\d+\. /
 
 /** The tools that remove or drop work. A guide that calls one must not answer "None." under "Ask the user first". */
 export const DESTRUCTIVE_TOOLS = Object.freeze(['remove_step', 'disconnect', 'discard_changes'])
@@ -155,7 +160,8 @@ export const noToolProblems = (code, text) => {
   ]
 }
 
-const BACKTICKED_SPAN = /`([^`\n]+)`/g
+/** A backticked span; group 1 is its content. */
+export const BACKTICKED_SPAN = /`([^`\n]+)`/g
 
 /**
  * The backticked names in a guide's text that the server does not have. `names` holds the real
