@@ -32,10 +32,15 @@ describe('openStoreChannel', () => {
   })
 
   it('does nothing, and does not throw, without BroadcastChannel', () => {
-    const channel = openStoreChannel(vi.fn(), { Channel: undefined })
-    expect(() => {
-      channel.post({ id: 'p1', deleted: false })
-      channel.close()
-    }).not.toThrow()
+    vi.stubGlobal('BroadcastChannel', undefined)
+    try {
+      const channel = openStoreChannel(vi.fn())
+      expect(() => {
+        channel.post({ id: 'p1', deleted: false })
+        channel.close()
+      }).not.toThrow()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
