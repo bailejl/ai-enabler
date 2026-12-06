@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { GUIDES_FOLDER, readGuides } from './src/flow/diagnostics/readGuides.js'
 
-const SCHEMA_SOURCE = 'public/schema/project-0.1.0.json'
+const SCHEMA_SOURCE = 'public/schema/project-0.2.0.json'
 const GUIDE_SOURCE = fileURLToPath(new URL('./mcp/guideSource.js', import.meta.url))
 
 // Copies the JSON Schema next to the server folder, so `plugin/schema/` and `plugin/server/` stay

@@ -72,6 +72,8 @@ test.describe('exporting the starter project after selecting Build', () => {
     expect(typeof file.project.id).toBe('string')
     expect(file.project.id).not.toBe('')
     expect(file.project.name).toBe('Untitled Project')
+    // The seeded starter is a 0.1.0 file, which opens as software.
+    expect(file.project.type).toBe('software')
   })
 
   test('carries no React Flow runtime fields on nodes and only id, source, target on edges', async ({
@@ -963,6 +965,7 @@ test.describe('a file changed by an AI tool', () => {
     const exported = await exportProjectFile(page)
     const fixtureBuild = readMarked().nodes.find((node) => node.id === 'build')
     expect(exported.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(exported.project.type).toBe('software')
     expect(exported).not.toHaveProperty('modifiedBy')
     expect(exported.nodes.find((node) => node.id === 'build').position).not.toEqual(
       fixtureBuild.position,

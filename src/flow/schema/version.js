@@ -1,5 +1,5 @@
-export const CURRENT_SCHEMA_VERSION = '0.1.0'
-export const RELEASED_SCHEMA_VERSIONS = ['0.0.0', '0.1.0']
+export const CURRENT_SCHEMA_VERSION = '0.2.0'
+export const RELEASED_SCHEMA_VERSIONS = ['0.0.0', '0.1.0', '0.2.0']
 
 // AC15: the first schema version whose files may carry the AI mark.
 export const MARK_SINCE_VERSION = '0.1.0'

@@ -4,13 +4,14 @@ import {
   EDITED_NOTICE,
   IMPORT_EVENT,
   INITIAL_IMPORT_STATE,
+  checkReplaceType,
   describeImportStatus,
   importNotices,
   reduceImport,
 } from './importFlow.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 
-const OPEN_PROJECT = { id: 'open-id', name: 'Untitled Project' }
+const OPEN_PROJECT = { id: 'open-id', name: 'Untitled Project', type: 'software' }
 const NOT_JSON = 'This file is not valid JSON.'
 
 const step = (id, label) => ({
@@ -23,7 +24,7 @@ const step = (id, label) => ({
 const projectFile = (project, nodes = [step('a', 'Plan'), step('b', 'Build')]) => ({
   schemaVersion: CURRENT_SCHEMA_VERSION,
   exportedAt: '2026-11-14T12:00:00.000Z',
-  project,
+  project: { type: 'software', ...project },
   nodes,
   edges: [{ id: 'a->b', source: 'a', target: 'b' }],
 })
@@ -102,7 +103,7 @@ describe('reduceImport outcomes', () => {
     ])
 
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: { id: 'open-id', name: 'Untitled Project', type: 'software' },
       nodes: sameNameFile.nodes,
       edges: sameNameFile.edges,
     })
@@ -113,20 +114,52 @@ describe('reduceImport outcomes', () => {
   it('keeps the open id and takes the file name for a file with another name and id', () => {
     const file = projectFile({ id: 'abc', name: 'Checkout Revamp' })
     const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
-    expect(replacement.project).toEqual({ id: 'open-id', name: 'Checkout Revamp' })
+    expect(replacement.project).toEqual({
+      id: 'open-id',
+      name: 'Checkout Revamp',
+      type: 'software',
+    })
   })
 
   it('keeps the id of the project open at confirm, not the one open when the file was read', () => {
     const file = projectFile({ id: 'abc', name: 'Checkout Revamp' })
-    const renamed = { id: 'open-id', name: 'Renamed While Asking' }
+    const renamed = { id: 'open-id', name: 'Renamed While Asking', type: 'software' }
     const { replacement } = reduceAll([
       parsed(file),
       { type: IMPORT_EVENT.confirm, project: renamed },
     ])
-    expect(replacement.project).toEqual({ id: 'open-id', name: 'Checkout Revamp' })
-    const moved = { id: 'other-id', name: 'Untitled Project' }
+    expect(replacement.project).toEqual({
+      id: 'open-id',
+      name: 'Checkout Revamp',
+      type: 'software',
+    })
+    const moved = { id: 'other-id', name: 'Untitled Project', type: 'software' }
     const second = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm, project: moved }])
-    expect(second.replacement.project).toEqual({ id: 'other-id', name: 'Checkout Revamp' })
+    expect(second.replacement.project).toEqual({
+      id: 'other-id',
+      name: 'Checkout Revamp',
+      type: 'software',
+    })
+  })
+
+  it('keeps the type of a same-type file when an office project is replaced', () => {
+    const openOffice = { id: 'open-id', name: 'Invoices', type: 'office' }
+    const file = projectFile({ id: 'file-id', name: 'Payroll', type: 'office' })
+    const { replacement } = reduceAll([
+      { ...parsed(file), project: openOffice },
+      { type: IMPORT_EVENT.confirm, project: openOffice },
+    ])
+    expect(replacement.project).toEqual({ id: 'open-id', name: 'Payroll', type: 'office' })
+  })
+
+  it('takes the type from the file also when the confirm event brings no project', () => {
+    const file = projectFile({ id: 'file-id', name: 'Payroll', type: 'office' })
+    const openOffice = { ...OPEN_PROJECT, type: 'office' }
+    const { replacement } = reduceAll([
+      { ...parsed(file), project: openOffice },
+      { type: IMPORT_EVENT.confirm },
+    ])
+    expect(replacement.project.type).toBe('office')
   })
 
   it('says "1 step" for a single step', () => {
@@ -221,7 +254,7 @@ describe('reduceImport outcomes', () => {
 })
 
 describe('reduceImport from a card', () => {
-  const card = { id: 'p1', name: 'Checkout' }
+  const card = { id: 'p1', name: 'Checkout', type: 'software' }
   const fromCard = (file) => ({ ...parsed(file), project: card })
 
   it('asks to replace the card by its name, and keeps its id', () => {
@@ -229,7 +262,103 @@ describe('reduceImport from a card', () => {
     const { state } = reduceImport(INITIAL_IMPORT_STATE, fromCard(file))
     expect(state.message).toBe('Replace Checkout with Payments?')
     const { replacement } = reduceImport(state, { type: IMPORT_EVENT.confirm, project: card })
-    expect(replacement.project).toEqual({ id: 'p1', name: 'Payments' })
+    expect(replacement.project).toEqual({ id: 'p1', name: 'Payments', type: 'software' })
+  })
+})
+
+describe('checkReplaceType', () => {
+  const officeFile = projectFile({ id: 'f', name: 'Payroll', type: 'office' })
+  const softwareFile = projectFile({ id: 'f', name: 'Checkout', type: 'software' })
+
+  it('refuses an office file for a software project with one STORE_TYPE_MISMATCH naming both types', () => {
+    const [only, ...rest] = checkReplaceType('software', officeFile)
+    expect(rest).toEqual([])
+    expect(only.code).toBe('STORE_TYPE_MISMATCH')
+    expect(only.message).toBe(
+      "This file is an Office project, and this project is a Software project, so it can't replace it. To use this file, choose Import project on the homepage.",
+    )
+  })
+
+  it('refuses a software file for an office project, naming both types', () => {
+    const [only] = checkReplaceType('office', softwareFile)
+    expect(only.message).toContain('This file is a Software project, and this project is an Office')
+  })
+
+  it.each([
+    ['software', softwareFile],
+    ['office', officeFile],
+  ])('accepts a %s file for a project of the same type', (type, file) => {
+    expect(checkReplaceType(type, file)).toEqual([])
+  })
+
+  it('reads a target with no type as software', () => {
+    expect(checkReplaceType(undefined, softwareFile)).toEqual([])
+    expect(checkReplaceType(undefined, officeFile).map(({ code }) => code)).toEqual([
+      'STORE_TYPE_MISMATCH',
+    ])
+  })
+})
+
+describe('reduceImport type check', () => {
+  const office = { id: 'p1', name: 'Invoices', type: 'office' }
+  const software = { id: 'p2', name: 'Checkout', type: 'software' }
+  const fileOf = (type) => projectFile({ id: 'file-id', name: 'Payments', type })
+  const parsedFor = (project, file) => ({ ...parsed(file), project })
+
+  it.each([
+    ['an office file over a software project', software, fileOf('office')],
+    ['a software file over an office project', office, fileOf('software')],
+  ])('refuses %s with no confirmation', (_case, target, file) => {
+    const { state, announcement, replacement } = reduceImport(
+      INITIAL_IMPORT_STATE,
+      parsedFor(target, file),
+    )
+    expect(state.type).toBe('error')
+    expect(state.problems.map(({ code }) => code)).toEqual(['STORE_TYPE_MISMATCH'])
+    expect(announcement).toContain('Import rejected: 1 problem.')
+    expect(replacement).toBeNull()
+  })
+
+  it('shows the refusal as an import error that dismisses', () => {
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, parsedFor(software, fileOf('office')))
+    expect(describeImportStatus(state)).toMatchObject({ isError: true })
+    expect(reduceImport(state, { type: IMPORT_EVENT.dismiss }).state).toEqual(INITIAL_IMPORT_STATE)
+  })
+
+  it.each([
+    ['software', software],
+    ['office', office],
+  ])('asks to confirm a %s file over a project of the same type', (type, target) => {
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, parsedFor(target, fileOf(type)))
+    expect(state.type).toBe('confirming')
+  })
+
+  it('counts a software file, as an older file upgrades to, as software in both directions', () => {
+    const upgraded = fileOf('software')
+    expect(reduceImport(INITIAL_IMPORT_STATE, parsedFor(software, upgraded)).state.type).toBe(
+      'confirming',
+    )
+    const refused = reduceImport(INITIAL_IMPORT_STATE, parsedFor(office, upgraded)).state
+    expect(refused.problems.map(({ code }) => code)).toEqual(['STORE_TYPE_MISMATCH'])
+  })
+
+  it.each([
+    ['refuses an office file', 'office', 'error'],
+    ['asks to confirm a software file', 'software', 'confirming'],
+  ])('reads a project with no type as software: %s', (_case, fileType, stateType) => {
+    const { state } = reduceImport(
+      INITIAL_IMPORT_STATE,
+      parsedFor({ id: 'p3', name: 'Untyped' }, fileOf(fileType)),
+    )
+    expect(state.type).toBe(stateType)
+  })
+
+  it('reports a file that failed to parse, not a type mismatch', () => {
+    const { state } = reduceImport(INITIAL_IMPORT_STATE, {
+      ...failed('Bad type.'),
+      project: office,
+    })
+    expect(state.problems.map(({ code }) => code)).toEqual(['TEST_PROBLEM'])
   })
 })
 
@@ -292,7 +421,7 @@ describe('reduceImport with an edited file', () => {
   it('still replaces the map on confirm', () => {
     const { replacement } = reduceAll([parsed(file, true), { type: IMPORT_EVENT.confirm }])
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: { id: 'open-id', name: 'Untitled Project', type: 'software' },
       nodes: file.nodes,
       edges: file.edges,
     })
@@ -371,7 +500,7 @@ describe('reduceImport with a file changed by an AI tool', () => {
       { type: IMPORT_EVENT.confirm },
     ])
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'Untitled Project' },
+      project: { id: 'open-id', name: 'Untitled Project', type: 'software' },
       nodes: file.nodes,
       edges: file.edges,
     })
@@ -430,7 +559,7 @@ describe('the replacement of a confirmed import', () => {
     const { replacement } = reduceAll([parsed(file), { type: IMPORT_EVENT.confirm }])
 
     expect(replacement).toEqual({
-      project: { id: 'open-id', name: 'P' },
+      project: { id: 'open-id', name: 'P', type: 'software' },
       nodes: [
         {
           id: 'a',

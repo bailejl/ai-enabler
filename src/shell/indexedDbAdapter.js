@@ -80,7 +80,7 @@ export const createIndexedDbAdapter = (db) => ({
   getFile: (id) => inTransaction(db, 'readonly', ({ files }) => requestResult(files.get(id))),
   put: (entry, text) =>
     inTransaction(db, 'readwrite', async ({ index, files }) => {
-      index.put({ id: entry.id, name: entry.name, modifiedAt: entry.modifiedAt })
+      index.put({ ...entry })
       files.put(text, entry.id)
     }),
   remove: (id) =>

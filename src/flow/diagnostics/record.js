@@ -26,6 +26,7 @@ export const RECORD_KEYS = Object.freeze([
 export const KNOWN_FIELDS = Object.freeze([
   'project.id',
   'project.name',
+  'project.type',
   'id',
   'position',
   'label',

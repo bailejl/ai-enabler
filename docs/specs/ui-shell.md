@@ -41,7 +41,7 @@ These items are out of scope, and each gets a separate spec:
 
 1. **Shell layout.** A header, a left menu, and a canvas area. The canvas area holds the React Flow canvas with the metrics bar below it.
 2. **Header.** Shows the project name and holds the Import and Export controls.
-3. **Help menu (left).** Collapsible sections: How to use, Glossary, and Help.
+3. **Help menu (left).** Collapsible sections: How to use, Glossary, and Help. _Superseded by `docs/specs/help-frame.md` (N17): the left menu is five links to help pages, with no collapsible sections._
 4. **Step card.** A custom React Flow node, made of these parts:
    - Title.
    - PT, LT, and %C&A rows.
@@ -88,9 +88,9 @@ These items are out of scope, and each gets a separate spec:
 
 ### Help menu
 
-- **AC4:** The left menu has three collapsible sections, How to use, Glossary, and Help, with native disclosure semantics. Each section is collapsed by default. [H §Behavior 3, §Decisions]
-- **AC5:** Glossary entries cover each term the UI shows: PT, LT, %C&A, Queue, Batch size, Flow efficiency, First pass yield, Total queue, and Avg process time. They use the Glossary table below. [Inferred, from H §UX notes ui-ux-designer]
-- **AC6:** Menu entries are text content, not inert buttons. How to use and Help hold short placeholder text until real content is written. [Inferred, from H §UX notes ui-ux-designer]
+- **AC4:** The left menu has three collapsible sections, How to use, Glossary, and Help, with native disclosure semantics. Each section is collapsed by default. [H §Behavior 3, §Decisions] _Superseded by `docs/specs/help-frame.md` (N17): the left menu is five links to help pages, with no collapsible sections._
+- **AC5:** Glossary entries cover each term the UI shows: PT, LT, %C&A, Queue, Batch size, Flow efficiency, First pass yield, Total queue, and Avg process time. They use the Glossary table below. [Inferred, from H §UX notes ui-ux-designer] _Superseded by `docs/specs/help-frame.md` (N17): the Glossary is a help page at `#/help/glossary`, no longer a menu section; its entries are unchanged._
+- **AC6:** Menu entries are text content, not inert buttons. How to use and Help hold short placeholder text until real content is written. [Inferred, from H §UX notes ui-ux-designer] _Superseded by `docs/specs/help-frame.md` (N17): the menu holds links, and the How to use and Help text now lives on the help pages._
 
 ### Step cards
 
@@ -225,7 +225,7 @@ These items are out of scope, and each gets a separate spec:
 - **AC39:** Import and Export have descriptive accessible names: "Import project (JSON)" and "Export project (JSON)". [H §UX notes a11y 2.4.6]
 - **AC40:** An automated axe scan reports zero WCAG 2.1 A/AA violations on these views:
   - The default view.
-  - The view with a help section expanded.
+  - The view with a help section expanded. _Superseded by `docs/specs/help-frame.md` (N17): the menu has no sections to expand; the help pages are scanned instead._
   - The view showing an import error.
   - The view with the import confirmation open.
 

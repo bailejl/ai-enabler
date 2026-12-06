@@ -22,6 +22,13 @@ Schema 0.1.0 adds the optional top-level `modifiedBy: { tool, at }`, written by 
 - The 0.0.0 to 0.1.0 hop copies every field and drops a `modifiedBy` on a 0.0.0 file. 0.0.0 never defined the mark, so a stray one is ignored, never validated and never honored.
 - The app's export never writes a mark.
 
+## Project type (`project.type`)
+
+Schema 0.2.0 adds the required `project.type`, `"software"` or `"office"`, fixed when the project is created.
+
+- A 0.2.0 file with a missing type, a type that is not a string, or an unknown value is a problem (`FILE_PROJECT_TYPE_INVALID`). The message never holds the value; it goes in `untrusted.value`.
+- The 0.1.0 to 0.2.0 hop sets `type: "software"` and keeps every other field, so a 0.0.0 or 0.1.0 file opens as software. The hop keeps its own `PRE_0_2_0_PROJECT_TYPE` literal and never reads the app's default type, so a later default change cannot rewrite old files.
+
 ## Bump levels
 
 - **Major:** a breaking change, such as a field removed, renamed, or its meaning changed.

@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, isToolEntry } from '../src/flow/commands/index.js'
+import { makeMemoryProject } from '../src/flow/testHelpers.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { parseImport } from '../src/flow/importFile.js'
 import { toProjectFile, withContentHash } from '../src/flow/projectFile.js'
+import { PROJECT_TYPES } from '../src/flow/projectType.js'
 import { CURRENT_SCHEMA_VERSION } from '../src/flow/schema/version.js'
 import { MAX_ECHOED_TEXT } from '../src/flow/text.js'
 import { TOOLS, createToolHost, toCallResult } from './tools.js'
@@ -40,10 +42,13 @@ const step = (id, label, data = {}) => ({
 const COMPLETE = { pt: 30, lt: 60, ca: 90, queue: 4 }
 
 // The text of a saved project file, as the app would export it.
-const fileText = async (nodes, { name = 'Checkout', edges = [] } = {}) =>
+const fileText = async (nodes, { name = 'Checkout', type = 'software', edges = [] } = {}) =>
   JSON.stringify(
     await withContentHash(
-      toProjectFile({ project: { id: 'p1', name }, nodes, edges, now: EXPORTED }),
+      toProjectFile({
+        ...makeMemoryProject({ project: { id: 'p1', name, type }, nodes, edges }),
+        now: EXPORTED,
+      }),
     ),
   )
 
@@ -161,6 +166,22 @@ describe('TOOLS', () => {
         expect(schema.type, `${name}.${argument}`).toMatch(/^(string|number|integer)$/)
       }
     }
+  })
+
+  it('publishes the project types as the optional type argument of create_project only', () => {
+    const tools = TOOLS.filter(({ inputSchema }) => 'type' in inputSchema.properties)
+    expect(tools.map(({ name }) => name)).toEqual(['create_project'])
+    const { properties, required } = tools[0].inputSchema
+    expect(properties.type).toMatchObject({ type: 'string', enum: [...PROJECT_TYPES] })
+    expect(required).not.toContain('type')
+  })
+
+  it('says in create_project that the type is software by default and fixed', () => {
+    const create = TOOLS.find(({ name }) => name === 'create_project')
+    expect(create.description).toMatch(/software \(default\) or office/)
+    expect(create.description).toMatch(/fixed/)
+    expect(create.inputSchema.properties.type.description).toMatch(/default software/)
+    expect(create.inputSchema.properties.type.description).toMatch(/no tool changes it/)
   })
 
   it('publishes the whole-number rule for pt, lt, queue and batch and the percent range for ca', () => {
@@ -394,7 +415,7 @@ describe('the result shape', () => {
       expect('project' in content, tool).toBe(tool === 'get_project')
     }
     const { project } = results.get_project.content
-    expect(project.project).toEqual({ id: 'p1', name: 'Checkout' })
+    expect(project.project).toEqual({ id: 'p1', name: 'Checkout', type: 'software' })
     expect(project.nodes.map(({ id }) => id)).toEqual(['a', 'b'])
     expect(project.edges).toEqual([{ id: 'e1', source: 'a', target: 'b' }])
     expect(results.get_project.content.summary).toBe('Project "Checkout": 2 steps, 1 connection')
@@ -1164,5 +1185,120 @@ describe('toCallResult', () => {
     expect(result.content[0].type).toBe('text')
     expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent)
     expect(result.structuredContent.summary).toBe('Created project "Demo"')
+  })
+})
+
+describe('the project type', () => {
+  const BAD_TYPES = [
+    ['hardware', 'hardware'],
+    ['an empty text', ''],
+    ['a capitalised value', 'Software'],
+    ['a number', 3],
+    ['null', null],
+  ]
+
+  const officeHost = async () => {
+    const text = await fileText([step('a', 'Plan'), step('b', 'Build')], {
+      type: 'office',
+      edges: [{ id: 'e1', source: 'a', target: 'b' }],
+    })
+    const harness = makeHost({ 'office.json': text }, { CONN_LOOP: 'Repair guide text.' })
+    expect((await harness.call('open_project', { name: 'office.json' })).isError).toBe(false)
+    return harness
+  }
+
+  it('makes a software project when create_project is sent no type', async () => {
+    const { call } = makeHost()
+    await call('create_project', { name: 'Checkout' })
+    expect((await call('get_project')).content.project.project.type).toBe('software')
+  })
+
+  it('makes an office project, and saves it as such, when the type is office', async () => {
+    const { call, store } = makeHost()
+    expect((await call('create_project', { name: 'Invoices', type: 'office' })).isError).toBe(false)
+    expect((await call('get_project')).content.project.project.type).toBe('office')
+    await call('save_project', { name: 'invoices.json' })
+    const saved = JSON.parse(store.files.get('invoices.json'))
+    expect(saved.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(saved.project.type).toBe('office')
+  })
+
+  it.each(BAD_TYPES)(
+    'rejects %s as the type with exactly one problem and opens nothing',
+    async (_label, type) => {
+      const { call } = makeHost()
+      const result = await call('create_project', { name: 'X', type })
+      expect(result.isError).toBe(true)
+      expect(codes(result)).toEqual(['CMD_PROJECT_TYPE_INVALID'])
+      expect(result.content.total).toBe(1)
+      expect(result.content.problems[0].untrusted).toEqual({ value: type })
+      expect(codes(await call('get_project'))).toEqual(['CMD_NO_PROJECT'])
+    },
+  )
+
+  it('keeps a bad type out of the reply text, apart from its untrusted value', async () => {
+    const { call } = makeHost()
+    const result = await call('create_project', { name: 'X', type: 'hardware' })
+    const [{ untrusted, ...rest }] = result.content.problems
+    expect(untrusted).toEqual({ value: 'hardware' })
+    expect(JSON.stringify({ ...result.content, problems: [rest] })).not.toContain('hardware')
+  })
+
+  it('keeps the open project when the type is bad', async () => {
+    const { call } = await officeHost()
+    const result = await call('create_project', { name: 'X', type: 'hardware' })
+    expect(codes(result)).toEqual(['CMD_PROJECT_TYPE_INVALID'])
+    expect((await call('get_project')).content.project.project.name).toBe('Checkout')
+  })
+
+  it.each(BAD_TYPES)(
+    'answers only CMD_UNSAVED_CHANGES when there are unsaved changes and the type is %s',
+    async (_label, type) => {
+      const { call } = await officeHost()
+      await call('add_step', { name: 'Ship' })
+      const result = await call('create_project', { name: 'X', type })
+      expect(codes(result)).toEqual(['CMD_UNSAVED_CHANGES'])
+      expect((await call('get_project')).content.project.project.type).toBe('office')
+    },
+  )
+
+  // One run of every tool that acts on the open project, with fixed valid arguments, in an order
+  // that leaves each one valid. open_project and create_project load or start another project and
+  // have their own tests. A tool with no run here fails the coverage test, so a new tool gets one.
+  const ACTING_RUNS = [
+    ['get_project', {}],
+    ['list_problems', {}],
+    ['rename_project', { name: 'Renamed' }],
+    ['add_step', { name: 'Ship', pt: 10 }],
+    ['update_step', { stepId: 'a', name: 'Plan again' }],
+    ['set_step_metrics', { stepId: 'a', pt: 20 }],
+    ['disconnect', { sourceId: 'a', targetId: 'b' }],
+    ['connect', { sourceId: 'a', targetId: 'b' }],
+    ['remove_step', { stepId: 'b' }],
+    ['discard_changes', {}],
+    ['rename_project', { name: 'Renamed again' }],
+    ['save_project', {}],
+    ['get_repair_guide', { code: 'CONN_LOOP' }],
+  ]
+
+  it('runs every tool that acts on the open project', () => {
+    const acting = TOOLS.map(({ name }) => name).filter(
+      (name) => !['open_project', 'create_project'].includes(name),
+    )
+    expect([...new Set(ACTING_RUNS.map(([name]) => name))].toSorted()).toEqual(acting.toSorted())
+  })
+
+  it('keeps the type office after each tool', async () => {
+    const { call, store } = await officeHost()
+    // One tool at a time, in order: each run sees the project the previous one left.
+    const outcomes = await ACTING_RUNS.reduce(async (done, [name, args]) => {
+      const previous = await done
+      const result = await call(name, args)
+      const { content } = await call('get_project')
+      return [...previous, { name, isError: result.isError, type: content.project.project.type }]
+    }, Promise.resolve([]))
+    expect(outcomes.filter(({ isError }) => isError)).toEqual([])
+    expect(outcomes.filter(({ type }) => type !== 'office')).toEqual([])
+    expect(JSON.parse(store.files.get('office.json')).project.type).toBe('office')
   })
 })

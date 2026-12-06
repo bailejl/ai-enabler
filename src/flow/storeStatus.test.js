@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { makeMemoryProject } from './testHelpers.js'
 import { problem } from './diagnostics/problem.js'
 import {
   INITIAL_STORE_STATUS,
@@ -125,7 +126,7 @@ describe('trackStoredWrites', () => {
     return { stored, library: trackStoredWrites(library, (id) => stored.push(id)) }
   }
   const CALLS = [
-    ['save', (library) => library.save({ project: { id: 'p1', name: 'Checkout' } })],
+    ['save', (library) => library.save(makeMemoryProject({ project: { id: 'p1' } }))],
     ['rename', (library) => library.rename('p1', 'Payments')],
     ['remove', (library) => library.remove('p1')],
   ]

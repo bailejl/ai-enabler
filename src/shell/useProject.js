@@ -1,6 +1,7 @@
 import { useReactFlow } from '@xyflow/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toExportDownload } from '../flow/projectFile.js'
+import { typeOf } from '../flow/projectType.js'
 import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { downloadTextFile } from './download.js'
 import { useCanvasEdits } from './useCanvasEdits.js'
@@ -72,6 +73,7 @@ export const useProject = ({
   }, [])
   return {
     projectName: project.project.name,
+    projectType: typeOf(project.project),
     steps: project.nodes.map((node) => node.data),
     exportProject,
     ...editActions,

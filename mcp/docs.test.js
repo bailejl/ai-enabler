@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { COMMANDS, isToolEntry } from '../src/flow/commands/index.js'
 import { GATES } from '../src/flow/gates/index.js'
 import { STEP_DATA_FIELDS } from '../src/flow/step.js'
+import { DEFAULT_PROJECT_TYPE, PROJECT_TYPES } from '../src/flow/projectType.js'
 import { PUBLISHED_SCHEMA_URL } from '../src/flow/schema/testHelpers.js'
 import { TOOLS } from './tools.js'
 
@@ -61,6 +62,18 @@ const entryFor = (text, name) =>
 const linkTargets = (text) => [...text.matchAll(/\]\(([^)\s]+)\)/g)].map(([, target]) => target)
 
 describe('llms.txt', () => {
+  // The site the published schema lives on also serves the app and its help pages.
+  const SITE = new URL('..', PUBLISHED_SCHEMA_URL).href
+  const HELP_FOR_PEOPLE = ['vsm-primer', 'glossary']
+
+  it.each(HELP_FOR_PEOPLE)('links the %s help page under "Help for people"', (slug) => {
+    expect(linkTargets(section(LLMS, 'Help for people'))).toContain(`${SITE}#/help/${slug}`)
+  })
+
+  it('says the help pages need a browser', () => {
+    expect(section(LLMS, 'Help for people')).toContain('need a browser')
+  })
+
   it('is in the llms.txt format: an H1, then a blockquote summary', () => {
     const lines = LLMS.split('\n')
     expect(lines[0]).toMatch(/^# \S/)
@@ -166,8 +179,37 @@ describe('llms.txt', () => {
       'arguments',
       'gate',
       'code',
+      'value',
     ]
     expect(keys.filter((key) => !entry.includes(`\`${key}\``))).toEqual([])
+  })
+
+  describe('the project type', () => {
+    const fileEntry = entryFor(section(LLMS, 'Project file'), 'project.type')
+    const createEntry = entryFor(section(LLMS, 'MCP tools'), 'create_project')
+
+    it.each(PROJECT_TYPES.map((type) => [type]))('lists the type %s in project.type', (type) => {
+      expect(fileEntry).toContain(`\`${type}\``)
+    })
+
+    it('says project.type is required, fixed, and read as the default for older files', () => {
+      expect(fileEntry).toMatch(/\bRequired\b/)
+      expect(fileEntry).toMatch(/fixed after that/)
+      expect(fileEntry).toMatch(/no tool changes it/)
+      expect(fileEntry).toMatch(
+        new RegExp(`before schema 0\\.2\\.0 has no type and reads as \`${DEFAULT_PROJECT_TYPE}\``),
+      )
+    })
+
+    it('gives create_project an optional type with its values and its default', () => {
+      expect(createEntry).toContain('`type` (optional')
+      expect(PROJECT_TYPES.filter((type) => !createEntry.includes(`\`${type}\``))).toEqual([])
+      expect(createEntry).toContain(`default \`${DEFAULT_PROJECT_TYPE}\``)
+    })
+
+    it('says the type cannot change once the project exists', () => {
+      expect(createEntry).toMatch(/fixed once the project exists: no tool changes it/)
+    })
   })
 
   it('says get_repair_guide adds the code and the guide to its result', () => {

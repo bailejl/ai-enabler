@@ -30,6 +30,14 @@ const NO_TOOL_CODES = [
   'STORE_WRITE_FAILED',
   'STORE_PROJECT_NOT_FOUND',
   'STORE_FILE_INVALID',
+  'STORE_TYPE_MISMATCH',
+]
+
+// The three codes project types add.
+const PROJECT_TYPE_CODES = [
+  'FILE_PROJECT_TYPE_INVALID',
+  'CMD_PROJECT_TYPE_INVALID',
+  'STORE_TYPE_MISMATCH',
 ]
 
 const SRC_DIR = fileURLToPath(new URL('../../', import.meta.url))
@@ -59,6 +67,21 @@ describe('the repair guides', () => {
 
   it.each(NO_TOOL_CODES)('%s says no tool repairs it and tells the user what to do', (code) => {
     expect(noToolProblems(code, GUIDES[code])).toEqual([])
+  })
+})
+
+describe('the project type codes', () => {
+  it.each(PROJECT_TYPE_CODES)('%s has a catalog entry and a guide', (code) => {
+    expect(CATALOG_CODES).toContain(code)
+    expect(GUIDE_CODES).toContain(code)
+  })
+
+  it('has a STORE_TYPE_MISMATCH guide that says files saved before project types count as Software', () => {
+    expect(GUIDES.STORE_TYPE_MISMATCH).toMatch(/saved before project types[^.]*Software/i)
+  })
+
+  it('has a STORE_TYPE_MISMATCH guide that points to Import project', () => {
+    expect(GUIDES.STORE_TYPE_MISMATCH).toContain('Import project')
   })
 })
 

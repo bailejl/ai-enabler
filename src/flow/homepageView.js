@@ -1,4 +1,5 @@
 // What a homepage card shows for a saved project's index entry. The store sorts; this keeps order.
+import { projectTypeLabel, typeOf } from './projectType.js'
 
 const dateFormat = (timeZone) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone })
@@ -13,19 +14,27 @@ const formatTime = (format, iso) => {
 export const projectHref = (id) => `#/projects/${encodeURIComponent(id)}`
 
 /**
- * One card item per index entry, in the given order: `{ id, name, modifiedAt, modifiedText, href }`.
- * `modifiedText` reads like "22 Nov 2026, 10:00" in `timeZone` (the browser's by default), and
- * `modifiedAt` is the ISO time for a `<time datetime>`.
- * @param {{ id: string, name: string, modifiedAt: string }[]} entries
+ * One card item per index entry, in the given order: `{ id, name, type, typeLabel, modifiedAt,
+ * modifiedText, href }`. `type` is the entry's known type and `typeLabel` its "Software" or
+ * "Office" label; an entry with no known type reads as Software. `modifiedText` reads like
+ * "22 Nov 2026, 10:00" in `timeZone` (the browser's by default), and `modifiedAt` is the ISO time
+ * for a `<time datetime>`.
+ * @param {{ id: string, name: string, modifiedAt: string, type?: string }[]} entries
  * @param {{ timeZone?: string }} [options] timeZone is injected so tests are deterministic.
  */
 export const toCardItems = (entries, { timeZone } = {}) => {
   const format = dateFormat(timeZone)
-  return entries.map(({ id, name, modifiedAt }) => ({
-    id,
-    name,
-    modifiedAt,
-    modifiedText: formatTime(format, modifiedAt),
-    href: projectHref(id),
-  }))
+  return entries.map((entry) => {
+    const { id, name, modifiedAt } = entry
+    const type = typeOf(entry)
+    return {
+      id,
+      name,
+      type,
+      typeLabel: projectTypeLabel(type),
+      modifiedAt,
+      modifiedText: formatTime(format, modifiedAt),
+      href: projectHref(id),
+    }
+  })
 }

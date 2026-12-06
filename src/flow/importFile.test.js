@@ -3,6 +3,7 @@ import { contentHash } from './contentHash.js'
 import { isCatalogCode } from './diagnostics/problem.js'
 import { parseImport, unreadableImport } from './importFile.js'
 import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
+import { makeMemoryProject } from './testHelpers.js'
 
 const step = (id, label, extra = {}) => ({
   id,
@@ -12,12 +13,17 @@ const step = (id, label, extra = {}) => ({
   ...extra,
 })
 
+// The `project` object of a test project file, with the given fields changed.
+const projectWith = (patch) => makeMemoryProject({ project: { id: 'p1', ...patch } }).project
+
 const validFile = (overrides = {}) => ({
   schemaVersion: CURRENT_SCHEMA_VERSION,
   exportedAt: '2026-11-14T12:00:00.000Z',
-  project: { id: 'p1', name: 'Checkout' },
-  nodes: [step('a', 'Plan'), step('b', 'Design'), step('c', 'Build')],
-  edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+  ...makeMemoryProject({
+    project: { id: 'p1' },
+    nodes: [step('a', 'Plan'), step('b', 'Design'), step('c', 'Build')],
+    edges: [{ id: 'a->b', source: 'a', target: 'b' }],
+  }),
   ...overrides,
 })
 
@@ -116,7 +122,7 @@ describe('parseImport', () => {
 
   it('passes every validator problem through, not only the first', async () => {
     const file = validFile({
-      project: { id: 'p1', name: '' },
+      project: projectWith({ name: '' }),
       nodes: [withoutPosition(step('a', 'Plan')), step('b', 'Design'), withoutPosition(step('c'))],
     })
     const problems = rejectedProblems(await parse(file))
@@ -133,7 +139,7 @@ describe('parseImport', () => {
   it('rejects an invalid file that carries an AI mark and lists every problem', async () => {
     const file = validFile({
       modifiedBy: { tool: 'aie-mcp', at: '2026-11-21T00:00:00.000Z' },
-      project: { id: 'p1', name: '' },
+      project: projectWith({ name: '' }),
       nodes: [withoutPosition(step('a', 'Plan')), step('b', 'Design')],
     })
     expect(codesOf(await parse(file))).toEqual(['FILE_PROJECT_NAME_EMPTY', 'STEP_POSITION_MISSING'])
@@ -326,7 +332,7 @@ describe('parseImport', () => {
     })
 
     it('reports no edited flag for a rejected file', async () => {
-      expect(await parse(validFile({ project: { id: 'p1', name: '' } }))).not.toHaveProperty(
+      expect(await parse(validFile({ project: projectWith({ name: '' }) }))).not.toHaveProperty(
         'edited',
       )
     })
@@ -377,7 +383,7 @@ describe('parseImport', () => {
     })
 
     it('rejects an invalid marked file with a valid hash and no changedBy', async () => {
-      const result = await parse(await withHash(markedFile({ project: { id: 'p1', name: '' } })))
+      const result = await parse(await withHash(markedFile({ project: projectWith({ name: '' }) })))
       expect(codesOf(result)).toEqual(['FILE_PROJECT_NAME_EMPTY'])
       expect(result).not.toHaveProperty('changedBy')
     })
@@ -455,6 +461,22 @@ describe('parseImport', () => {
       expect(result.edited).toBe(false)
     })
 
+    it.each([['0.0.0'], ['0.1.0'], ['0.1.0-marked']])(
+      'imports the %s fixture as software, keeping its name, id, steps and connections',
+      async (version) => {
+        const released = JSON.parse(fixtures[`./schema/fixtures/${version}.json`])
+        const { file } = await parseImport(fixtures[`./schema/fixtures/${version}.json`])
+        expect(file.project).toEqual({ ...released.project, type: 'software' })
+        expect(file.nodes).toEqual(released.nodes)
+        expect(file.edges).toEqual(released.edges)
+      },
+    )
+
+    it('keeps the type of the 0.2.0 fixture', async () => {
+      const { file } = await parseImport(fixtures['./schema/fixtures/0.2.0.json'])
+      expect(file.project.type).toBe('software')
+    })
+
     it('shows no AI notice for the unmarked 0.0.0 fixture', async () => {
       const result = await parseImport(fixtures['./schema/fixtures/0.0.0.json'])
       expect(result.ok).toBe(true)
@@ -467,5 +489,38 @@ describe('unreadableImport', () => {
   it('is a rejection with the one unreadable-file problem', () => {
     expect(unreadableImport()).toMatchObject({ ok: false, problems: [{ code: 'FILE_UNREADABLE' }] })
     expect(unreadableImport().problems).toHaveLength(1)
+  })
+})
+
+describe('the project type of a 0.2.0 file', () => {
+  it('keeps office', async () => {
+    const result = await parse(validFile({ project: projectWith({ type: 'office' }) }))
+    expect(result.ok).toBe(true)
+    expect(result.file.project.type).toBe('office')
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unknown', 'hardware'],
+    ['empty', ''],
+    ['capitalised', 'Software'],
+    ['null', null],
+    ['a number', 7],
+    ['a list', ['office']],
+  ])('rejects a type that is %s with FILE_PROJECT_TYPE_INVALID only', async (_label, type) => {
+    const result = await parse(validFile({ project: projectWith({ type }) }))
+    const [found, ...rest] = rejectedProblems(result)
+    expect(rest).toEqual([])
+    expect(found).toMatchObject({ code: 'FILE_PROJECT_TYPE_INVALID', field: 'project.type' })
+    expect(found.message).toContain('project.type')
+    expect(found.message).toContain('software')
+    expect(found.message).toContain('office')
+  })
+
+  it('opens a 0.1.0 file with a stray type as software', async () => {
+    const result = await parse(
+      validFile({ schemaVersion: '0.1.0', project: projectWith({ type: 'office' }) }),
+    )
+    expect(result.file.project.type).toBe('software')
   })
 })

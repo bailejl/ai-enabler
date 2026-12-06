@@ -97,7 +97,7 @@ export const planSave = (session, name) => {
 }
 
 /**
- * Builds the file to write: steps still at the start position laid out left to right (placed steps keep their position), at schema 0.1.0, exported at `now`
+ * Builds the file to write: steps still at the start position laid out left to right (placed steps keep their position), at the current schema version, exported at `now`
  * and marked as changed by `tool`. The mark goes in before the hash, so the hash covers it. The
  * session is not changed; pass the result to markSaved once the file is written. `from` is the
  * project the file was built from.

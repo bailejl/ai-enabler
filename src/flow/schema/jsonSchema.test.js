@@ -1,9 +1,13 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import { describe, it, expect } from 'vitest'
-import projectSchema from '../../../public/schema/project-0.1.0.json'
+import projectSchema from '../../../public/schema/project-0.2.0.json'
+import releasedSchema from '../../../public/schema/project-0.1.0.json'
 import { initialEdges, initialNodes } from '../initialFlow.js'
 import { createStarterProject } from '../../testHelpers.js'
+import { PROJECT_TYPES } from '../projectType.js'
 import { toProjectFile, withContentHash } from '../projectFile.js'
 import { STEP_DATA_FIELDS } from '../step.js'
 import { validMarkWith, PUBLISHED_SCHEMA_URL } from './testHelpers.js'
@@ -13,7 +17,7 @@ const ajv = addFormats(new Ajv2020({ allErrors: true }))
 const checkSchema = ajv.compile(projectSchema)
 
 // Fixtures are read here only, so the app bundle never includes them. Raw fixtures are what a
-// released version wrote; expected/ holds each one upgraded to 0.1.0.
+// released version wrote; expected/ holds each one upgraded to 0.2.0.
 const byName = (files) =>
   Object.fromEntries(
     Object.entries(files).map(([path, fixture]) => [path.match(/([^/]+)\.json$/)[1], fixture]),
@@ -38,13 +42,18 @@ const starterExport = () =>
 
 const rejectedBySchema = (file) => !checkSchema(file)
 
-describe('the project JSON Schema, 0.1.0', () => {
-  it('declares draft 2020-12, the Pages URL and schemaVersion 0.1.0', () => {
+describe('the project JSON Schema, 0.2.0', () => {
+  it('declares draft 2020-12, the Pages URL and schemaVersion 0.2.0', () => {
     expect(projectSchema).toMatchObject({
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       $id: PUBLISHED_SCHEMA_URL,
-      properties: { schemaVersion: { const: '0.1.0' } },
+      properties: { schemaVersion: { const: '0.2.0' } },
     })
+  })
+
+  it('requires project.type and lists exactly the project types the app knows', () => {
+    expect(projectSchema.properties.project.required).toContain('type')
+    expect(projectSchema.properties.project.properties.type.enum).toEqual([...PROJECT_TYPES])
   })
 
   it('describes exactly the step data fields the app knows, STEP_DATA_FIELDS', () => {
@@ -57,7 +66,7 @@ describe('the project JSON Schema, 0.1.0', () => {
     expect(checkSchema(file)).toBe(true)
   })
 
-  it.each(['0.1.0', '0.1.0-marked'])('accepts the raw fixture %s', (name) => {
+  it.each(['0.2.0', '0.2.0-marked'])('accepts the raw fixture %s', (name) => {
     expect(checkSchema(rawFixtures[name])).toBe(true)
   })
 
@@ -66,24 +75,29 @@ describe('the project JSON Schema, 0.1.0', () => {
   })
 
   it('accepts unknown top-level fields', () => {
-    expect(checkSchema({ ...rawFixtures['0.1.0'], extra: { anything: [1] } })).toBe(true)
+    expect(checkSchema({ ...rawFixtures['0.2.0'], extra: { anything: [1] } })).toBe(true)
   })
 
   it('accepts a 0-length step label, as the app does', () => {
-    const file = structuredClone(rawFixtures['0.1.0'])
+    const file = structuredClone(rawFixtures['0.2.0'])
     file.nodes[0].data.label = ''
     expect(checkSchema(file)).toBe(true)
     expect(validateProjectFile(file).ok).toBe(true)
   })
 
-  it('rejects a raw 0.0.0 file for its schema version', () => {
-    expect(checkSchema(rawFixtures['0.0.0'])).toBe(false)
-    expect(checkSchema.errors).toMatchObject([{ instancePath: '/schemaVersion', keyword: 'const' }])
-  })
+  it.each(['0.0.0', '0.1.0', '0.1.0-marked'])(
+    'rejects the raw %s file for its schema version',
+    (name) => {
+      expect(checkSchema(rawFixtures[name])).toBe(false)
+      expect(checkSchema.errors).toContainEqual(
+        expect.objectContaining({ instancePath: '/schemaVersion', keyword: 'const' }),
+      )
+    },
+  )
 })
 
 const withEdit = (edit) => {
-  const file = structuredClone(rawFixtures['0.1.0'])
+  const file = structuredClone(rawFixtures['0.2.0'])
   edit(file)
   return file
 }
@@ -110,6 +124,11 @@ describe('the JSON Schema and the validator agree on field rules', () => {
       withEdit((f) => (f.modifiedBy = validMarkWith({ at: '2026-11-20T09:30:00' }))),
     ],
     ['a connection with no id', withEdit((f) => delete f.edges[0].id)],
+    ['no project type', withEdit((f) => delete f.project.type)],
+    ['an unknown project type', withEdit((f) => (f.project.type = 'hardware'))],
+    ['a capitalised project type', withEdit((f) => (f.project.type = 'Software'))],
+    ['a null project type', withEdit((f) => (f.project.type = null))],
+    ['a numeric project type', withEdit((f) => (f.project.type = 7))],
   ])('rejects %s', (_defect, file) => {
     expect(rejectedBySchema(file)).toBe(true)
     expect(validateProjectFile(file).ok).toBe(false)
@@ -134,6 +153,7 @@ describe('the JSON Schema and the validator agree on field rules', () => {
       withEdit((f) => (f.modifiedBy = validMarkWith({ at: '2026-11-20T09:30:00+02:00' }))),
     ],
     ['a whitespace-only project id', withEdit((f) => (f.project.id = ' '))],
+    ['an office project', withEdit((f) => (f.project.type = 'office'))],
     ['a content hash that is not sha256', withEdit((f) => (f.contentHash = 'md5-abc'))],
     ['an export time that is not a date', withEdit((f) => (f.exportedAt = 'yesterday'))],
   ])('accepts %s', (_what, file) => {
@@ -143,7 +163,7 @@ describe('the JSON Schema and the validator agree on field rules', () => {
 })
 
 describe('files rejected by both the JSON Schema and the validator', () => {
-  const base = () => structuredClone(rawFixtures['0.1.0'])
+  const base = () => structuredClone(rawFixtures['0.2.0'])
   const withoutProjectId = () => {
     const file = base()
     delete file.project.id
@@ -163,5 +183,35 @@ describe('files rejected by both the JSON Schema and the validator', () => {
   ])('rejects %s', (_defect, file) => {
     expect(rejectedBySchema(file)).toBe(true)
     expect(validateProjectFile(file).ok).toBe(false)
+  })
+})
+
+// The 0.1.0 schema stays published at its URL as it was released: files already written at 0.1.0
+// still validate against it, so it must not learn about project.type.
+describe('the released 0.1.0 JSON Schema', () => {
+  // The SHA-256 of public/schema/project-0.1.0.json as released. Any edit to the file fails here.
+  const RELEASED_0_1_0_SHA256 = '121d3c71a62498caea7cd3f86d22a936edb2a8ceb649a2cd9057187efd3b058d'
+
+  it('is byte for byte the released file', () => {
+    const bytes = readFileSync(
+      new URL('../../../public/schema/project-0.1.0.json', import.meta.url),
+    )
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(RELEASED_0_1_0_SHA256)
+  })
+
+  it('is still the 0.1.0 schema', () => {
+    expect(releasedSchema.$id).toBe(PUBLISHED_SCHEMA_URL.replace('0.2.0', '0.1.0'))
+    expect(releasedSchema.properties.schemaVersion).toEqual({ const: '0.1.0' })
+  })
+
+  it('has no project.type', () => {
+    expect(releasedSchema.properties.project.properties).not.toHaveProperty('type')
+    expect(releasedSchema.properties.project.required).toEqual(['id', 'name'])
+  })
+
+  it('accepts the raw 0.1.0 fixtures, which have no project type', () => {
+    const checkReleased = ajv.compile(releasedSchema)
+    expect(checkReleased(rawFixtures['0.1.0'])).toBe(true)
+    expect(checkReleased(rawFixtures['0.1.0-marked'])).toBe(true)
   })
 })

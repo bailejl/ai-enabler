@@ -6,6 +6,7 @@
 import { format } from 'node:util'
 import { checkDiagnostics } from './flow/diagnostics/gate.js'
 import { initialEdges, initialNodes } from './flow/initialFlow.js'
+import { DEFAULT_PROJECT_TYPE } from './flow/projectType.js'
 import { toMemoryProject } from './flow/projectFile.js'
 
 let entries = []
@@ -41,6 +42,7 @@ export const DEFAULT_PROJECT_NAME = 'Untitled Project'
 export const createStarterProject = ({ newId = () => crypto.randomUUID() } = {}) => ({
   id: newId(),
   name: DEFAULT_PROJECT_NAME,
+  type: DEFAULT_PROJECT_TYPE,
 })
 
 /**

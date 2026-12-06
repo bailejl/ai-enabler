@@ -363,9 +363,10 @@ describe.each(Object.keys(fixturesByName))('the %s fixture', (name) => {
 
 describe('the 0.0.0 to 0.1.0 upgrade', () => {
   const oldFile = () => ({ ...fileAt('0.0.0'), exportedAt: '2026-11-14T00:00:00.000Z' })
+  const upgradeTo010 = (file) => upgradeToCurrent(file, { current: '0.1.0' })
 
   it('copies every field of a 0.0.0 file', () => {
-    const result = upgradeToCurrent(deepFreeze(oldFile()))
+    const result = upgradeTo010(deepFreeze(oldFile()))
 
     expect(result).toEqual({ ok: true, file: { ...oldFile(), schemaVersion: '0.1.0' } })
   })
@@ -375,10 +376,9 @@ describe('the 0.0.0 to 0.1.0 upgrade', () => {
     ['a malformed mark', { tool: '', at: 'soon' }],
     ['a mark that is not an object', 'aie-mcp'],
   ])('drops %s a 0.0.0 file carries, without validating it', (_name, modifiedBy) => {
-    const result = upgradeToCurrent(deepFreeze({ ...oldFile(), modifiedBy }))
+    const result = upgradeTo010(deepFreeze({ ...oldFile(), modifiedBy }))
 
     expect(result).toEqual({ ok: true, file: { ...oldFile(), schemaVersion: '0.1.0' } })
-    expect(validateProjectFile(result.file).ok).toBe(true)
   })
 
   it('keeps the mark of a file already at 0.1.0', () => {
@@ -387,6 +387,39 @@ describe('the 0.0.0 to 0.1.0 upgrade', () => {
       modifiedBy: { tool: 'aie-mcp', at: '2026-11-20T09:30:00Z' },
     }
 
-    expect(upgradeToCurrent(deepFreeze(marked))).toEqual({ ok: true, file: marked })
+    expect(upgradeTo010(deepFreeze(marked))).toEqual({ ok: true, file: marked })
+  })
+})
+
+describe('the 0.1.0 to 0.2.0 upgrade', () => {
+  const oldFile = () => ({
+    ...fileAt('0.1.0'),
+    exportedAt: '2026-11-14T00:00:00.000Z',
+    modifiedBy: { tool: 'aie-mcp', at: '2026-11-20T09:30:00.000Z' },
+  })
+
+  it('sets the project type to software and keeps every other field', () => {
+    const result = upgradeToCurrent(deepFreeze(oldFile()))
+
+    expect(result).toEqual({
+      ok: true,
+      file: {
+        ...oldFile(),
+        schemaVersion: '0.2.0',
+        project: { ...oldFile().project, type: 'software' },
+      },
+    })
+  })
+
+  it('makes a 0.0.0 file a software project too', () => {
+    const result = upgradeToCurrent(deepFreeze(fileAt('0.0.0')))
+
+    expect(result.file.project).toEqual({ id: 'project-1', name: 'Delivery', type: 'software' })
+  })
+
+  it('keeps the type of a file already at 0.2.0', () => {
+    const office = { ...fileAt('0.2.0'), project: { id: 'p', name: 'Invoices', type: 'office' } }
+
+    expect(upgradeToCurrent(deepFreeze(office))).toEqual({ ok: true, file: office })
   })
 })

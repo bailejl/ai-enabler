@@ -3,6 +3,7 @@ import { problem } from './diagnostics/problem.js'
 import { contentHash } from './contentHash.js'
 import { parseImport } from './importFile.js'
 import { layoutUnplacedSteps, STEP_ROW_HEIGHT, STEP_CARD_WIDTH } from './layout.js'
+import { makeMemoryProject } from './testHelpers.js'
 import { toProjectFile, withContentHash } from './projectFile.js'
 import {
   EMPTY_SESSION,
@@ -36,11 +37,14 @@ const step = (id, label, x, y, data = {}) => ({
   data: { label, ...data },
 })
 
+// The `project` object of a test project, with the given fields changed.
+const projectWith = (patch) => makeMemoryProject({ project: { id: 'p1', ...patch } }).project
+
 // A file the app exported: steps dragged to where a person left them, a valid hash, no mark.
 const appExport = async (overrides = {}) =>
   withContentHash(
     toProjectFile({
-      project: { id: 'p1', name: 'Checkout' },
+      project: projectWith(),
       nodes: [
         step('a', 'Plan', 300, 40, { pt: 5, queue: 2 }),
         step('b', 'Build', 20, 90, { pt: 30, lt: 60, ca: 90, queue: 4, batch: 1 }),
@@ -117,7 +121,7 @@ describe('openInto', () => {
   })
 
   it('opens over a clean open project', async () => {
-    const other = await appExport({ project: { id: 'p2', name: 'Other' } })
+    const other = await appExport({ project: projectWith({ id: 'p2', name: 'Other' }) })
     const result = await openInto(await opened(), JSON.stringify(other), 'other.json')
     expect(result.ok).toBe(true)
     expect(result.session.name).toBe('other.json')
@@ -142,7 +146,9 @@ describe('openInto', () => {
 
   it('refuses to open while there are unsaved changes, before it parses the text', async () => {
     const session = await changed()
-    const other = JSON.stringify(await appExport({ project: { id: 'p2', name: 'Other' } }))
+    const other = JSON.stringify(
+      await appExport({ project: projectWith({ id: 'p2', name: 'Other' }) }),
+    )
     const result = await openInto(session, other, 'other.json')
     expect(result).toEqual({ ok: false, session, problems: [problem('CMD_UNSAVED_CHANGES')] })
     expect(result.session).toBe(session)
@@ -152,7 +158,9 @@ describe('openInto', () => {
   })
 
   it('opens again once the changes are discarded', async () => {
-    const other = JSON.stringify(await appExport({ project: { id: 'p2', name: 'Other' } }))
+    const other = JSON.stringify(
+      await appExport({ project: projectWith({ id: 'p2', name: 'Other' }) }),
+    )
     const result = await openInto(discard(await changed()).session, other, 'other.json')
     expect(result.ok).toBe(true)
   })
@@ -238,7 +246,7 @@ describe('applyToSession', () => {
     expect(result.ok).toBe(true)
     expect(result.session).toEqual({
       name: null,
-      project: { project: { id: 'new-1', name: 'Fresh' }, nodes: [], edges: [] },
+      project: makeMemoryProject({ project: { id: 'new-1', name: 'Fresh' } }),
       baseline: null,
       changes: 1,
     })
@@ -382,13 +390,14 @@ describe('discard', () => {
 // "Nothing is written before save" holds because session.js never imports the store, so no
 // transition here can touch the disk. The tool host test (Slice 7) asserts it on the real host.
 describe('toSaveFile', () => {
-  it('saves the project as 0.1.0 with the export time, the mark and a valid hash', async () => {
+  it('saves the project as 0.2.0 with the export time, the mark and a valid hash', async () => {
     const original = await appExport()
     const session = setQueue(await opened(original), 'a', 8).session
     const saved = await toSaveFile(session, { now: NOW, tool: TOOL })
     expect(saved.ok).toBe(true)
     const { file } = saved
-    expect(file.schemaVersion).toBe('0.1.0')
+    expect(file.schemaVersion).toBe('0.2.0')
+    expect(file.project.type).toBe('software')
     expect(file.exportedAt).toBe('2026-11-21T10:30:00.000Z')
     expect(file.modifiedBy).toEqual({ tool: 'aie-mcp', at: '2026-11-21T10:30:00.000Z' })
     expect(file.contentHash).toBe(await contentHash(file))
@@ -401,7 +410,7 @@ describe('toSaveFile', () => {
     const { file } = await toSaveFile(session, { now: NOW, tool: TOOL })
     const expected = {
       ...original,
-      schemaVersion: '0.1.0',
+      schemaVersion: '0.2.0',
       exportedAt: NOW.toISOString(),
       modifiedBy: { tool: TOOL, at: NOW.toISOString() },
       nodes: original.nodes.map((node) =>
@@ -432,12 +441,37 @@ describe('toSaveFile', () => {
     expect(first.file.contentHash).not.toBe(second.file.contentHash)
   })
 
-  it('opens a 0.0.0 file and saves it as 0.1.0', async () => {
-    const old = { ...(await appExport()), schemaVersion: '0.0.0' }
-    const session = await opened(old, 'old.json')
+  it.each([['0.0.0'], ['0.1.0']])(
+    'opens a %s file and saves it as 0.2.0 and software',
+    async (version) => {
+      const { project, ...rest } = await appExport()
+      // Files before 0.2.0 have no project type.
+      const untyped = { id: project.id, name: project.name }
+      const old = { ...rest, project: untyped, schemaVersion: version }
+      const session = await opened(old, 'old.json')
+      const { file } = await toSaveFile(session, { now: NOW, tool: TOOL })
+      expect(file.schemaVersion).toBe('0.2.0')
+      expect(file.project.type).toBe('software')
+      expect((await parseImport(JSON.stringify(file))).ok).toBe(true)
+    },
+  )
+
+  it('opens a 0.2.0 office file and saves it as office', async () => {
+    const office = await appExport({ project: projectWith({ type: 'office' }) })
+    const session = await opened(office, 'office.json')
     const { file } = await toSaveFile(session, { now: NOW, tool: TOOL })
-    expect(file.schemaVersion).toBe('0.1.0')
-    expect((await parseImport(JSON.stringify(file))).ok).toBe(true)
+    expect(file.schemaVersion).toBe('0.2.0')
+    expect(file.project.type).toBe('office')
+  })
+
+  it('creates an office project that saves as office', async () => {
+    const created = applyToSession(
+      EMPTY_SESSION,
+      { name: 'create_project', args: { name: 'Invoices', type: 'office' } },
+      deps(),
+    )
+    const { file } = await toSaveFile(created.session, { now: NOW, tool: TOOL })
+    expect(file.project).toEqual({ id: 'new-1', name: 'Invoices', type: 'office' })
   })
 
   it('keeps the position of every step the user placed', async () => {

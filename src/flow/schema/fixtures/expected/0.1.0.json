@@ -1,10 +1,11 @@
 {
   "contentHash": "sha256-42a65cc588d94e23ccc6a53d42d4078966b2d46f23dc017bf9e66ea5d2e1a2ab",
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "exportedAt": "2026-11-14T12:00:00.000Z",
   "project": {
     "id": "fixture-project-0-1-0",
-    "name": "Fixture 0.1.0"
+    "name": "Fixture 0.1.0",
+    "type": "software"
   },
   "nodes": [
     {

@@ -12,17 +12,17 @@ import { SORT } from '../flow/projectStore.js'
 import Announcer from './Announcer.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import FileInput from './FileInput.jsx'
-import { APP_NAME } from './Header.jsx'
+import { APP_NAME } from './documentTitle.js'
 import ImportConfirm from './ImportConfirm.jsx'
 import ImportStatus from './ImportStatus.jsx'
 import ProjectCard from './ProjectCard.jsx'
 import ProjectNameDialog from './ProjectNameDialog.jsx'
+import RoutePage from './RoutePage.jsx'
 import { ROUTE } from './routes.js'
 import StoreNotice from './StoreNotice.jsx'
 import StoreProblems from './StoreProblems.jsx'
-import { themeStyle } from './tokens.js'
+import { useRouteHeading } from './useRouteHeading.js'
 
-const themeProperties = themeStyle()
 export const EMPTY_LIST_TEXT = 'No projects yet. Create one or import a project file.'
 const SORT_OPTIONS = [
   { value: SORT.modified, label: 'Last modified' },
@@ -48,9 +48,11 @@ export default function HomePage({
   onOpenRename,
   onOpenDelete,
   onCancelDialog,
+  onChooseProjectType,
   onCreate,
   onRename,
   onDuplicate,
+  onDuplicateAs,
   onConfirmDelete,
   onExport,
   onImportNew,
@@ -58,21 +60,17 @@ export default function HomePage({
   replace,
   isStoreReady,
 }) {
-  const headingRef = useRef(null)
+  const headingRef = useRouteHeading(APP_NAME)
   const newProjectRef = useRef(null)
   const bodyRef = useRef(null)
   const replaceInputRef = useRef(null)
   const importInputRef = useRef(null)
   const importButtonRef = useRef(null)
-  const chooseReplaceFile = (id, name) => {
-    replace.chooseTarget(id, name)
+  const chooseReplaceFile = (id, name, type) => {
+    replace.chooseTarget(id, name, type)
     replaceInputRef.current.click()
   }
   const sortId = useId()
-  useEffect(() => {
-    document.title = APP_NAME
-    headingRef.current?.focus()
-  }, [])
   const { list, sort, dialog, actionProblems, focus } = state
   useEffect(() => {
     if (!focus) return
@@ -93,7 +91,7 @@ export default function HomePage({
     [list.problems, actionProblems],
   )
   return (
-    <div className="page" style={themeProperties} data-route={ROUTE.HOME}>
+    <RoutePage routeName={ROUTE.HOME}>
       <main ref={bodyRef} className="page__body">
         <h1 ref={headingRef} tabIndex={-1} className="page__heading">
           {APP_NAME}
@@ -155,6 +153,7 @@ export default function HomePage({
                   item={item}
                   onRename={onOpenRename}
                   onDuplicate={onDuplicate}
+                  onDuplicateAs={onDuplicateAs}
                   onReplaceFromFile={chooseReplaceFile}
                   onExport={onExport}
                   onDelete={onOpenDelete}
@@ -176,6 +175,8 @@ export default function HomePage({
           title="New project"
           submitText="Create"
           problems={dialog.problems}
+          projectType={dialog.projectType}
+          onProjectTypeChange={onChooseProjectType}
           onSubmit={onCreate}
           onCancel={onCancelDialog}
         />
@@ -198,6 +199,6 @@ export default function HomePage({
           onCancel={onCancelDialog}
         />
       )}
-    </div>
+    </RoutePage>
   )
 }

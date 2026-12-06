@@ -112,6 +112,15 @@ test('a render crash shows the crash screen and writes one APP_RENDER_FAILED rec
   expect(await scan(page)).toEqual([])
 })
 
+test('the crash screen shows no version footer', async ({ page, diagnostics }) => {
+  diagnostics.expect(['APP_RENDER_FAILED'])
+  await openStarterView(page)
+  await expect(page.locator('footer')).toHaveCount(1)
+  await forceCrash(page, CRASH_KIND.render)
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible()
+  await expect(page.locator('footer')).toHaveCount(0)
+})
+
 test('the crash screen shows no map content and the console has none', async ({
   page,
   capture,

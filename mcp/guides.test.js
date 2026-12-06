@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import schema from '../public/schema/project-0.1.0.json' with { type: 'json' }
+import schema from '../public/schema/project-0.2.0.json' with { type: 'json' }
 import {
   DESTRUCTIVE_TOOLS,
   unaskedDestructiveProblems,

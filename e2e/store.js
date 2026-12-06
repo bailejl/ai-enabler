@@ -4,6 +4,7 @@
 // be on the app's origin.
 
 import { expect } from '@playwright/test'
+import { serializeProjectFile, withContentHash } from '../src/flow/projectFile.js'
 import { STORE_LAYOUT } from '../src/flow/storeLayout.js'
 
 // Runs in the page: one store operation, `seed`, `read` or `index`, on the app's database.
@@ -48,15 +49,45 @@ const inStore = (page, operation, value = null) =>
   page.evaluate(storeOperation, { layout: STORE_LAYOUT, operation, value })
 
 /**
- * Stores each record `{ id, name, modifiedAt, text }` as the app would. `text` may be any string,
- * so a corrupt record seeds the same way as a valid one.
+ * Stores each record `{ id, name, modifiedAt, type?, text }` as the app would. `text` may be any
+ * string, so a corrupt record seeds the same way as a valid one.
  */
 export const seedProjects = (page, records) => inStore(page, 'seed', records)
+
+const UNTYPED_SCHEMA_VERSION = '0.1.0'
+const UNTYPED_MODIFIED_AT = '2026-11-22T10:00:00.000Z'
+const UNTYPED_STEPS = [
+  { id: 'idea', label: 'Idea', x: 0 },
+  { id: 'build', label: 'Build', x: 200 },
+].map(({ id, label, x }) => ({
+  id,
+  type: 'step',
+  position: { x, y: 0 },
+  data: { label, pt: 60, lt: 120, ca: 100, queue: 0 },
+}))
+
+/**
+ * A project as the app saved it before project types: a 0.1.0 file of two connected steps and an
+ * index entry with no `type`, as `{ id, name, modifiedAt, text }` for `seedProjects`.
+ */
+export const untypedProjectRecord = async (
+  id,
+  { name = 'Legacy', modifiedAt = UNTYPED_MODIFIED_AT } = {},
+) => {
+  const file = await withContentHash({
+    schemaVersion: UNTYPED_SCHEMA_VERSION,
+    exportedAt: modifiedAt,
+    project: { id, name },
+    nodes: UNTYPED_STEPS,
+    edges: [{ id: 'idea->build', source: 'idea', target: 'build' }],
+  })
+  return { id, name, modifiedAt, text: serializeProjectFile(file) }
+}
 
 /** The stored text of project `id`, or null when it is not stored. */
 export const readStored = (page, id) => inStore(page, 'read', id)
 
-/** Every index entry `{ id, name, modifiedAt }`, sorted by id. */
+/** Every index entry `{ id, name, modifiedAt, type }`, sorted by id. */
 export const readIndex = (page) => inStore(page, 'index')
 
 /**

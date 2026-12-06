@@ -8,11 +8,13 @@ import { expect, gateFailures, test } from './fixtures.js'
 import {
   asUpload,
   chooseFile,
+  EXPORT_BUTTON_NAME,
   fixturePath,
   importAndConfirm,
   openStarterView,
   replaceQuestion,
   openStarterProject,
+  readDownloadedJson,
 } from './views.js'
 
 const NOT_JSON = 'this is not json'
@@ -256,4 +258,21 @@ test('the test fixture fails a test that breaks the gate', async ({ baseURL }) =
     status: 'failed',
     message: expect.stringContaining('uncoded error: not a record'),
   })
+})
+
+// Playwright saves downloads under this run's output folder, and a run clears its output folder
+// on start. The self-test run must not share that folder, or it empties downloads in flight.
+test('the self-test run leaves this run’s downloads intact', async ({ page, baseURL }) => {
+  // Room for the child run's own time limit, as in the test above; not a wait for the download.
+  test.setTimeout(SELFTEST_TIMEOUT_MS + 30_000)
+  await openStarterProject(page)
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: EXPORT_BUTTON_NAME }).click()
+  const download = await downloadPromise
+  // The file is saved before the child run starts, so only that run could empty it.
+  expect(await download.path()).toBeTruthy()
+
+  runGateSelfTest(baseURL)
+
+  expect(await readDownloadedJson(download)).toMatchObject({ project: expect.any(Object) })
 })
