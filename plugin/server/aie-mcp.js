@@ -15946,7 +15946,7 @@ var catalog_default = {
 		"summary": "The file text could not be parsed as JSON.",
 		"message": "This file is not valid JSON.",
 		"fix": "Choose a file exported from AI Enabler, or repair the JSON syntax.",
-		"docs": "#file-not-json",
+		"docs": "#/help/problems/FILE_NOT_JSON",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -15958,7 +15958,7 @@ var catalog_default = {
 		"summary": "The file is JSON but has no project envelope with a schema version.",
 		"message": "This is not a project file. Choose a file exported from AI Enabler.",
 		"fix": "Export a project from AI Enabler and import that file.",
-		"docs": "#file-not-a-project",
+		"docs": "#/help/problems/FILE_NOT_A_PROJECT",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -15970,7 +15970,7 @@ var catalog_default = {
 		"summary": "The file schema version is newer than the version this app supports.",
 		"message": "This file uses schema {version}; this app supports up to {current}.",
 		"fix": "Update the app or re-export the file from an older version.",
-		"docs": "#file-newer-schema",
+		"docs": "#/help/problems/FILE_NEWER_SCHEMA",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -15982,7 +15982,7 @@ var catalog_default = {
 		"summary": "The file schema version was never released.",
 		"message": "This file uses schema {version}, which was never released; this app supports up to {current}.",
 		"fix": "Re-export the file from a released version of the app.",
-		"docs": "#file-unreleased-schema",
+		"docs": "#/help/problems/FILE_UNRELEASED_SCHEMA",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -15994,7 +15994,7 @@ var catalog_default = {
 		"summary": "No chain of upgrades leads from the file schema to the current schema.",
 		"message": "This file uses schema {version} and cannot be upgraded to {current}.",
 		"fix": "Re-export the file from a released version of the app.",
-		"docs": "#file-no-upgrade-path",
+		"docs": "#/help/problems/FILE_NO_UPGRADE_PATH",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16006,7 +16006,7 @@ var catalog_default = {
 		"summary": "An upgrade step threw while converting the file to the current schema.",
 		"message": "Upgrading this file from schema {from} to {to} failed.",
 		"fix": "Re-export the file from the app that created it.",
-		"docs": "#file-upgrade-failed",
+		"docs": "#/help/problems/FILE_UPGRADE_FAILED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16018,7 +16018,7 @@ var catalog_default = {
 		"summary": "The browser could not read the chosen file, or its contents could not be checked.",
 		"message": "This file could not be read or checked.",
 		"fix": "Choose the file again, or check that it is not locked or moved.",
-		"docs": "#file-unreadable",
+		"docs": "#/help/problems/FILE_UNREADABLE",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16030,7 +16030,7 @@ var catalog_default = {
 		"summary": "The project name is missing, not text, or blank.",
 		"message": "The project name (project.name) is empty.",
 		"fix": "Set project.name to a non-blank string, or pass a non-blank name to create_project.",
-		"docs": "#file-project-name-empty",
+		"docs": "#/help/problems/FILE_PROJECT_NAME_EMPTY",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16042,7 +16042,7 @@ var catalog_default = {
 		"summary": "The project id is missing or not a non-empty string.",
 		"message": "The project id (project.id) is missing.",
 		"fix": "Set project.id to a non-empty string.",
-		"docs": "#file-project-id-missing",
+		"docs": "#/help/problems/FILE_PROJECT_ID_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16054,7 +16054,7 @@ var catalog_default = {
 		"summary": "The project type is missing, not text, or not one of the two types, software and office.",
 		"message": "The project type (project.type) must be software or office.",
 		"fix": "Set project.type to software or office.",
-		"docs": "#file-project-type-invalid",
+		"docs": "#/help/problems/FILE_PROJECT_TYPE_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.2.0"
@@ -16066,7 +16066,7 @@ var catalog_default = {
 		"summary": "The name is not a plain .json file name, or it refers to a link rather than a regular file in the projects folder.",
 		"message": "This file name is not allowed. Use a plain name ending in .json for a regular file in the projects folder.",
 		"fix": "Start the name with a letter or digit, use only letters, digits, dots, hyphens and underscores, and end it with .json.",
-		"docs": "#file-name-not-allowed",
+		"docs": "#/help/problems/FILE_NAME_NOT_ALLOWED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16078,7 +16078,7 @@ var catalog_default = {
 		"summary": "A project was saved under a name other than the file it came from, and a file with that name already exists. Saving under another name never overwrites a file.",
 		"message": "A file with this name already exists in the projects folder, so the project was not saved. Saving under a different name never overwrites a file. Choose another name.",
 		"fix": "Choose another name that is not taken, or open the existing file to edit it.",
-		"docs": "#file-name-taken",
+		"docs": "#/help/problems/FILE_NAME_TAKEN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16090,7 +16090,7 @@ var catalog_default = {
 		"summary": "The file does not exist in the projects folder, or it could not be read.",
 		"message": "This file was not found in the projects folder, or it could not be read.",
 		"fix": "Check the name and that the file is in the projects folder, then try again.",
-		"docs": "#file-not-found",
+		"docs": "#/help/problems/FILE_NOT_FOUND",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16102,7 +16102,7 @@ var catalog_default = {
 		"summary": "The project file is larger than the 5 MB limit, so it was not read or saved.",
 		"message": "This project file is larger than 5 MB, so it was not read or saved. Project files are far smaller than that.",
 		"fix": "Use a smaller project file, or split the work into separate projects.",
-		"docs": "#file-too-large",
+		"docs": "#/help/problems/FILE_TOO_LARGE",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16114,7 +16114,7 @@ var catalog_default = {
 		"summary": "Writing the project file failed. The project stays open in memory with its unsaved changes.",
 		"message": "The file could not be saved. The project is still open with its unsaved changes.",
 		"fix": "Check that the projects folder can be written, then call save_project again.",
-		"docs": "#file-save-failed",
+		"docs": "#/help/problems/FILE_SAVE_FAILED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16126,7 +16126,7 @@ var catalog_default = {
 		"summary": "A step has no id, or its id is not a string.",
 		"message": "{step} is missing an id (id).",
 		"fix": "Give the step a unique string id.",
-		"docs": "#step-id-missing",
+		"docs": "#/help/problems/STEP_ID_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16138,7 +16138,7 @@ var catalog_default = {
 		"summary": "Two steps share the same id.",
 		"message": "{step} shares its id (id) \"{id}\" with an earlier step.",
 		"fix": "Give every step a different id.",
-		"docs": "#step-id-duplicate",
+		"docs": "#/help/problems/STEP_ID_DUPLICATE",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16150,7 +16150,7 @@ var catalog_default = {
 		"summary": "A step has no numeric position x and y.",
 		"message": "{step} is missing a position (position.x and position.y).",
 		"fix": "Give the step a position with numeric x and y.",
-		"docs": "#step-position-missing",
+		"docs": "#/help/problems/STEP_POSITION_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16162,7 +16162,7 @@ var catalog_default = {
 		"summary": "A step has no label, or its label is not a string.",
 		"message": "{step} is missing a label (data.label).",
 		"fix": "Set data.label to a string.",
-		"docs": "#step-label-missing",
+		"docs": "#/help/problems/STEP_LABEL_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16174,7 +16174,7 @@ var catalog_default = {
 		"summary": "A step has a type other than the one supported step type.",
 		"message": "{step} has an unknown type (type).",
 		"fix": "Remove type, or set it to the supported step type.",
-		"docs": "#step-type-unknown",
+		"docs": "#/help/problems/STEP_TYPE_UNKNOWN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16186,7 +16186,7 @@ var catalog_default = {
 		"summary": "A step count field (pt, lt, queue or batch) is not a whole number of 0 or more.",
 		"message": "{step}: {fieldLabel} ({field}) must be a whole number, 0 or more.",
 		"fix": "Set the field to a whole number of 0 or more, or remove it.",
-		"docs": "#step-count-invalid",
+		"docs": "#/help/problems/STEP_COUNT_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16198,7 +16198,7 @@ var catalog_default = {
 		"summary": "The %C&A field (ca) is not a number from 0 to 100.",
 		"message": "{step}: {fieldLabel} ({field}) must be a number from 0 to 100.",
 		"fix": "Set the field to a number from 0 to 100, or remove it.",
-		"docs": "#step-percent-invalid",
+		"docs": "#/help/problems/STEP_PERCENT_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16210,7 +16210,7 @@ var catalog_default = {
 		"summary": "A connection has no id, or its id is not a non-empty string.",
 		"message": "{connection} is missing an id (id).",
 		"fix": "Give the connection a unique, non-empty string id.",
-		"docs": "#conn-id-missing",
+		"docs": "#/help/problems/CONN_ID_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16222,7 +16222,7 @@ var catalog_default = {
 		"summary": "Two connections share the same id.",
 		"message": "{connection} shares its id (id) \"{id}\" with an earlier connection.",
 		"fix": "Give every connection a different id.",
-		"docs": "#conn-id-duplicate",
+		"docs": "#/help/problems/CONN_ID_DUPLICATE",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16234,7 +16234,7 @@ var catalog_default = {
 		"summary": "A connection source or target is not the id of any step.",
 		"message": "{connection} points to a step that is not there (source or target).",
 		"fix": "Set source and target to ids of steps in the file, or remove the connection.",
-		"docs": "#conn-endpoint-missing",
+		"docs": "#/help/problems/CONN_ENDPOINT_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16246,7 +16246,7 @@ var catalog_default = {
 		"summary": "A connection has the same step as its source and target.",
 		"message": "{connection}: {step} connects to itself.",
 		"fix": "Remove the connection, or point it at a different step.",
-		"docs": "#conn-self",
+		"docs": "#/help/problems/CONN_SELF",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16258,7 +16258,7 @@ var catalog_default = {
 		"summary": "Two connections join the same source to the same target.",
 		"message": "{connection} repeats an earlier connection.",
 		"fix": "Remove the repeated connection.",
-		"docs": "#conn-duplicate",
+		"docs": "#/help/problems/CONN_DUPLICATE",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16270,7 +16270,7 @@ var catalog_default = {
 		"summary": "A connection closes a cycle, so the flow never ends.",
 		"message": "{connection} closes a loop in the connections.",
 		"fix": "Remove a connection so the flow runs one way.",
-		"docs": "#conn-loop",
+		"docs": "#/help/problems/CONN_LOOP",
 		"owner": "app",
 		"status": "active",
 		"since": "0.0.0"
@@ -16282,7 +16282,7 @@ var catalog_default = {
 		"summary": "A command asked to remove a connection that no connection in the project matches.",
 		"message": "No connection joins {source} to {target}.",
 		"fix": "Use the ids of two steps that are connected, source first.",
-		"docs": "#conn-not-found",
+		"docs": "#/help/problems/CONN_NOT_FOUND",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16294,7 +16294,7 @@ var catalog_default = {
 		"summary": "The modifiedBy AI mark is present but is not an object with a tool name and a time.",
 		"message": "The AI mark (modifiedBy) must be an object with a tool name and a time. Removing the modifiedBy field fixes the file.",
 		"fix": "Remove the modifiedBy field, or make it an object with a tool name and an ISO time.",
-		"docs": "#mark-not-an-object",
+		"docs": "#/help/problems/MARK_NOT_AN_OBJECT",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16306,7 +16306,7 @@ var catalog_default = {
 		"summary": "The AI mark has no tool name, or the tool name is not 1 to 40 letters, digits, dots, dashes or underscores.",
 		"message": "The AI mark tool name (modifiedBy.tool) must be 1 to 40 letters, digits, dots, dashes or underscores. Removing the modifiedBy field fixes the file.",
 		"fix": "Remove the modifiedBy field; that fixes the file. Or set tool to a short tool name such as aie-mcp.",
-		"docs": "#mark-tool-invalid",
+		"docs": "#/help/problems/MARK_TOOL_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16318,7 +16318,7 @@ var catalog_default = {
 		"summary": "The AI mark has no time, or the time is not an ISO date and time.",
 		"message": "The AI mark time (modifiedBy.at) must be an ISO date and time, such as 2026-11-20T09:30:00.000Z. Removing the modifiedBy field fixes the file.",
 		"fix": "Remove the modifiedBy field, or set at to an ISO date and time.",
-		"docs": "#mark-time-invalid",
+		"docs": "#/help/problems/MARK_TIME_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16330,7 +16330,7 @@ var catalog_default = {
 		"summary": "The command name is not one of the commands this server offers.",
 		"message": "Unknown command {command}. The commands are: {commands}.",
 		"fix": "Call one of the listed commands.",
-		"docs": "#cmd-unknown",
+		"docs": "#/help/problems/CMD_UNKNOWN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16342,7 +16342,7 @@ var catalog_default = {
 		"summary": "The command arguments are present but are not an object of named values.",
 		"message": "The arguments for {command} must be an object of named values.",
 		"fix": "Send the arguments as an object, for example { \"name\": \"Build\" }.",
-		"docs": "#cmd-arguments-invalid",
+		"docs": "#/help/problems/CMD_ARGUMENTS_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16354,7 +16354,7 @@ var catalog_default = {
 		"summary": "The command was sent an argument it does not accept, such as a position.",
 		"message": "{command} does not accept {arguments}. Accepted arguments: {accepted}.",
 		"fix": "Remove the arguments that are not accepted and send only the accepted ones.",
-		"docs": "#cmd-argument-unknown",
+		"docs": "#/help/problems/CMD_ARGUMENT_UNKNOWN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16366,7 +16366,7 @@ var catalog_default = {
 		"summary": "A command was given a step name that is missing, not text, or blank.",
 		"message": "{step}: the name (name) must be text that is not empty.",
 		"fix": "Send a name that is text with at least one visible character.",
-		"docs": "#step-name-empty",
+		"docs": "#/help/problems/STEP_NAME_EMPTY",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16378,7 +16378,7 @@ var catalog_default = {
 		"summary": "A command named a step id that no step in the project has.",
 		"message": "The step with id \"{id}\" does not exist. Valid steps: {steps}.",
 		"fix": "Use the id of one of the valid steps.",
-		"docs": "#step-not-found",
+		"docs": "#/help/problems/STEP_NOT_FOUND",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16390,7 +16390,7 @@ var catalog_default = {
 		"summary": "A command needs the id of a step and was given none, or an id that is not text.",
 		"message": "This command needs the id of a step (stepId). Valid steps: {steps}.",
 		"fix": "Send stepId as the id of one of the valid steps.",
-		"docs": "#step-target-invalid",
+		"docs": "#/help/problems/STEP_TARGET_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16402,7 +16402,7 @@ var catalog_default = {
 		"summary": "A command needs the id of a step at one end of a connection and was given none, or an id that is not text.",
 		"message": "This command needs the id of a step ({argument}). Valid steps: {steps}.",
 		"fix": "Send sourceId and targetId as the ids of two of the valid steps.",
-		"docs": "#conn-endpoint-id-invalid",
+		"docs": "#/help/problems/CONN_ENDPOINT_ID_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16414,7 +16414,7 @@ var catalog_default = {
 		"summary": "A command, save or other action that needs a project was sent when no project is open.",
 		"message": "No project is open. Call open_project or create_project first.",
 		"fix": "Call open_project to load a file or create_project to start a new one, then try again.",
-		"docs": "#cmd-no-project",
+		"docs": "#/help/problems/CMD_NO_PROJECT",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16426,7 +16426,7 @@ var catalog_default = {
 		"summary": "A gate check was requested by a name that no registered gate has.",
 		"message": "Unknown gate {gate}. Known gates: {gates}.",
 		"fix": "Request one of the known gates by name.",
-		"docs": "#gate-unknown",
+		"docs": "#/help/problems/GATE_UNKNOWN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16438,7 +16438,7 @@ var catalog_default = {
 		"summary": "A gate check ran on a project with no steps, so there is nothing to check.",
 		"message": "The project has no steps.",
 		"fix": "Add the steps with add_step, then run the gate again.",
-		"docs": "#gate-project-empty",
+		"docs": "#/help/problems/GATE_PROJECT_EMPTY",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16450,7 +16450,7 @@ var catalog_default = {
 		"summary": "A step has no value for one or more of pt, lt, ca and queue.",
 		"message": "{step} is missing {fields}.",
 		"fix": "The values are optional and can be added later with set_step_metrics.",
-		"docs": "#gate-step-data-missing",
+		"docs": "#/help/problems/GATE_STEP_DATA_MISSING",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16462,7 +16462,7 @@ var catalog_default = {
 		"summary": "Opening another file or creating a project was blocked because the open project has unsaved changes.",
 		"message": "The open project has unsaved changes. Call save_project to keep them or discard_changes to drop them, then try again.",
 		"fix": "Call save_project to keep the changes or discard_changes to drop them, then try again.",
-		"docs": "#cmd-unsaved-changes",
+		"docs": "#/help/problems/CMD_UNSAVED_CHANGES",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16474,7 +16474,7 @@ var catalog_default = {
 		"summary": "create_project was given a type that is not software or office. Nothing was changed.",
 		"message": "The type argument must be software or office. Leave it out to get software.",
 		"fix": "Call create_project again with type set to software or office, or leave type out.",
-		"docs": "#cmd-project-type-invalid",
+		"docs": "#/help/problems/CMD_PROJECT_TYPE_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.2.0"
@@ -16486,7 +16486,7 @@ var catalog_default = {
 		"summary": "The tool name is not one of the tools this server offers.",
 		"message": "Unknown tool {tool}. The tools are: {tools}.",
 		"fix": "Call one of the listed tools.",
-		"docs": "#cmd-tool-unknown",
+		"docs": "#/help/problems/CMD_TOOL_UNKNOWN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16498,7 +16498,7 @@ var catalog_default = {
 		"summary": "A project that was never saved or opened from a file was saved without a name.",
 		"message": "This project has no file yet, so save_project needs a name for it, such as \"demo.json\".",
 		"fix": "Call save_project again with name set to a plain file name ending in .json.",
-		"docs": "#file-name-required",
+		"docs": "#/help/problems/FILE_NAME_REQUIRED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16510,7 +16510,7 @@ var catalog_default = {
 		"summary": "A tool failed with an unexpected error inside the server, so its result is unknown.",
 		"message": "The tool failed unexpectedly inside the server. The project in memory is unchanged.",
 		"fix": "Call get_project to check the open project, then try again. If it keeps failing, restart the server.",
-		"docs": "#cmd-internal-error",
+		"docs": "#/help/problems/CMD_INTERNAL_ERROR",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16522,7 +16522,7 @@ var catalog_default = {
 		"summary": "A component threw an error while rendering, so the app could not continue.",
 		"message": "The app failed while drawing the screen and can't continue.",
 		"fix": "Reload the page to start again; your unsaved map will be lost. If it keeps happening, report this code.",
-		"docs": "#app-render-failed",
+		"docs": "#/help/problems/APP_RENDER_FAILED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16534,7 +16534,7 @@ var catalog_default = {
 		"summary": "An error was thrown outside any handler and reached the window, or React recovered from a render error.",
 		"message": "The app hit an error that nothing handled.",
 		"fix": "Reload the page if the app stops responding. If it keeps happening, report this code.",
-		"docs": "#app-uncaught-error",
+		"docs": "#/help/problems/APP_UNCAUGHT_ERROR",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16546,7 +16546,7 @@ var catalog_default = {
 		"summary": "An asynchronous operation failed and nothing caught the rejection.",
 		"message": "An asynchronous operation failed and nothing handled the failure.",
 		"fix": "Reload the page if the app stops responding. If it keeps happening, report this code.",
-		"docs": "#app-unhandled-rejection",
+		"docs": "#/help/problems/APP_UNHANDLED_REJECTION",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16558,7 +16558,7 @@ var catalog_default = {
 		"summary": "The browser refused to write the diagnostics to the clipboard, so nothing was copied.",
 		"message": "The browser blocked copying the diagnostics to the clipboard.",
 		"fix": "Use Download diagnostics instead, or allow clipboard access for this site.",
-		"docs": "#app-clipboard-blocked",
+		"docs": "#/help/problems/APP_CLIPBOARD_BLOCKED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16570,7 +16570,7 @@ var catalog_default = {
 		"summary": "The code given to get_repair_guide is not a problem code this server knows.",
 		"message": "There is no problem code {code}. Use the `code` of a problem from a tool result.",
 		"fix": "Call get_repair_guide with the code of a problem from a tool result.",
-		"docs": "#cmd-code-unknown",
+		"docs": "#/help/problems/CMD_CODE_UNKNOWN",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16582,7 +16582,7 @@ var catalog_default = {
 		"summary": "The browser refused to open or read its project storage, so projects are kept only in this tab.",
 		"message": "This browser is not saving projects.",
 		"fix": "Export each project to keep it, and allow site storage for this page in the browser's settings.",
-		"docs": "#store-unavailable",
+		"docs": "#/help/problems/STORE_UNAVAILABLE",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16594,7 +16594,7 @@ var catalog_default = {
 		"summary": "Writing to the browser's project storage failed. The change stays in this tab until a later save works.",
 		"message": "This change could not be saved in this browser.",
 		"fix": "Export the project to keep it, free some browser storage, then make the change again.",
-		"docs": "#store-write-failed",
+		"docs": "#/help/problems/STORE_WRITE_FAILED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16606,7 +16606,7 @@ var catalog_default = {
 		"summary": "No project saved in this browser has the id in the link.",
 		"message": "There is no saved project at this link.",
 		"fix": "Go to the homepage and open the project from its card, or import its file.",
-		"docs": "#store-project-not-found",
+		"docs": "#/help/problems/STORE_PROJECT_NOT_FOUND",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16618,7 +16618,7 @@ var catalog_default = {
 		"summary": "The copy of the project saved in this browser fails validation, so it cannot be opened.",
 		"message": "The saved copy of this project can't be opened.",
 		"fix": "Export the card to keep the saved text, then replace it from a good file or delete it.",
-		"docs": "#store-file-invalid",
+		"docs": "#/help/problems/STORE_FILE_INVALID",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
@@ -16630,7 +16630,7 @@ var catalog_default = {
 		"summary": "A project file was chosen to replace a project of the other type, software or office. A project's type is fixed, so nothing was changed.",
 		"message": "This file is {fileDescription}, and this project is {projectDescription}, so it can't replace it. To use this file, choose Import project on the homepage.",
 		"fix": "Choose Import project on the homepage to add the file as a new project, or choose a file of the same type to replace this one.",
-		"docs": "#store-type-mismatch",
+		"docs": "#/help/problems/STORE_TYPE_MISMATCH",
 		"owner": "app",
 		"status": "active",
 		"since": "0.2.0"
@@ -16638,6 +16638,11 @@ var catalog_default = {
 };
 Object.keys(catalog_default);
 var isCatalogCode = (code) => Object.hasOwn(catalog_default, code);
+/** The catalog entry for a code. Throws on a code that is not in the catalog. */
+var catalogEntry = (code) => {
+	if (!isCatalogCode(code)) throw new Error(`Unknown diagnostic code: ${String(code)}`);
+	return catalog_default[code];
+};
 var PLACEHOLDER = /\{(\w+)\}/g;
 var fillTemplate = (template, params) => template.replace(PLACEHOLDER, (placeholder, name) => Object.hasOwn(params, name) ? String(params[name]) : placeholder);
 var DETAIL_KEYS = Object.freeze([
@@ -16654,11 +16659,10 @@ var DETAIL_KEYS = Object.freeze([
 * other detail key.
 */
 var problem = (code, details = {}) => {
-	if (!isCatalogCode(code)) throw new Error(`Unknown diagnostic code: ${String(code)}`);
+	const entry = catalogEntry(code);
 	const { params = {}, ...rest } = details;
 	const unknownKeys = Object.keys(rest).filter((key) => !DETAIL_KEYS.includes(key));
 	if (unknownKeys.length > 0) throw new Error(`Unknown problem detail: ${unknownKeys.join(", ")}`);
-	const entry = catalog_default[code];
 	return {
 		...rest,
 		code,

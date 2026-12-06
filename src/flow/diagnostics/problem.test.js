@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import catalog from './catalog.json' with { type: 'json' }
-import { CATALOG_CODES, isCatalogCode, problem } from './problem.js'
+import { CATALOG_CODES, catalogEntry, docsFor, isCatalogCode, problem } from './problem.js'
+import { problemHash } from './problemHash.js'
 
 describe('problem', () => {
   it('returns code, severity, message and fix from the catalog for a known code', () => {
@@ -14,6 +15,18 @@ describe('problem', () => {
 
   it('throws on a code that is not in the catalog', () => {
     expect(() => problem('FILE_MADE_UP')).toThrow('Unknown diagnostic code: FILE_MADE_UP')
+  })
+
+  it('returns the catalog entry for a known code', () => {
+    expect(catalogEntry('CONN_LOOP')).toBe(catalog.CONN_LOOP)
+  })
+
+  it('returns the help page hash as the docs for a known code', () => {
+    expect(docsFor('CONN_LOOP')).toBe('#/help/problems/CONN_LOOP')
+  })
+
+  it.each([catalogEntry, docsFor])('%o throws on a code that is not in the catalog', (lookup) => {
+    expect(() => lookup('toString')).toThrow('Unknown diagnostic code: toString')
   })
 
   it('throws on inherited object keys that are not catalog codes', () => {
@@ -95,7 +108,6 @@ describe('catalog', () => {
   const AREAS = ['FILE_', 'STEP_', 'CONN_', 'MARK_', 'CMD_', 'GATE_', 'APP_', 'STORE_']
   const SEVERITIES = ['error', 'warning', 'hint']
   const APP_CODES = ['APP_RENDER_FAILED', 'APP_UNCAUGHT_ERROR', 'APP_UNHANDLED_REJECTION']
-  const docsAnchor = (code) => `#${code.toLowerCase().replaceAll('_', '-')}`
   const entries = Object.entries(catalog)
   const entriesWithUnknownSeverity = (candidates) =>
     candidates.filter(([, entry]) => !SEVERITIES.includes(entry.severity))
@@ -116,11 +128,14 @@ describe('catalog', () => {
     expect(AREAS.some((area) => code.startsWith(area))).toBe(true)
   })
 
-  it.each(entries)('%s has a one-line summary and fix and a docs anchor', (code, entry) => {
-    expect(entry.summary).not.toMatch(/\n/)
-    expect(entry.fix).not.toMatch(/\n/)
-    expect(entry.docs).toBe(docsAnchor(code))
-  })
+  it.each(entries)(
+    '%s has a one-line summary and fix and a docs link to its help page',
+    (code, entry) => {
+      expect(entry.summary).not.toMatch(/\n/)
+      expect(entry.fix).not.toMatch(/\n/)
+      expect(entry.docs).toBe(problemHash(code))
+    },
+  )
 
   it('has no duplicate codes', () => {
     const codes = entries.map(([, entry]) => entry.code)
@@ -148,7 +163,7 @@ describe('catalog', () => {
       owner: 'app',
       status: 'active',
       since: '0.1.0',
-      docs: docsAnchor(code),
+      docs: problemHash(code),
     })
   })
 
