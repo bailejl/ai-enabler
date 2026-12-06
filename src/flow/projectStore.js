@@ -107,7 +107,8 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
   }
 
   // What a save of `id` expects to find: the revision this store last saw, else nothing stored.
-  const expectedFor = (id) => (seenRevisions.has(id) ? seenRevisions.get(id) : PUT_EXPECT.absent)
+  const lastSeenRevision = (id) =>
+    seenRevisions.has(id) ? seenRevisions.get(id) : PUT_EXPECT.absent
 
   /**
    * Saves the in-memory project (`{ project, nodes, edges }`) in the export form, contentHash
@@ -122,11 +123,11 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
   const save = (memoryProject, { overwrite = false, isNew = false } = {}) => {
     const changedAt = now()
     const { id } = memoryProject.project
-    const expectFor = () => {
+    const saveExpectation = () => {
       if (isNew) return PUT_EXPECT.absent
-      return overwrite ? PUT_EXPECT.present : expectedFor(id)
+      return overwrite ? PUT_EXPECT.present : lastSeenRevision(id)
     }
-    return enqueue(id, () => write(memoryProject, changedAt, expectFor()))
+    return enqueue(id, () => write(memoryProject, changedAt, saveExpectation()))
   }
 
   /**
@@ -178,7 +179,7 @@ export const createProjectStore = (adapter, { now = () => new Date() } = {}) => 
         .then(() => change(record.text))
         .catch(() => failWith('STORE_WRITE_FAILED', { id }))
       if (!changed.ok) return changed
-      const saved = await write(changed.project, changedAt, expectedFor(id))
+      const saved = await write(changed.project, changedAt, lastSeenRevision(id))
       return saved.ok ? succeed({ project: changed.project }) : saved
     })
   }

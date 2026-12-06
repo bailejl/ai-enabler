@@ -25,3 +25,13 @@ export const renameProject = async (page, from, to) => {
   await dialog.getByLabel('Project name').fill(to)
   await dialog.getByRole('button', { name: 'Save' }).click()
 }
+
+// The confirm dialog for deleting the card's project `name`.
+export const deleteDialog = (page, name) =>
+  page.getByRole('dialog', { name: `Delete ${name}? This can't be undone.` })
+
+// Deletes the card's project `name` and confirms.
+export const deleteProject = async (page, name) => {
+  await chooseAction(page, name, 'Delete')
+  await deleteDialog(page, name).getByRole('button', { name: 'Delete' }).click()
+}

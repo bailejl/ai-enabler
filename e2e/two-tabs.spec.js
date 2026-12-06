@@ -5,20 +5,12 @@
 import { test, expect } from './fixtures.js'
 import { problem } from '../src/flow/diagnostics/problem.js'
 import { cards, deleteStep } from './canvas.js'
-import { announcer, cardLink, chooseAction, renameProject as renameTo } from './home.js'
+import { announcer, cardLink, deleteProject, renameProject } from './home.js'
 import { readIndex, seedProjects } from './store.js'
 import { EXPORT_BUTTON_NAME, STARTER_STEP_COUNT, starterRecordAs } from './views.js'
 
 const CHANGED = problem('STORE_CHANGED_ELSEWHERE').message
 const DELETED = problem('STORE_DELETED_ELSEWHERE').message
-
-const deleteProject = async (page, name) => {
-  await chooseAction(page, name, 'Delete')
-  await page
-    .getByRole('dialog', { name: `Delete ${name}? This can't be undone.` })
-    .getByRole('button', { name: 'Delete' })
-    .click()
-}
 
 // Seeds "Checkout" as p1 and opens the homepage in `page`.
 const openHomeWithCheckout = async (page) => {
@@ -47,7 +39,7 @@ test('the homepage follows a rename made in another tab', async ({
   await openHomeWithCheckout(page)
   const other = await context.newPage()
   await other.goto('/#/')
-  await renameTo(other, 'Checkout', 'Payments')
+  await renameProject(other, 'Checkout', 'Payments')
   await expect(cardLink(page, 'Payments')).toBeVisible()
   await expect(cardLink(page, 'Checkout')).toHaveCount(0)
 })
@@ -78,7 +70,7 @@ test('an open project renamed in another tab says so and does not undo the renam
   diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
   await openHomeWithCheckout(page)
   const editor = await openEditorTab(context)
-  await renameTo(page, 'Checkout', 'Payments')
+  await renameProject(page, 'Checkout', 'Payments')
   await expect(notice(editor, CHANGED)).toBeVisible()
   await deleteStep(editor, 'Idea')
   await expect(announcer(editor)).toHaveText(`Not saved. ${CHANGED}`)
@@ -93,7 +85,7 @@ test('a project reopened after another tab changed it saves again', async ({
   diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
   await openHomeWithCheckout(page)
   const editor = await openEditorTab(context)
-  await renameTo(page, 'Checkout', 'Payments')
+  await renameProject(page, 'Checkout', 'Payments')
   await expect(notice(editor, CHANGED)).toBeVisible()
   await editor.reload()
   await expect(editor.getByRole('banner')).toContainText('Payments')
