@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
 import { cards } from './canvas.js'
+import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { helpHeading, openHelp } from './help.js'
 import { expectHash, HELP_MENU_LINKS, openStarterProject, STARTER_STEP_COUNT } from './views.js'
 
@@ -101,7 +102,7 @@ for (const { link, hash } of HELP_MENU_LINKS) {
 
 test.describe('the glossary page', () => {
   test.beforeEach(async ({ page }) => {
-    await openHelp(page, 'glossary')
+    await openHelp(page, HELP_SLUG.GLOSSARY)
   })
 
   test('has exactly the required entries', async ({ page }) => {

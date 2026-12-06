@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './fixtures.js'
 import { scan } from './axe.js'
-import { HELP_PAGES, helpPage } from '../src/shell/help/pages.js'
+import { HELP_PAGES, HELP_SLUG, helpPage } from '../src/shell/help/pages.js'
 import { skillByName } from '../src/shell/help/skills.js'
 import { helpHeading, openHelp, openStarterWithWritesRefused } from './help.js'
 import { STARTER_STEP_COUNT, confirmDialog, openStarterView } from './views.js'
@@ -21,9 +21,9 @@ const chipOf = (page, skill) =>
   chipsOf(page).getByRole('link', { name: `${WORKS_WITH} ${skill}: help`, exact: true })
 
 const PAGES_WITH_SKILLS = [
-  ['The map', 'map', ['aie-guide', 'aie-review']],
-  ['Metrics', 'metrics', ['aie-review']],
-  ['Import and export', 'import-export', ['aie-guide']],
+  ['The map', HELP_SLUG.MAP, ['aie-guide', 'aie-review']],
+  ['Metrics', HELP_SLUG.METRICS, ['aie-review']],
+  ['Import and export', HELP_SLUG.IMPORT_EXPORT, ['aie-guide']],
 ]
 const PAGES_WITHOUT_SKILLS = HELP_PAGES.filter(({ skills }) => skills.length === 0).map(
   ({ slug }) => slug,
@@ -42,7 +42,7 @@ for (const [title, slug, skills] of PAGES_WITH_SKILLS) {
     const install = section.getByRole('link', { name: 'install steps' })
     await expect(install).toHaveAttribute('href', '#/help/ai-tools')
     await install.click()
-    await expect(helpHeading(page, titleOf('ai-tools'))).toBeFocused()
+    await expect(helpHeading(page, titleOf(HELP_SLUG.AI_TOOLS))).toBeFocused()
   })
 }
 
@@ -58,7 +58,7 @@ test('the project header has a Works with group with a link per skill to the map
   page,
 }) => {
   await openStarterView(page)
-  const mapSkills = helpPage('map').skills
+  const mapSkills = helpPage(HELP_SLUG.MAP).skills
   await expect(chipsOf(page).getByRole('link')).toHaveCount(mapSkills.length)
   for (const skill of mapSkills) {
     await expect(chipOf(page, skill)).toHaveText(skill)
@@ -80,7 +80,7 @@ test('the Works with group follows Export in the header', async ({ page }) => {
 test('following a header chip opens the map help with focus on its heading', async ({ page }) => {
   await openStarterView(page)
   await chipOf(page, 'aie-review').click()
-  await expect(helpHeading(page, titleOf('map'))).toBeFocused()
+  await expect(helpHeading(page, titleOf(HELP_SLUG.MAP))).toBeFocused()
   await expect(page).toHaveURL(/#\/help\/map$/)
 })
 
@@ -97,7 +97,7 @@ test('a header chip after a failed save asks first, and Stay keeps the project',
   await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
   await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
   await expect(confirmDialog(page)).toHaveCount(0)
-  await expect(helpHeading(page, titleOf('map'))).toHaveCount(0)
+  await expect(helpHeading(page, titleOf(HELP_SLUG.MAP))).toHaveCount(0)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
 })
 
@@ -120,7 +120,7 @@ test('the project route with chips and footer has no axe violations', async ({ p
 const WIDER_TEXT = '0.15em'
 
 const expectHeaderInViewport = async (page) => {
-  for (const skill of helpPage('map').skills) {
+  for (const skill of helpPage(HELP_SLUG.MAP).skills) {
     await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
   }
   const header = page.getByRole('banner')

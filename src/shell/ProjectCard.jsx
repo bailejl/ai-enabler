@@ -2,6 +2,9 @@ import { useId } from 'react'
 import { otherProjectType } from '../flow/projectType.js'
 import CardMenu from './CardMenu.jsx'
 
+/** The card action that copies a project as `type`. */
+export const duplicateAsLabel = (type) => `Duplicate as ${type}`
+
 /**
  * One saved project on the homepage: its name as the link that opens it, its type as text after
  * the name (read as "<name>, <Type>", and the link's description), its modified date and its "More actions" menu. The list
@@ -24,7 +27,7 @@ export default function ProjectCard({
   const actions = [
     { label: 'Rename', onSelect: () => onRename(id, name) },
     { label: 'Duplicate', onSelect: () => onDuplicate(id, name) },
-    { label: `Duplicate as ${otherType}`, onSelect: () => onDuplicateAs(id, name, otherType) },
+    { label: duplicateAsLabel(otherType), onSelect: () => onDuplicateAs(id, name, otherType) },
     { label: 'Replace from file', onSelect: () => onReplaceFromFile(id, name, item.type) },
     { label: 'Export', onSelect: () => onExport(id) },
     { label: 'Delete', onSelect: () => onDelete(id, name) },

@@ -282,7 +282,7 @@ const helpFocusStops = [
     open: openStarterView,
     find: (page) => page.getByRole('banner').getByRole('link', { name: 'Help', exact: true }),
   },
-  ...helpPage('map').skills.map((skill) => ({
+  ...helpPage(HELP_SLUG.MAP).skills.map((skill) => ({
     name: `the ${skill} header chip`,
     surface: 'headerBackground',
     route: 'the project route',

@@ -1,4 +1,4 @@
-// Reads CHANGELOG.md (Keep a Changelog) into versions for the What's new page. Pure: the page
+// Reads CHANGELOG.md (Keep a Changelog) into releases for the What's new page. Pure: the page
 // passes the file's text, so this never touches the file system.
 
 const VERSION_LINE = /^## \[([^\]]+)\](?:\s+-\s+(.*?))?\s*$/
@@ -74,14 +74,15 @@ const addToSections = (sections, entry) => {
   return sections
 }
 
-// Lines before the first version, and item lines before the first section, are dropped.
-const addLine = (versions, line) => {
+// Lines before the first release, and item lines before the first section, are dropped. A
+// release's `version` is its heading's label, such as `Unreleased` or `0.1.0`.
+const addLine = (releases, line) => {
   const entry = classify(line)
   if (entry.kind === 'version') {
-    return [...versions, { version: entry.version, date: entry.date, sections: [] }]
+    return [...releases, { version: entry.version, date: entry.date, sections: [] }]
   }
-  if (versions.length === 0) return versions
-  return replaceLast(versions, (release) => ({
+  if (releases.length === 0) return releases
+  return replaceLast(releases, (release) => ({
     ...release,
     sections: addToSections(release.sections, entry),
   }))
@@ -90,7 +91,7 @@ const addLine = (versions, line) => {
 /**
  * @param {string} text The changelog's text.
  * @returns {{ version: string, date: string, sections: { heading: string,
- *   items: ({ text?: string, code?: string }[])[] }[] }[]} Versions in file order; each item is
+ *   items: ({ text?: string, code?: string }[])[] }[] }[]} Releases in file order; each item is
  *   a list of parts.
  */
 export const parseChangelog = (text) =>

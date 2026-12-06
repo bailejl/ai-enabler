@@ -96,7 +96,7 @@ test('a trailing slash is dropped', async ({ page }) => {
 })
 
 test('focus moves to the heading on load, on a link and on going back', async ({ page }) => {
-  await openHelp(page, 'glossary')
+  await openHelp(page, HELP_SLUG.GLOSSARY)
   await expect(helpHeading(page, 'Glossary')).toBeFocused()
   await helpPagesNav(page).getByRole('link', { name: 'Help', exact: true }).click()
   await expect(helpHeading(page, 'Help')).toBeFocused()
@@ -107,7 +107,7 @@ test('focus moves to the heading on load, on a link and on going back', async ({
 })
 
 test('"Skip to page" moves focus to the page body', async ({ page }) => {
-  await openHelp(page, 'glossary')
+  await openHelp(page, HELP_SLUG.GLOSSARY)
   const skip = page.getByRole('link', { name: 'Skip to page' })
   // Focus starts on the heading, below the link, so the link is focused directly.
   await skip.focus()
@@ -147,13 +147,13 @@ forEachHelpPage('a help page has no accessibility violations', async (page, entr
 })
 
 test('the glossary page lists every term with its definition', async ({ page }) => {
-  await openHelp(page, 'glossary')
+  await openHelp(page, HELP_SLUG.GLOSSARY)
   await expect(page.locator('dt')).toHaveText(glossary.map(({ term }) => term))
   await expect(page.locator('dd')).toHaveText(glossary.map(({ definition }) => definition))
 })
 
 test('a help page links home', async ({ page }) => {
-  await openHelp(page, 'glossary')
+  await openHelp(page, HELP_SLUG.GLOSSARY)
   await page.getByRole('link', { name: 'Go to the homepage' }).click()
   await expect(homeHeading(page)).toBeVisible()
   await expectHash(page, '#/')
@@ -313,10 +313,10 @@ test("the footer's links open What's new and Help from the homepage", async ({ p
 
 const CHANGELOG_PATH = path.join(import.meta.dirname, '..', 'CHANGELOG.md')
 // AC11 reads its expectations from CHANGELOG.md itself, so cutting a release never breaks it.
-const CHANGELOG_VERSIONS = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
+const CHANGELOG_RELEASES = parseChangelog(readFileSync(CHANGELOG_PATH, 'utf8'))
 
-// The version's own `section` on the What's new page.
-const versionSection = (page, version) =>
+// The release's own `section` on the What's new page, found by its version label.
+const releaseSection = (page, version) =>
   page
     .getByRole('main')
     .locator('section.whats-new__version')
@@ -328,17 +328,17 @@ test("What's new lists every CHANGELOG.md version, newest first", async ({ page 
   await expect(helpHeading(page, "What's new")).toBeFocused()
   await expect(page).toHaveTitle("What's new · Help · AI Enabler")
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
-    CHANGELOG_VERSIONS.map(({ version }) => version),
+    CHANGELOG_RELEASES.map(({ version }) => version),
   )
 })
 
 test("What's new shows each version's sections and items from CHANGELOG.md", async ({ page }) => {
   await openHelp(page, HELP_SLUG.WHATS_NEW)
-  for (const { version, sections } of CHANGELOG_VERSIONS) {
+  for (const { version, sections } of CHANGELOG_RELEASES) {
     await test.step(version, async () => {
       // The page shows only sections with items.
       const shownSections = sections.filter(({ items }) => items.length > 0)
-      const section = versionSection(page, version)
+      const section = releaseSection(page, version)
       await expect(section.getByRole('heading', { level: 3 })).toHaveText(
         shownSections.map(({ heading }) => heading),
       )
@@ -356,7 +356,7 @@ test("What's new shows each version's sections and items from CHANGELOG.md", asy
 // next release cut means updating this test with it.
 test("What's new shows the help section's entry under Unreleased, Added", async ({ page }) => {
   await openHelp(page, HELP_SLUG.WHATS_NEW)
-  const added = versionSection(page, 'Unreleased')
+  const added = releaseSection(page, 'Unreleased')
     .locator('section')
     .filter({ has: page.getByRole('heading', { level: 3, name: 'Added', exact: true }) })
   await expect(added.getByRole('listitem').filter({ hasText: /help/i })).not.toHaveCount(0)

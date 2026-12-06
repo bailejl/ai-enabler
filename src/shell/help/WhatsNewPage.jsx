@@ -12,8 +12,8 @@ function Item({ parts }) {
   )
 }
 
-// A version's sections with items; a version with none says so.
-function Version({ release }) {
+// A release's sections with items; a release with none says so.
+function Release({ release }) {
   const sections = release.sections.filter(({ items }) => items.length > 0)
   return (
     <section className="whats-new__version">
@@ -35,11 +35,11 @@ function Version({ release }) {
 }
 
 /**
- * The What's new help page: each changelog version in file order, with its sections and items.
+ * The What's new help page: each changelog release in file order, with its sections and items.
  * @param {{ changelog: string }} props The text of CHANGELOG.md.
  */
 export default function WhatsNewPage({ changelog }) {
   return parseChangelog(changelog).map((release) => (
-    <Version key={release.version} release={release} />
+    <Release key={release.version} release={release} />
   ))
 }

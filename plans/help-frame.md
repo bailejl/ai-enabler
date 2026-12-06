@@ -658,6 +658,16 @@ Serial by design: every slice writes the help registry.
 
 - **AC22 narrowed (2026-12-05, user chose "match E1").** After a failed save, following the header Help link, choosing Leave and going Back shows the project from its last stored file: the deleted step is back (6 cards, not 5) while the lasting "Not saved in this browser" notice and the storage problem still show. Cause: `ProjectRoute` unmounts on the help route, and `useStoredProject` reopens the project from the store on remount (`library.open(id)`); `StoreProvider` keeps only `storeStatus` (the failed-save flag), not the in-memory project. The passing round trip (saved project, no failed save) holds. AC22 now matches E1: the leave guard asks first; Stay keeps the change, Leave discards it. E1 is unchanged.
 
+- **Files beyond the slice lists (code review, 2026-12-05).** Code review added shared pieces that no slice's Files line names:
+  - `src/shell/documentTitle.js`: the app name and tab-title format, used by every route.
+  - `src/shell/useRouteHeading.js`: one hook that sets the title and focuses the heading, used by `HelpView`, `HomePage` and `ProjectMissing`.
+  - `src/shell/RoutePage.jsx`: the page routes' outer box. It changes `HomePage`, `ProjectMissing` and App's loading screen.
+  - `src/shell/help/HelpLink.jsx`: every in-app help link.
+  - `src/shell/help/TermList.jsx`: the term lists on the Glossary and Metrics pages.
+  - `copyName` in `src/flow/projectLibrary.js` and `duplicateAsLabel` in `src/shell/ProjectCard.jsx`, so the Projects page quotes the names the app gives.
+
+  None of them changes behaviour; each removes code that was repeated.
+
 ## Plan Review Summary
 
 Plan tier: complex (6 slices, a `complex` step) — reviewers: Acceptance, Design, UX, Strategic, Parallelization.

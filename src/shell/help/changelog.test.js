@@ -7,10 +7,10 @@ const joinParts = (parts) => parts.map(({ text, code }) => text ?? code).join(''
 
 describe('parseChangelog', () => {
   test('reads the real CHANGELOG.md: Unreleased first, then 0.1.0 with its date and Added items', () => {
-    const versions = parseChangelog(changelogText)
-    expect(versions[0].version).toBe('Unreleased')
-    expect(versions[0].date).toBe('')
-    const released = versions.find(({ version }) => version === '0.1.0')
+    const releases = parseChangelog(changelogText)
+    expect(releases[0].version).toBe('Unreleased')
+    expect(releases[0].date).toBe('')
+    const released = releases.find(({ version }) => version === '0.1.0')
     expect(released.date).toBe('2026-11-22')
     expect(released.sections.map(({ heading }) => heading)).toEqual(['Added'])
     expect(released.sections[0].items.map(joinParts)).toEqual([
@@ -23,7 +23,7 @@ describe('parseChangelog', () => {
   test.each([
     ['empty text', ''],
     ['text with no version heading', '# Changelog\n\nSome words.\n\n### Added\n\n- An item.\n'],
-  ])('%s has no versions', (_name, text) => {
+  ])('%s has no releases', (_name, text) => {
     expect(parseChangelog(text)).toEqual([])
   })
 

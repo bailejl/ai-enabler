@@ -49,7 +49,7 @@ test('Troubleshooting covers the problems panel', async ({ page }) => {
 })
 
 test('Projects help says how saving works', async ({ page }) => {
-  await openHelp(page, 'projects')
+  await openHelp(page, HELP_SLUG.PROJECTS)
   const body = page.getByRole('main')
   await expect(body).toContainText(
     'Projects save automatically in this browser after every change.',
@@ -76,7 +76,7 @@ test('the Projects page names the actions the homepage shows', async ({ page }) 
       page.locator('.projects__list > li').getByRole('button', { name: action, exact: true }),
     ).toBeVisible()
   }
-  await expectPagePhrases(page, 'projects', [
+  await expectPagePhrases(page, HELP_SLUG.PROJECTS, [
     'New project',
     'Import project',
     'Sort by',
@@ -150,14 +150,17 @@ test('a slow failed copy never replaces the outcome of a later press that worked
   page,
 }) => {
   // The first write stays pending until the second one has answered, then is rejected, however far
-  // apart the two presses are.
+  // apart the two presses are. The flag is set one task after the rejection: every promise job
+  // the rejection starts, the app's answer to the first press included, has run by then.
   await page.addInitScript(() => {
     const first = {}
     navigator.clipboard.writeText = () => {
       if (!first.reject) return new Promise((resolve, reject) => Object.assign(first, { reject }))
       setTimeout(() => {
         first.reject(new Error('slow'))
-        window.slowWriteRejected = true
+        setTimeout(() => {
+          window.slowWriteRejected = true
+        })
       })
       return Promise.resolve()
     }
@@ -168,10 +171,9 @@ test('a slow failed copy never replaces the outcome of a later press that worked
   await button.click()
   await expect(copyBlock(page, 'Copy plugin install command')).toContainText(COPIED_TEXT)
   await page.waitForFunction(() => window.slowWriteRejected === true)
-  // Two frames: the app's handler for the rejection has run and React has rendered.
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  )
+  // A failed answer selects the command in the same step that sets its outcome, before any render,
+  // so an empty selection shows the first press's answer was ignored.
+  expect(await selectedText(page)).toBe('')
   await expect(copyBlock(page, 'Copy plugin install command')).toContainText(COPIED_TEXT)
   await expect(announced(page, FAILED_TEXT)).toHaveCount(0)
 })

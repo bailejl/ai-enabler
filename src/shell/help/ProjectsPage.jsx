@@ -1,13 +1,17 @@
 import { checkReplaceType } from '../../flow/importFlow.js'
+import { copyName } from '../../flow/projectLibrary.js'
 import {
   DEFAULT_PROJECT_TYPE,
   PROJECT_TYPES,
   otherProjectType,
   projectTypeLabel,
 } from '../../flow/projectType.js'
+import { duplicateAsLabel } from '../ProjectCard.jsx'
 import { FIXED_TYPE_TEXT } from '../ProjectNameDialog.jsx'
 
 const OTHER_DEFAULT_TYPE = otherProjectType(DEFAULT_PROJECT_TYPE)
+// Stands for the project's own name in the names Duplicate gives.
+const NAME = '<name>'
 // The refusal the app shows when a file of the other type is chosen for Replace from file.
 const [TYPE_MISMATCH] = checkReplaceType(DEFAULT_PROJECT_TYPE, {
   project: { type: OTHER_DEFAULT_TYPE },
@@ -51,7 +55,7 @@ export default function ProjectsPage() {
           <dt>Rename</dt>
           <dd>Enter a new name and select Save.</dd>
           <dt>Duplicate</dt>
-          <dd>Saves a copy of the project named "&lt;name&gt; (copy)".</dd>
+          <dd>Saves a copy of the project named "{copyName(NAME)}".</dd>
           <dt>Replace from file</dt>
           <dd>
             Replaces the project's map with the contents of a file. The app asks you to confirm
@@ -79,11 +83,11 @@ export default function ProjectsPage() {
         <dl>
           {PROJECT_TYPES.map((type) => (
             <div key={type}>
-              <dt>Duplicate as {type}</dt>
+              <dt>{duplicateAsLabel(type)}</dt>
               <dd>
                 On a {projectTypeLabel(otherProjectType(type))} project's card. Saves a copy of the
-                project as {projectTypeLabel(type)}, named "&lt;name&gt; ({type} copy)". The
-                original doesn't change.
+                project as {projectTypeLabel(type)}, named "{copyName(NAME, type)}". The original
+                doesn't change.
               </dd>
             </div>
           ))}
