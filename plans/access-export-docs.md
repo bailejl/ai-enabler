@@ -24,11 +24,11 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 
 - **Buffer in the sink.** `createDiagnostics` keeps the serialized lines it wrote, capped at `RECORD_BUFFER_SIZE = 200`, and returns `records()` (a new array each call) and `session`. Only emitted lines enter it, after the console call, so a kept line carries D1's `suppressed` count. The module exports `diagnosticRecords` and `diagnosticSession`.
 - **JSONL helper.** `src/flow/diagnostics/jsonl.js`: `toJsonl(lines)` joins with `\n` plus a trailing `\n`, `''` for none. It never re-serializes, so the text is byte-identical to the console.
-- **One clipboard helper.** `src/shell/clipboard.js`: `writeClipboard(text, clipboard = navigator.clipboard) → Promise<'copied' | 'failed'>`; a missing API or a rejection is `'failed'`. N17's copy-command button switches to it in Step 3.2; each page keeps its own wording.
+- **One clipboard helper.** N17's `copyToClipboard(clipboard, text)` in `src/shell/help/copyOutcome.js` already returns `'copied' | 'failed'` (a missing API, a throw or a rejection is `'failed'`). The report page reuses it; `CopyCommand` is unchanged; each page keeps its own wording. (Step 0.1 found it; this replaces the planned `src/shell/clipboard.js`.)
 - **Report page hook.** `src/shell/help/useReportProblem.js` takes `{ records, session, writeText, download, report }`, so it is unit tested without Playwright. It re-reads `records()` on each render and after each press, so the count and button state stay current, and a failed copy's `APP_CLIPBOARD_BLOCKED` record is in the next count, copy and download (intended). Wording comes from `src/flow/diagnostics/copyDiagnostics.js` (pure).
 - **Announcements.** One persistent `role="status"` element on the page. Each press clears it, then sets the new text on the next frame, so the same result twice is spoken twice. Focus stays on the pressed button. The failure text is visible, not colour only.
 - **Report page content.** In order: what the records hold ("codes, severities, app version, a session id and times; never map content, names or file text"); "Records are kept only until you reload or close this tab."; three steps (copy or download, open a new issue, paste or attach); the count line (`N diagnostics ready` or the empty line); the two buttons; the status; the new-issue link, marked "(opens GitHub in a new tab)" with `target="_blank" rel="noopener"`. The empty line sits before the disabled buttons and adds "Reproduce the problem, then come back here."
-- **Wording.** Buttons and the file name say "diagnostics"; the count uses `formatCount`, so one reads "Copied 1 diagnostic" (a grammar refinement of spec AC3's "Copied N diagnostics"). The empty line is the spec's "No problems recorded since this page loaded."
+- **Wording.** Buttons and the file name say "diagnostics"; the count uses `formatCount`, so one reads "Copied 1 diagnostic". The empty line is the spec's "No problems recorded since this page loaded."
 - **Problem hash.** `src/flow/diagnostics/problemHash.js`: `problemHash(code)` and `PROBLEMS_HASH = '#/help/problems'` are the one place the URL scheme lives. The catalog test asserts `docs === problemHash(code)`; the router, the index page and the panel use the function or the `docs` it equals.
 - **Problem routes.** `src/shell/help/problems.js` (pure): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, with display names File, Step, Connection, AI mark, Command, Gate, App, Storage), `groupProblems(codes)` (catalog order within a group; throws on a prefix outside the groups, so E3a's codes cannot vanish), and `resolveProblemPath(rest)`. N17's `resolveHelpPath` returns `{ page: 'problems' }` for the index and `{ page: 'problems', code }` for a code, using `isCatalogCode` from `problem.js`; anything else under the prefix returns the index route, so its canonical hash differs and `rewriteTarget` replaces it. `#/help/problems/` and `#/help/problems/CONN_LOOP/` rewrite to the slashless form. `problems` is a registry entry (About group), so the index is in the help index, the nav, and N17's registry loops; codes are not registry entries.
 - **Guide blocks.** `src/flow/diagnostics/guideBlocks.js` (pure, beside D2's checker): `parseGuide(text)` → `[{ heading, blocks }]` with blocks `{ paragraph | list }` and inline parts `{ text } | { code }`. It drops line 1 and reads section names from constants `guideChecks.js` now exports (`SECTION_HEADINGS`, `NUMBERED_STEP`). Anything else stays text. React renders parts as elements; no `dangerouslySetInnerHTML`.
@@ -40,15 +40,15 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 
 ## Acceptance Criteria
 
-- [ ] AC1 The sink keeps the last 200 lines it wrote this page load, in order; the 201st drops the oldest; a rate-limited record is not kept, and the next kept one carries `suppressed`.
+- [ ] AC1 The sink keeps the last 200 lines it wrote this page load, in order; the 201st drops the oldest; a rate-limited record is not kept, and the next kept record of that code has `suppressed` equal to the number dropped since its last kept record.
 - [ ] AC2 `toJsonl` returns one line per record with a trailing newline, and `''` for none; every line parses with `source: "aie"`.
 - [ ] AC3 On `#/help/report-a-problem`, after a rejected import, "Copy diagnostics" puts on the clipboard, in order, exactly the `source: "aie"` console messages, and shows and announces "Copied N diagnostics" ("Copied 1 diagnostic" for one).
-- [ ] AC4 A marker in an imported step name never reaches the clipboard.
+- [ ] AC4 After an import rejected with `CONN_SELF` for a step named `ZZMARKERZZ`, the copied text contains the `CONN_SELF` record and does not contain `ZZMARKERZZ`.
 - [ ] AC5 With no records, the page says "No problems recorded since this page loaded." and both buttons are disabled.
-- [ ] AC6 A refused or absent clipboard shows and announces the "Download diagnostics" message and writes one `APP_CLIPBOARD_BLOCKED` record with severity `warning`.
-- [ ] AC7 "Download diagnostics" saves `aie-diagnostics-<session>.jsonl` with the same text Copy would give at that moment.
+- [ ] AC6 On each press of "Copy diagnostics" with a refused or absent clipboard, the page shows and announces `Copy did not work. Use "Download diagnostics" instead.` and writes one `APP_CLIPBOARD_BLOCKED` record with severity `warning` (two presses, two records).
+- [ ] AC7 "Download diagnostics" saves `aie-diagnostics-<session>.jsonl`, where `<session>` is the sink's session id, containing exactly the text Copy would give at that moment, including any `APP_CLIPBOARD_BLOCKED` records already written.
 - [ ] AC8 A reload empties the buffer.
-- [ ] AC9 The Help menu and the `troubleshooting` page link to "Report a problem"; the page links to the repo's new-issue page in a new tab.
+- [ ] AC9 The Help menu on a project page and the `troubleshooting` page link to "Report a problem"; the page links to `https://github.com/bailejl/ai-enabler/issues/new` with `target="_blank"`, `rel="noopener"` and text saying it opens GitHub in a new tab.
 - [ ] AC10 `#/help/problems` lists every catalog code under its group heading, groups in the fixed order and codes in catalog order, each a link with its title.
 - [ ] AC11 Every catalog code's page renders its `h1`, summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
 - [ ] AC12 The guide renderer emits headings, paragraphs, ordered lists and inline code, and renders anything else as plain text, never HTML.
@@ -56,12 +56,12 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - [ ] AC14 Each problems-panel item has a "Help" link named "Help for <CODE>" to its page, for import and edit rejections.
 - [ ] AC15 Every catalog `docs` equals `problemHash(code)`; the panel link uses it; `npm run check:plugin` passes.
 - [ ] AC16 `public/llms.txt` links the problems index by full URL, says it needs a browser, and points AIs to `get_repair_guide`; `mcp/docs.test.js` passes.
-- [ ] AC17 `APP_CLIPBOARD_BLOCKED` exists with every catalog field, severity `warning`, and a guide that passes D2's tests.
+- [ ] AC17 `APP_CLIPBOARD_BLOCKED` exists with every field the catalog tests require of an entry, severity `warning`, owner `app`, since `0.1.0`, is in `NO_TOOL_CODES`, and has a guide that passes D2's tests.
 - [ ] AC18 `#/help/devtools` shows the Chrome DevTools MCP add command, says Chrome is needed and the tab must stay open, gives the steps to filter records on `"source":"aie"`, says `window.aie` is dev-only, and links to the problems index and `ai-tools`.
 - [ ] AC19 In dev, `window.aie.version` equals `APP_VERSION`, `window.aie.diagnostics()` equals the copied text, and assigning to it throws in strict mode. In the production build `window.aie` is `undefined` and the built JS has no `installDevAccess`.
-- [ ] AC20 New pages pass axe, are keyboard operable with a visible focus indicator, and reflow at 320 px; copy results are announced.
-- [ ] AC21 New pages make no request outside the app's origin.
-- [ ] AC22 `CHANGELOG.md` has an Unreleased "Added" entry for D3.
+- [ ] AC20 New pages, with no records and after a rejected import, report zero axe violations for the `e2e/axe.js` WCAG 2.0/2.1 A and AA tags; Tab reaches every control and each focused control shows a solid outline of at least 2 px (the `e2e/a11y.spec.js` check); at 320 CSS px the document's `scrollWidth` does not exceed its `clientWidth`; each copy outcome is text in a `role="status"` element.
+- [ ] AC21 New pages make no request to another origin, other than a navigation the user starts from the new-issue link.
+- [ ] AC22 `CHANGELOG.md` has Unreleased "Added" entries for D3: PR A adds a line naming "Report a problem" and copying or downloading diagnostics; PR B adds problem pages and DevTools access.
 - [ ] AC23 Usage: wired into N14's lists if N14 had merged at Step 0.1; otherwise `docs/specs/goatcounter.md` names `/help/problems/:code` and `diagnostics-copied`.
 
 ## Slices
@@ -190,7 +190,7 @@ Feature: The catalog names the clipboard failure
 ### Slice 3: Report a problem page
 
 **Depends-on:** 1, 2
-**Files:** `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`, `src/shell/clipboard.js`, `src/shell/clipboard.test.js`, `src/shell/download.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/CopyCommand.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/HelpMenu.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`, `CHANGELOG.md`
+**Files:** `src/flow/diagnostics/copyDiagnostics.js`, `src/flow/diagnostics/copyDiagnostics.test.js`, `src/shell/download.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/TroubleshootingPage.jsx`, `src/shell/HelpMenu.jsx`, `src/index.css`, `e2e/report-problem.spec.js`, `e2e/help.js`, `CHANGELOG.md`
 
 **Behavior:**
 
@@ -263,7 +263,7 @@ Feature: Report a problem
 
   Scenario: The page is reachable and says what to do next
     # Still passes if: the steps were in a different order
-    Given the app is open on the homepage
+    Given a project is open
     When the user follows "Report a problem" from the Help menu, and again from "When something goes wrong"
     Then each opens "#/help/report-a-problem"
     And the page says records are kept only until reload, lists the three steps, and has a "new issue" link that opens in a new tab
@@ -293,13 +293,13 @@ Feature: Report a problem
 
 #### Step 3.2: Clipboard helper
 
-**Complexity**: standard
-**IMPLEMENT**: `writeClipboard`; N17's copy-command button switches to it with no change to its wording.
-**TEST**: Unit tests for success, rejection and a missing API; N17's copy e2e still passes.
-**REFACTOR**: Remove N17's inline clipboard call.
-**Files**: `src/shell/clipboard.js`, `src/shell/clipboard.test.js`, `src/shell/help/CopyCommand.jsx`
+**Complexity**: trivial
+**IMPLEMENT**: None. N17's `copyToClipboard` (`src/shell/help/copyOutcome.js`) is the helper; Step 3.3 injects it.
+**TEST**: `copyOutcome.test.js` already covers success, rejection and a missing API.
+**REFACTOR**: None needed.
+**Files**: `src/shell/help/copyOutcome.js`
 **Covers**: AC6
-**Commit**: `refactor: share one clipboard helper`
+**Commit**: none (no change)
 
 #### Step 3.3: Report page state
 
@@ -706,7 +706,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
 Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance, Design, UX, Strategic, Parallelization.
 
 - Acceptance: needs-revision, then approve. **Resolved blocker**: Slice 4 - problem pages showed raw `{placeholders}` from catalog `message`; now `summary`, with a no-placeholder assertion. **Resolved blocker**: Slice 3 - no scenario for an absent clipboard API; added, with two refused presses. Missing scenarios added (guide render positive path, 200 cap on the clipboard, suppressed count, download after a refused copy, shell checks); Thens sharpened; AC23 branch chosen in Step 0.1.
-- Design: 6 warnings, all applied: one `problemHash` for the URL scheme; `docsFor` in `problem.js`; guide parser in `src/flow/diagnostics/` reusing D2's constants, with a glob-vs-`readGuides` parity test; lazy problem pages; N17's `problems/X` test rows listed; one `writeClipboard` helper and an injectable `useReportProblem` hook. The leave-guard seam is recorded at Step 0.1.
+- Design: 6 warnings, all applied: one `problemHash` for the URL scheme; `docsFor` in `problem.js`; guide parser in `src/flow/diagnostics/` reusing D2's constants, with a glob-vs-`readGuides` parity test; lazy problem pages; N17's `problems/X` test rows listed; one clipboard helper (N17's `copyToClipboard`, per Step 0.1) and an injectable `useReportProblem` hook. The leave-guard seam is recorded at Step 0.1.
 - UX: 9 warnings. Applied: persistent status region with focus kept on the button; page content order, next steps, keep-until-reload note, external-link marking; index semantics and `overflow-wrap`; DevTools page context. Kept per accepted decisions and logged in Risks: same-tab Help links (the list is gone after Back, now asserted), silent unknown-code rewrite, native `disabled` buttons with the empty line read first.
 - Strategic: 3 warnings, all applied: lazy guide loading; Step 0.1 is a hard gate that re-runs review if N17 seams differ; two PRs recommended (A = Slices 1–3, B = Slices 4–7), with the `docs` rewrite moved into Slice 4.
 - Parallelization: approve. Wave 5 slices now state they add no CSS.
