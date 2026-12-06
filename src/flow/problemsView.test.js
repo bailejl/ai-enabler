@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { docsFor } from './diagnostics/problem.js'
 import { MAX_LISTED_PROBLEMS, toProblemsView, toRejection } from './problemsView.js'
 
 const HEADING = 'Import rejected'
+const CODE = 'CONN_SELF'
+const DOCS = '#/help/problems/CONN_SELF'
 
 const problemOf = (index) => ({
-  code: 'TEST_PROBLEM',
+  code: CODE,
   severity: 'error',
   message: `Problem ${index}.`,
   fix: `Fix ${index}.`,
@@ -18,8 +21,8 @@ describe('toProblemsView', () => {
     expect(view).toEqual({
       heading: 'Import rejected: 2 problems',
       items: [
-        { code: 'TEST_PROBLEM', message: 'Problem 1.', fix: 'Fix 1.' },
-        { code: 'TEST_PROBLEM', message: 'Problem 2.', fix: 'Fix 2.' },
+        { code: CODE, message: 'Problem 1.', fix: 'Fix 1.', docs: DOCS },
+        { code: CODE, message: 'Problem 2.', fix: 'Fix 2.', docs: DOCS },
       ],
       more: null,
     })
@@ -61,9 +64,10 @@ describe('toProblemsView', () => {
     const [item] = toProblemsView(HEADING, [detailed]).items
 
     expect(item).toEqual({
-      code: 'TEST_PROBLEM',
+      code: CODE,
       message: 'Problem 1.',
       fix: 'Fix 1.',
+      docs: DOCS,
       stepId: 'build',
       edgeId: 'plan->build',
       field: 'position',
@@ -74,7 +78,23 @@ describe('toProblemsView', () => {
   it('leaves out detail keys a problem does not have', () => {
     const [item] = toProblemsView(HEADING, [problemOf(1)]).items
 
-    expect(Object.keys(item).sort()).toEqual(['code', 'fix', 'message'])
+    expect(Object.keys(item).sort()).toEqual(['code', 'docs', 'fix', 'message'])
+  })
+
+  it('gives each item the docs link of its code from the catalog', () => {
+    const [item] = toProblemsView(HEADING, [problemOf(1)]).items
+
+    expect(item.docs).toBe(docsFor(CODE))
+  })
+
+  it("takes an item's docs from the catalog it is given, not from a fixed link per code", () => {
+    const stubCatalog = { X_OTHER: { docs: '#/help/problems/X_OTHER_PAGE' } }
+    const lookup = (code) => stubCatalog[code].docs
+    const problems = [{ ...problemOf(1), code: 'X_OTHER' }]
+
+    const [item] = toProblemsView(HEADING, problems, lookup).items
+
+    expect(item.docs).toBe('#/help/problems/X_OTHER_PAGE')
   })
 
   it('does not keep severity or other fields on an item', () => {

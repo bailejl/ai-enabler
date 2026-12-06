@@ -35,7 +35,7 @@ const parsed = (file, edited = false, changedBy = undefined) => ({
   project: OPEN_PROJECT,
 })
 const problemOf = (message) => ({
-  code: 'TEST_PROBLEM',
+  code: 'CONN_SELF',
   severity: 'error',
   message,
   fix: 'Fix it.',
@@ -358,7 +358,7 @@ describe('reduceImport type check', () => {
       ...failed('Bad type.'),
       project: office,
     })
-    expect(state.problems.map(({ code }) => code)).toEqual(['TEST_PROBLEM'])
+    expect(state.problems.map(({ code }) => code)).toEqual(['CONN_SELF'])
   })
 })
 
@@ -578,7 +578,12 @@ describe('describeImportStatus', () => {
     expect(describeImportStatus(INITIAL_IMPORT_STATE)).toBeNull()
   })
 
-  const itemOf = (message) => ({ code: 'TEST_PROBLEM', message, fix: 'Fix it.' })
+  const itemOf = (message) => ({
+    code: 'CONN_SELF',
+    message,
+    fix: 'Fix it.',
+    docs: '#/help/problems/CONN_SELF',
+  })
 
   it('leads the problems with the count and lists their message and fix in order', () => {
     expect(describeImportStatus(reduceAll([failedWith(manyProblems(2))]).state)).toEqual({

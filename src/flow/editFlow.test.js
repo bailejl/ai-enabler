@@ -11,7 +11,7 @@ const startingEdit = () => ({
   canvas: syncCanvas({ nodes: [], edges: [] }, PROJECT),
 })
 
-const problemOf = (message) => ({ code: 'TEST_PROBLEM', message, fix: 'Fix it.' })
+const problemOf = (message) => ({ code: 'CONN_SELF', message, fix: 'Fix it.' })
 const rejected = (problems, focusReturn = null) => ({
   type: EDIT_EVENT.rejected,
   problems,
