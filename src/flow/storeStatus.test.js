@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
+import { createProjectLibrary } from './projectLibrary.js'
+import { createProjectStore } from './projectStore.js'
+import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { makeMemoryProject } from './testHelpers.js'
 import { problem } from './diagnostics/problem.js'
 import { STORE_CODES } from './storeRevision.js'
@@ -177,41 +181,55 @@ describe('notSavedAnnouncement', () => {
 })
 
 describe('trackStoredWrites', () => {
-  const refused = { ok: false, problems: [problem('STORE_WRITE_FAILED')] }
-  const tracked = (result) => {
+  const project = (name) => makeMemoryProject({ project: { id: 'p1', name } })
+  // A library over `adapter` that has stored and read project p1; a new id is n1.
+  const libraryWithP1 = async (adapter) => {
+    const library = createProjectLibrary(createProjectStore(adapter), { newId: () => 'n1' })
+    await library.save(project('Checkout'))
+    return library
+  }
+  const tracked = (library) => {
     const stored = []
-    const library = {
-      list: async () => 'listed',
-      save: async () => result,
-      rename: async () => result,
-      remove: async () => result,
-      importNew: async () =>
-        result.ok ? { ...result, project: makeMemoryProject({ project: { id: 'p1' } }) } : result,
-    }
     return { stored, library: trackStoredWrites(library, (id) => stored.push(id)) }
   }
+  // Each write, and the id it stores: an import of a file whose id is taken stores a new id.
   const CALLS = [
-    ['save', (library) => library.save(makeMemoryProject({ project: { id: 'p1' } }))],
-    ['rename', (library) => library.rename('p1', 'Payments')],
-    ['remove', (library) => library.remove('p1')],
-    ['importNew', (library) => library.importNew({ project: { id: 'p1' } })],
+    ['save', (library) => library.save(project('Edited')), 'p1'],
+    ['rename', (library) => library.rename('p1', 'Payments'), 'p1'],
+    ['remove', (library) => library.remove('p1'), 'p1'],
+    [
+      'importNew',
+      (library) =>
+        library.importNew({ schemaVersion: CURRENT_SCHEMA_VERSION, ...project('Imported') }),
+      'n1',
+    ],
   ]
 
-  it.each(CALLS)('reports the project of a %s that works', async (_name, call) => {
-    const { stored, library } = tracked({ ok: true, problems: [] })
-    expect(await call(library)).toMatchObject({ ok: true, problems: [] })
-    expect(stored).toEqual(['p1'])
+  it.each(CALLS)('reports the project a %s stored', async (_name, call, id) => {
+    const { stored, library } = tracked(await libraryWithP1(createMemoryStoreAdapter()))
+    expect((await call(library)).ok).toBe(true)
+    expect(stored).toEqual([id])
   })
 
   it.each(CALLS)('reports nothing for a %s the store refused', async (_name, call) => {
-    const { stored, library } = tracked(refused)
-    expect(await call(library)).toBe(refused)
+    const adapter = createMemoryStoreAdapter()
+    await libraryWithP1(adapter)
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
+    const refusing = {
+      ...adapter,
+      put: () => Promise.reject(new Error('quota')),
+      remove: () => Promise.reject(new Error('quota')),
+    }
+    const library = createProjectLibrary(createProjectStore(refusing))
+    await library.open('p1')
+    const { stored, library: watched } = tracked(library)
+    expect((await call(watched)).ok).toBe(false)
     expect(stored).toEqual([])
   })
 
   it('passes every other call through', async () => {
-    const { stored, library } = tracked(refused)
-    expect(await library.list()).toBe('listed')
+    const { stored, library } = tracked(await libraryWithP1(createMemoryStoreAdapter()))
+    expect((await library.list()).projects.map(({ id }) => id)).toEqual(['p1'])
     expect(stored).toEqual([])
   })
 })

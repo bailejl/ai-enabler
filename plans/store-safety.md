@@ -263,7 +263,7 @@ Decisions, all approved by the user on 2026-12-05 as recommended (3 extended on 
 
 1. Replace "last change wins" with refuse-and-notify? Recommended: yes.
 2. Stale project view: notice and stop saving (edits kept, Export works), or auto-reload? Recommended: notice, no auto-reload.
-3. Delete and Replace from file over a project changed in another tab: allowed or refused? Recommended: allowed, as explicit user actions; Replace still refused on a deleted project. Added 2026-12-06 by the user: the header Import inside an open project overwrites in the same way (it saves with `overwrite`), and is still refused on a deleted project.
+3. Delete and Replace from file over a project changed in another tab: allowed or refused? Recommended: allowed, as explicit user actions; Replace still refused on a deleted project. Added 2026-12-06 by the user: the header Import inside an open project overwrites in the same way (it saves with `SAVE_MODE.replace`), and is still refused on a deleted project.
 4. #57: bump the database version now and tie later schema bumps to it with a test? Recommended: yes.
 5. New help line. Recommended: "With one project open in two tabs, a tab that falls behind asks you to reload before it saves again."
 
