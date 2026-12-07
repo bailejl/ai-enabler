@@ -72,3 +72,6 @@ playwright-report/
 .claude/worktrees/
 
 tmp/
+# Leftovers from /code-review corrections and Python linting; they block worktree removal
+corrections/
+.ruff_cache/
