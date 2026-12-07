@@ -58,6 +58,21 @@ Mutation testing (changing code on purpose to check that tests catch it) runs on
 `mcp/server.js` is a thin stdio shell over the tested tools. `plugin/server/` is a generated
 bundle and is excluded.
 
+`npm test` and `npm run test:e2e` run through `scripts/test-run-cli.js`, so parallel git worktrees
+don't overload the machine:
+
+- Each takes a machine-wide lock, one for unit runs and one for e2e runs, so one of each can run at
+  once. A second run prints that it is waiting and starts when the lock frees. Targeted runs such as
+  `npx vitest run <file>` take no lock.
+- Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores.
+
+| Variable              | Default         | Effect                                            |
+| --------------------- | --------------- | ------------------------------------------------- |
+| `AIE_TEST_WORKERS`    | `4`             | Vitest workers                                    |
+| `AIE_E2E_WORKERS`     | `2`             | Playwright workers                                |
+| `AIE_LOCK_TIMEOUT_MS` | `1800000`       | How long a run waits for a lock before it fails   |
+| `AIE_LOCK_DIR`        | system temp dir | Where the `aie-unit.lock` and `aie-e2e.lock` live |
+
 ## Project layout
 
 - `index.html`, `src/main.jsx` - app entry point.
@@ -105,11 +120,12 @@ More detail is in `.claude/CLAUDE.md`.
 
 The repo ships two Husky hooks.
 
-- `.husky/pre-commit` refreshes the Repowise index if `repowise` is installed, and stages the
+- `.husky/pre-commit` refreshes the Repowise index if `repowise` is installed and the checkout is
+  not an agent worktree under `.claude/worktrees/` (`SKIP_REPOWISE=1` also skips it), and stages the
   regenerated `.claude/CLAUDE.md` and `.github/copilot-instructions.md` unless they had unstaged
   edits. It then runs `lint-staged`: oxlint and Prettier on JavaScript and JSX files, Prettier on JSON,
   Markdown, and YAML.
-- `.husky/pre-push` runs the proto push guard, then `npm test` and `npm run test:e2e`. The tests are skipped when every pushed ref is a delete.
+- `.husky/pre-push` runs the proto push guard, then `npm test` and `npm run test:e2e`, each under its machine-wide lock. The tests are skipped when every pushed ref is a delete.
 
 If Graphify is installed, it adds local `post-checkout`, `post-commit`, `post-merge`, and
 `post-rewrite` hooks in `.husky/` that rebuild `graphify-out/`. They are gitignored, so they only

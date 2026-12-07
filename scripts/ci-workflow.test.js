@@ -98,8 +98,10 @@ describe('the gates run in CI (AC12)', () => {
     expect(vitestConfig.test.setupFiles).toContain('./vitest.setup.js')
   })
 
-  test('npm test is vitest run and npm run test:e2e is playwright test', () => {
-    expect(PACKAGE.scripts.test).toBe('vitest run')
-    expect(PACKAGE.scripts['test:e2e']).toBe('playwright test')
+  test('npm test runs vitest run and npm run test:e2e runs playwright test, through the runner', () => {
+    expect(PACKAGE.scripts.test).toMatch(/^node scripts\/test-run-cli\.js .*-- vitest run$/)
+    expect(PACKAGE.scripts['test:e2e']).toMatch(
+      /^node scripts\/test-run-cli\.js .*-- playwright test$/,
+    )
   })
 })
