@@ -58,3 +58,33 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Stryker on the PR's changed source files only. Report-only for now: the score goes to the job
+  # summary and the job never fails the PR.
+  mutation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history to diff against origin/main.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - id: scope
+        shell: bash
+        run: |
+          git diff --name-only origin/main...HEAD > "$RUNNER_TEMP/changed-files.txt"
+          files="$(node scripts/mutation-scope-cli.js scope < "$RUNNER_TEMP/changed-files.txt")"
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.files != ''
+        env:
+          MUTATE_FILES: ${{ steps.scope.outputs.files }}
+        run: npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text
+      - if: always()
+        shell: bash
+        run: >-
+          node scripts/mutation-scope-cli.js summary reports/mutation/mutation.json
+          < "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_STEP_SUMMARY"

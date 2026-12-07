@@ -47,6 +47,34 @@ describe('CI workflow', () => {
   })
 })
 
+describe('mutation job', () => {
+  const job = workflow.jobs.mutation
+  const commands = jobCommands('mutation')
+
+  test('runs only on pull requests and never fails the PR', () => {
+    expect(job.if).toBe("github.event_name == 'pull_request'")
+    expect(String(job['continue-on-error'])).toBe('true')
+  })
+
+  test('diffs against origin/main with full history', () => {
+    expect(job.steps[0].with['fetch-depth']).toBe(0)
+    expect(commands.join('\n')).toContain('git diff --name-only origin/main...HEAD')
+  })
+
+  test('runs Stryker only on the scoped files, and skips it when there are none', () => {
+    const stryker = job.steps.find((step) => /stryker run/.test(step.run ?? ''))
+    expect(stryker.if).toBe("steps.scope.outputs.files != ''")
+    expect(stryker.run).toBe('npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text')
+    expect(stryker.env.MUTATE_FILES).toBe('${{ steps.scope.outputs.files }}')
+  })
+
+  test('always writes the job summary', () => {
+    const summary = job.steps.find((step) => /GITHUB_STEP_SUMMARY/.test(step.run ?? ''))
+    expect(summary.if).toBe('always()')
+    expect(summary.run).toContain('mutation-scope-cli.js summary reports/mutation/mutation.json')
+  })
+})
+
 describe('runsOnPullRequest', () => {
   test.each([
     ['an event name', 'pull_request'],

@@ -56,7 +56,9 @@ Mutation testing (changing code on purpose to check that tests catch it) runs on
 `scripts/**/*.js` and `mcp/**/*.js`, excluding test files, `scripts/**/*-cli.js`, `mcp/server.js`,
 `src/main.jsx`, and `src/App.jsx`. `App.jsx` is only wiring for React Flow; the e2e tests cover it.
 `mcp/server.js` is a thin stdio shell over the tested tools. `plugin/server/` is a generated
-bundle and is excluded.
+bundle and is excluded. On pull requests, the CI `mutation` job runs Stryker on just the changed
+files those globs select and puts the score in the job summary. It is report-only and never fails
+the PR.
 
 `npm test` and `npm run test:e2e` run through `scripts/test-run-cli.js`, so parallel git worktrees
 don't overload the machine:
