@@ -78,8 +78,9 @@ bundle and is excluded.
 - `.claude-plugin/` - the plugin marketplace manifest.
 - `vite.config.js` - Vite dev server and build settings.
 - `vite.mcp.config.js` - builds the MCP server into `plugin/server/` (`npm run build:plugin`).
-- `vitest.config.js` - unit test and coverage settings.
-- `playwright.config.js` - Playwright settings (Chromium only).
+- `vitest.config.js` - unit test and coverage settings. At most 4 workers; `AIE_TEST_WORKERS` overrides.
+- `playwright.config.js` - Playwright settings (Chromium only). At most 2 workers; `AIE_E2E_WORKERS`
+  overrides.
 - `stryker.config.mjs` - mutation testing settings.
 - `eslint.config.js` - deep lint rules.
 - `prettier.config.js` - formatting rules.
