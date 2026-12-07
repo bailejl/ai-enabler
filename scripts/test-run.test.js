@@ -246,9 +246,48 @@ describe('runTests', () => {
 const CLI_PATH = fileURLToPath(new URL('./test-run-cli.js', import.meta.url))
 const CPU_LINE = /^cpu: load peak \d+\.\d\d, avg \d+\.\d\d over (\d+) samples?, \d+ cores$/m
 
-const root = { path: '' }
-const spawned = []
-const useCliFixture = () => {
+const SPAWN_TEST_TIMEOUT_MS = 20_000
+
+describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
+  const root = { path: '' }
+  const spawned = []
+
+  const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root.path, ...extra })
+  const e2eLock = () => join(root.path, `aie-e2e-${process.getuid()}.lock`)
+  const holdLock = (pid = process.pid) => {
+    mkdirSync(e2eLock())
+    writeFileSync(join(e2eLock(), 'pid'), `${pid}\n`)
+  }
+  const marker = (name) => join(root.path, name)
+  const nodeArgs = (script) => [process.execPath, '-e', script]
+
+  const runSync = (argv, env) =>
+    spawnSync(process.execPath, [CLI_PATH, ...argv], { encoding: 'utf8', env: cliEnv(env) })
+
+  const runAsync = (argv, env) => {
+    const child = spawn(process.execPath, [CLI_PATH, ...argv], { env: cliEnv(env) })
+    spawned.push(child)
+    const output = { stdout: '', stderr: '' }
+    child.stdout.on('data', (chunk) => {
+      output.stdout += chunk
+    })
+    child.stderr.on('data', (chunk) => {
+      output.stderr += chunk
+    })
+    const done = new Promise((resolve) => {
+      child.once('exit', (status, signal) => resolve({ status, signal, ...output }))
+    })
+    return { child, output, done }
+  }
+
+  const waitFor = async (check, timeoutMs = 10_000) => {
+    const start = Date.now()
+    while (!check()) {
+      if (Date.now() - start > timeoutMs) throw new Error('timed out waiting for condition')
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+  }
+
   beforeEach(() => {
     root.path = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
   })
@@ -256,48 +295,6 @@ const useCliFixture = () => {
     spawned.splice(0).forEach((child) => child.kill('SIGKILL'))
     rmSync(root.path, { recursive: true, force: true })
   })
-}
-
-const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root.path, ...extra })
-const e2eLock = () => join(root.path, `aie-e2e-${process.getuid()}.lock`)
-const holdLock = (pid = process.pid) => {
-  mkdirSync(e2eLock())
-  writeFileSync(join(e2eLock(), 'pid'), `${pid}\n`)
-}
-const marker = (name) => join(root.path, name)
-const nodeArgs = (script) => [process.execPath, '-e', script]
-
-const runSync = (argv, env) =>
-  spawnSync(process.execPath, [CLI_PATH, ...argv], { encoding: 'utf8', env: cliEnv(env) })
-
-const runAsync = (argv, env) => {
-  const child = spawn(process.execPath, [CLI_PATH, ...argv], { env: cliEnv(env) })
-  spawned.push(child)
-  const output = { stdout: '', stderr: '' }
-  child.stdout.on('data', (chunk) => {
-    output.stdout += chunk
-  })
-  child.stderr.on('data', (chunk) => {
-    output.stderr += chunk
-  })
-  const done = new Promise((resolve) => {
-    child.once('exit', (status, signal) => resolve({ status, signal, ...output }))
-  })
-  return { child, output, done }
-}
-
-const SPAWN_TEST_TIMEOUT_MS = 20_000
-
-const waitFor = async (check, timeoutMs = 10_000) => {
-  const start = Date.now()
-  while (!check()) {
-    if (Date.now() - start > timeoutMs) throw new Error('timed out waiting for condition')
-    await new Promise((resolve) => setTimeout(resolve, 25))
-  }
-}
-
-describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
-  useCliFixture()
 
   test('prints one cpu line on stderr and keeps the exit code', () => {
     const result = runSync(['--', ...nodeArgs('process.exit(2)')])

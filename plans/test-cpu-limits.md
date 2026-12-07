@@ -469,7 +469,8 @@ Steps 3.1 and 5.2 are `complex` (concurrency, signals); the rest are `standard`.
 - CI runs the lock uncontended; no CI bypass.
 - SIGKILL leaves the lock; stale-PID takeover clears it. PID reuse could keep it until timeout; accepted.
 - Unit and e2e locks are separate (user choice, agreed): one unit run (4 workers) plus one e2e run (2 workers plus servers) fit 12 cores; sharing would serialize pushes further for little gain.
-- `test:coverage` and Stryker call vitest directly: they get the worker cap but no summary. Intended.
+- Stryker calls vitest directly: it gets the worker cap but no lock or summary. Intended. `test:coverage` goes through the runner with the unit lock.
+- Clearing an abandoned takeover guard is check-then-remove. Two waiters that see the same crashed guard can let two runs overlap once. Needs a crash mid-takeover plus near-simultaneous waiters; the cost is one doubled run. Accepted and noted in `scripts/test-lock.js`.
 - Windows: `os.loadavg()` returns zeros; dev machines are macOS, CI is Linux.
 - `.claude/CLAUDE.md` hook/test lines and `.claude/settings.json` `MUTATION_GATE_SKIP`: the authorization reached the builder only as a relayed agent message, which cannot authorize CLAUDE.md or Claude config changes. Not edited; left for the user to make or approve directly.
 

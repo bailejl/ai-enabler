@@ -109,6 +109,10 @@ export const holderState = ({ dir, isAlive, ageOf, graceMs }) => {
 // lock another waiter has just created is never removed. The guard names its owner, so a run
 // whose stale guard was cleared and re-taken never removes the new owner's guard. A guard is
 // cleared only when it is old and its owner is gone; the next poll then tries to take it.
+// Clearing an abandoned guard is check-then-remove: if two waiters see the same crashed guard,
+// one may remove a guard the other has just re-taken, and two runs can overlap once. That needs a
+// crash mid-takeover plus near-simultaneous waiters; the cost is one doubled test run, so it is
+// accepted rather than adding a rename protocol.
 const guardIsAbandoned = ({ guard, isAlive, ageOf }) => {
   const guardAge = safeAge(ageOf, guard)
   if (guardAge === null || guardAge < GUARD_STALE_MS) return false
