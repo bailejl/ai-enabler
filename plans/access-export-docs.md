@@ -48,7 +48,7 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - [ ] AC6 On each press of "Copy diagnostics" with a refused or absent clipboard, the page shows and announces `Copy did not work. Use "Download diagnostics" instead.` and writes one `APP_CLIPBOARD_BLOCKED` record with severity `warning` (two presses, two records).
 - [ ] AC7 "Download diagnostics" saves `aie-diagnostics-<session>.jsonl`, where `<session>` is the sink's session id, containing exactly the text Copy would give at that moment, including any `APP_CLIPBOARD_BLOCKED` records already written.
 - [ ] AC8 A reload empties the buffer.
-- [ ] AC9 The Help menu on a project page and the `troubleshooting` page link to "Report a problem"; the page links to `https://github.com/bailejl/ai-enabler/issues/new` with `target="_blank"`, `rel="noopener"` and text saying it opens GitHub in a new tab.
+- [ ] AC9 The Help menu on a project page and the `troubleshooting` page link to "Report a problem"; the page links to `https://github.com/bailejl/ai-enabler/issues/new` with `target="_blank"`, `rel="noopener noreferrer"` and text saying it opens GitHub in a new tab.
 - [ ] AC10 `#/help/problems` lists every catalog code under its group heading, groups in the fixed order and codes in catalog order, each a link with its title.
 - [ ] AC11 Every catalog code's page shows its heading (HelpView's `h1`, "<CODE>: <title>"), summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
 - [ ] AC12 The guide renderer emits headings, paragraphs, ordered lists and inline code, and renders anything else as plain text, never HTML.
@@ -515,7 +515,7 @@ Feature: A help page for every problem code
 ### Slice 5: Help links on listed problems
 
 **Depends-on:** 4
-**Files:** `src/flow/problemsView.js`, `src/flow/problemsView.test.js`, `src/shell/ProblemsPanel.jsx`, `e2e/problem-links.spec.js`
+**Files:** `src/flow/problemsView.js`, `src/flow/problemsView.test.js`, `src/shell/ProblemsPanel.jsx`, `e2e/problem-links.spec.js`, `src/App.jsx`, `src/shell/ImportStatus.jsx`, `src/shell/StoreProblems.jsx`, `src/flow/editFlow.test.js`, `src/flow/importFlow.test.js`, `e2e/export-import.spec.js`
 
 No CSS: the link uses the existing link styles.
 
@@ -726,6 +726,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
   - Merged base: `npm test` 3342 passed, `npm run test:e2e` 413 passed.
   - Main's decision (2026-12-06): build PR A now; Slice 4 and PR B wait for a plan-review re-run on the two shape differences.
 - Slice 4 build notes: N17's `#/help/problems/X` row moved from `e2e/help.spec.js` into `e2e/problem-pages.spec.js`'s unknown-hash rows; `#/help/problems/%E0` (undecodable) goes to `#/help`, like N17's other undecodable paths. `e2e/a11y.spec.js` tab limit raised for the Problems index's ~76 stops.
+- Slice 5 build notes: the leave guard is passed to the three project-route panels (edit, `ImportStatus`, `StoreProblems`); the homepage panels and `ProjectMissing` get Help links with no guard because they hold no unsaved work. `docsFor` throws on a non-catalog code; every listed problem comes from `problem()`, which already rejects those.
 - Usage hand-off (AC23): N14's spec on `feat/goatcounter` (`a83939a`) names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (once per successful copy). Whichever of N14 and D3 merges second wires them into code.
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
 - Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
@@ -783,10 +784,10 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 5
 
-- [ ] Slice 5: Help links on listed problems
+- [x] Slice 5: Help links on listed problems
   - [x] Step 5.1: Items carry docs
   - [x] Step 5.2: Panel renders the link
-- [ ] Slice 6: DevTools access
+- [x] Slice 6: DevTools access
   - [x] Step 6.1: installDevAccess
   - [x] Step 6.2: DevTools help page
 

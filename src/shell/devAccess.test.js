@@ -47,6 +47,11 @@ describe('installDevAccess', () => {
     }).toThrow(TypeError)
   })
 
+  test('aie is not enumerable on the target', () => {
+    const target = install()
+    expect(Object.keys(target)).toEqual([])
+  })
+
   test('aie cannot be deleted or redefined', () => {
     const target = install()
     expect(Reflect.defineProperty(target, 'aie', { value: {} })).toBe(false)
