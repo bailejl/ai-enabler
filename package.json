@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "node scripts/test-run-cli.js --lock unit -- vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "node scripts/test-run-cli.js --lock unit -- vitest run --coverage",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "lint:deep": "eslint .",

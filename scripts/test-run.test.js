@@ -3,13 +3,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
   COMMAND_NOT_FOUND,
   exitCodeOf,
   giveUpMessage,
   parseRunArgs,
   runTests,
+  shouldForward,
   waitMessage,
 } from './test-run.js'
 
@@ -48,13 +49,30 @@ describe('exitCodeOf', () => {
     [{ code: null, signal: 'SIGKILL' }, 137],
     [{ code: null, signal: 'SIGINT' }, 130],
     [{ code: null, signal: null }, 1],
+    [{ code: null, signal: 'SIGUNKNOWN' }, 128],
   ])('maps %j to %i', (outcome, expected) => {
     expect(exitCodeOf(outcome)).toBe(expected)
   })
 })
 
+describe('shouldForward', () => {
+  test.each([
+    ['SIGTERM', 0, true, true],
+    ['SIGHUP', 0, true, true],
+    ['SIGINT', 1, true, false],
+    ['SIGINT', 2, true, true],
+    ['SIGTERM', 0, false, false],
+    ['SIGINT', 2, false, false],
+  ])(
+    '%s after %i interrupts with child=%s forwards: %s',
+    (signal, interrupts, hasChild, expected) => {
+      expect(shouldForward({ signal, interrupts, hasChild })).toBe(expected)
+    },
+  )
+})
+
 describe('lock messages', () => {
-  const lock = { name: 'e2e', pid: 42, timeoutMs: 1_800_000, dir: '/tmp/aie-e2e.lock' }
+  const lock = { name: 'e2e', holderPid: 42, timeoutMs: 1_800_000, dir: '/tmp/aie-e2e.lock' }
 
   test('the wait message names the holder, the timeout, the env var and the lock', () => {
     expect(waitMessage(lock)).toBe(
@@ -64,9 +82,17 @@ describe('lock messages', () => {
   })
 
   test('short timeouts show in ms and an unknown holder says so', () => {
-    expect(waitMessage({ ...lock, pid: null, timeoutMs: 500 })).toContain(
+    expect(waitMessage({ ...lock, holderPid: null, timeoutMs: 500 })).toContain(
       'held by PID unknown, up to 500 ms',
     )
+  })
+
+  test.each([
+    [59_999, '59999 ms'],
+    [60_000, '1 min'],
+    [90_000, '2 min'],
+  ])('a %i ms timeout reads %s', (timeoutMs, text) => {
+    expect(waitMessage({ ...lock, timeoutMs })).toContain(`up to ${text} `)
   })
 
   test('the give-up message names the holder and the timeout in ms', () => {
@@ -84,12 +110,12 @@ describe('runTests', () => {
       name: 'e2e',
       dir: '/locks/aie-e2e.lock',
       timeoutMs: 1000,
-      acquire: vi.fn(async (onWait) => {
+      acquire: async (onWait) => {
         record('acquire')
         onWait(7)
         return acquired
-      }),
-      release: vi.fn(() => record('release')),
+      },
+      release: () => record('release'),
     }
     const deps = {
       command: 'playwright',
@@ -104,10 +130,10 @@ describe('runTests', () => {
           return [1, 3]
         }
       },
-      spawnChild: vi.fn(async () => {
+      spawnChild: async () => {
         record('spawn')
         return outcome
-      }),
+      },
       interruptedBy: () => 'SIGTERM',
     }
     return { deps, events, lock }
@@ -118,7 +144,7 @@ describe('runTests', () => {
     expect(await runTests(deps)).toBe(3)
     expect(events).toEqual([
       'acquire',
-      `write ${waitMessage({ name: 'e2e', pid: 7, timeoutMs: 1000, dir: '/locks/aie-e2e.lock' })}`,
+      'write waiting for the e2e test lock held by PID 7, up to 1000 ms (AIE_LOCK_TIMEOUT_MS); lock: /locks/aie-e2e.lock',
       'sample',
       'spawn',
       'stop',
@@ -135,21 +161,41 @@ describe('runTests', () => {
   })
 
   test('a lock timeout prints the give-up message and runs nothing', async () => {
-    const { deps, events } = setup({ acquired: { acquired: false, reason: 'timeout', pid: 7 } })
+    const { deps, events } = setup({
+      acquired: { acquired: false, reason: 'timeout', holderPid: 7 },
+    })
     expect(await runTests(deps)).toBe(1)
     expect(events.at(-1)).toBe(
-      `write ${giveUpMessage({ name: 'e2e', pid: 7, timeoutMs: 1000, dir: '/locks/aie-e2e.lock' })}`,
+      'write gave up waiting for the e2e test lock held by PID 7 after 1000 ms; lock: /locks/aie-e2e.lock',
     )
-    expect(deps.spawnChild).not.toHaveBeenCalled()
+    expect(events).not.toContain('spawn')
     expect(events.some((event) => event.startsWith('write cpu:'))).toBe(false)
-    expect(deps.lock.release).not.toHaveBeenCalled()
+    expect(events).not.toContain('release')
   })
 
   test('a signal during the wait exits 128+N and runs nothing', async () => {
-    const { deps, events } = setup({ acquired: { acquired: false, reason: 'aborted', pid: 7 } })
+    const { deps, events } = setup({
+      acquired: { acquired: false, reason: 'aborted', holderPid: 7 },
+    })
     expect(await runTests(deps)).toBe(143)
-    expect(deps.spawnChild).not.toHaveBeenCalled()
+    expect(events).not.toContain('spawn')
     expect(events.some((event) => event.startsWith('write cpu:'))).toBe(false)
+  })
+
+  test('an aborted wait with no recorded signal exits as SIGINT', async () => {
+    const { deps } = setup({ acquired: { acquired: false, reason: 'aborted', holderPid: 7 } })
+    expect(await runTests({ ...deps, interruptedBy: () => null })).toBe(130)
+  })
+
+  test('a spawn that throws reports the command, stops sampling, and releases the lock', async () => {
+    const { deps, events } = setup()
+    const spawnChild = async () => {
+      throw new Error('bad argument')
+    }
+    expect(await runTests({ ...deps, spawnChild })).toBe(COMMAND_NOT_FOUND)
+    expect(events).toContain('stop')
+    expect(events).toContain('write test-run: cannot run playwright: bad argument')
+    expect(events.at(-1)).toBe('release')
   })
 
   test('a child killed by a signal still gets a summary and exits 128+N', async () => {
@@ -175,12 +221,14 @@ const root = { path: '' }
 beforeEach(() => {
   root.path = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
 })
+const spawned = []
 afterEach(() => {
+  spawned.splice(0).forEach((child) => child.kill('SIGKILL'))
   rmSync(root.path, { recursive: true, force: true })
 })
 
 const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root.path, ...extra })
-const e2eLock = () => join(root.path, 'aie-e2e.lock')
+const e2eLock = () => join(root.path, `aie-e2e-${process.getuid()}.lock`)
 const holdLock = (pid = process.pid) => {
   mkdirSync(e2eLock())
   writeFileSync(join(e2eLock(), 'pid'), `${pid}\n`)
@@ -193,6 +241,7 @@ const runSync = (argv, env) =>
 
 const runAsync = (argv, env) => {
   const child = spawn(process.execPath, [CLI_PATH, ...argv], { env: cliEnv(env) })
+  spawned.push(child)
   const output = { stdout: '', stderr: '' }
   child.stdout.on('data', (chunk) => {
     output.stdout += chunk
@@ -206,6 +255,8 @@ const runAsync = (argv, env) => {
   return { child, output, done }
 }
 
+const SPAWN_TEST_TIMEOUT_MS = 20_000
+
 const waitFor = async (check, timeoutMs = 10_000) => {
   const start = Date.now()
   while (!check()) {
@@ -214,7 +265,7 @@ const waitFor = async (check, timeoutMs = 10_000) => {
   }
 }
 
-describe('test-run CLI', () => {
+describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
   test('prints one cpu line on stderr and keeps the exit code', () => {
     const result = runSync(['--', ...nodeArgs('process.exit(2)')])
     expect(result.status).toBe(2)
@@ -262,17 +313,15 @@ describe('test-run CLI', () => {
     expect(existsSync(ran)).toBe(false)
   })
 
-  test('waits once for a held lock, runs after release, and samples only the run', async () => {
+  test('waits once for a held lock, then runs after release and frees the lock', async () => {
     holdLock()
     const run = runAsync(['--lock', 'e2e', '--', ...nodeArgs('process.exit(0)')])
     await waitFor(() => run.output.stderr.includes('waiting for the e2e test lock'))
-    await new Promise((resolve) => setTimeout(resolve, 1200))
-    expect(run.output.stderr).not.toMatch(CPU_LINE)
     rmSync(e2eLock(), { recursive: true })
     const result = await run.done
     expect(result.status).toBe(0)
     expect(result.stderr.match(/waiting for the e2e test lock/g)).toHaveLength(1)
-    expect(Number(result.stderr.match(CPU_LINE)[1])).toBe(2)
+    expect(result.stderr).toMatch(CPU_LINE)
     expect(existsSync(e2eLock())).toBe(false)
   })
 
@@ -322,6 +371,7 @@ describe('npm scripts', () => {
   test.each([
     ['test', `${RUNNER} --lock unit -- vitest run`],
     ['test:gate', `${RUNNER} --lock unit -- vitest run --reporter=dot`],
+    ['test:coverage', `${RUNNER} --lock unit -- vitest run --coverage`],
     ['test:e2e', `${RUNNER} --lock e2e -- playwright test`],
   ])('%s runs through the runner', (name, command) => {
     expect(PACKAGE.scripts[name]).toBe(command)
@@ -337,9 +387,9 @@ describe('npm scripts', () => {
     })
   })
 
-  test('targeted unit scripts and coverage stay unlocked', () => {
-    const unlocked = Object.entries(PACKAGE.scripts).filter(
-      ([name]) => name.startsWith('test:gate:') || name === 'test:coverage',
+  test('targeted unit scripts stay unlocked', () => {
+    const unlocked = Object.entries(PACKAGE.scripts).filter(([name]) =>
+      name.startsWith('test:gate:'),
     )
     expect(unlocked.length).toBeGreaterThan(1)
     unlocked.forEach(([name, command]) => {

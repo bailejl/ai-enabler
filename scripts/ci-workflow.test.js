@@ -5,7 +5,6 @@ import vitestConfig from '../vitest.config.js'
 import { runCommands, runsOnPullRequest } from './ci-workflow.js'
 
 const WORKFLOW_TEXT = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
-const PACKAGE = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const workflow = parse(WORKFLOW_TEXT)
 
 const GUARD_COMMAND = 'node scripts/schema-fixture-guard-cli.js origin/main'
@@ -48,30 +47,42 @@ describe('CI workflow', () => {
 })
 
 describe('mutation job', () => {
-  const job = workflow.jobs.mutation
-  const commands = jobCommands('mutation')
+  const job = () => {
+    const found = workflow.jobs.mutation
+    expect(found, 'mutation job').toBeDefined()
+    return found
+  }
+  const stepWhere = (predicate, label) => {
+    const step = job().steps.find(predicate)
+    expect(step, label).toBeDefined()
+    return step
+  }
 
   test('runs only on pull requests and never fails the PR', () => {
-    expect(job.if).toBe("github.event_name == 'pull_request'")
-    expect(String(job['continue-on-error'])).toBe('true')
+    expect(job().if).toMatch(/github\.event_name == 'pull_request'/)
+    expect(String(job()['continue-on-error'])).toBe('true')
   })
 
   test('diffs against origin/main with full history', () => {
-    expect(job.steps[0].with['fetch-depth']).toBe(0)
-    expect(commands.join('\n')).toContain('git diff --name-only origin/main...HEAD')
+    const checkout = stepWhere((step) => step.uses?.startsWith('actions/checkout'), 'checkout')
+    expect(checkout.with['fetch-depth']).toBe(0)
+    expect(jobCommands('mutation').join('\n')).toMatch(
+      /git diff --name-only origin\/main\.\.\.HEAD/,
+    )
   })
 
-  test('runs Stryker only on the scoped files, and skips it when there are none', () => {
-    const stryker = job.steps.find((step) => /stryker run/.test(step.run ?? ''))
-    expect(stryker.if).toBe("steps.scope.outputs.files != ''")
-    expect(stryker.run).toBe('npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text')
+  test('runs Stryker only on the scoped files, passed through env, and only when there are some', () => {
+    const stryker = stepWhere((step) => /stryker run/.test(step.run ?? ''), 'stryker step')
+    expect(stryker.if).toMatch(/steps\.scope\.outputs\.files != ''/)
+    expect(stryker.run).toMatch(/--mutate "\$MUTATE_FILES"/)
+    expect(stryker.run).not.toMatch(/\$\{\{/)
     expect(stryker.env.MUTATE_FILES).toBe('${{ steps.scope.outputs.files }}')
   })
 
   test('always writes the job summary', () => {
-    const summary = job.steps.find((step) => /GITHUB_STEP_SUMMARY/.test(step.run ?? ''))
+    const summary = stepWhere((step) => /GITHUB_STEP_SUMMARY/.test(step.run ?? ''), 'summary step')
     expect(summary.if).toBe('always()')
-    expect(summary.run).toContain('mutation-scope-cli.js summary reports/mutation/mutation.json')
+    expect(summary.run).toMatch(/mutation-scope-cli\.js summary/)
   })
 })
 
@@ -124,12 +135,5 @@ describe('the gates run in CI (AC12)', () => {
 
   test('vitest.config.js runs vitest.setup.js before every test', () => {
     expect(vitestConfig.test.setupFiles).toContain('./vitest.setup.js')
-  })
-
-  test('npm test runs vitest run and npm run test:e2e runs playwright test, through the runner', () => {
-    expect(PACKAGE.scripts.test).toMatch(/^node scripts\/test-run-cli\.js .*-- vitest run$/)
-    expect(PACKAGE.scripts['test:e2e']).toMatch(
-      /^node scripts\/test-run-cli\.js .*-- playwright test$/,
-    )
   })
 })

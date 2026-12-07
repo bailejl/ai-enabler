@@ -18,7 +18,7 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 30000,
   retries: 0,
-  // At most 2 workers: each e2e run also starts a dev server and a preview build. AIE_E2E_WORKERS overrides
+  // Capped (scripts/worker-cap.js): each e2e run also starts a dev server and a preview build. AIE_E2E_WORKERS overrides
   workers: e2eWorkers(process.env),
   use: {
     headless: true,

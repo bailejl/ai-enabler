@@ -1,17 +1,28 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   DEFAULT_TIMEOUT_MS,
-  GRACE_MS,
   GUARD_STALE_MS,
+  HOLDER,
+  LOCK_FAILURE,
+  PID_WRITE_GRACE_MS,
   abortableSleep,
   acquireLock,
   holderState,
+  isPidAlive,
+  lockAge,
   lockDir,
   lockTimeout,
-  pidAlive,
   releaseLock,
 } from './test-lock.js'
 
@@ -42,38 +53,23 @@ const writeLock = (dir, pid) => {
 
 const pidIn = (dir) => readFileSync(join(dir, 'pid'), 'utf8')
 
-const baseRoot = { path: '' }
-beforeEach(() => {
-  baseRoot.path = mkdtempSync(join(tmpdir(), 'aie-lock-test-'))
-})
-afterEach(() => {
-  rmSync(baseRoot.path, { recursive: true, force: true })
-})
-const dirFor = () => join(baseRoot.path, 'aie-e2e.lock')
-
-const acquire = (overrides) => {
-  const { now, sleep } = fakeClock()
-  return acquireLock({
-    dir: dirFor(),
-    pid: ME,
-    timeoutMs: 10_000,
-    isAlive: aliveExcept(DEAD),
-    ageOf: () => 0,
-    now,
-    sleep,
-    ...overrides,
-  })
-}
-
 describe('lockDir', () => {
-  test('names the lock after its kind under the temp dir', () => {
-    expect(lockDir({ env: {}, tmpdir: '/tmp', name: 'unit' })).toBe('/tmp/aie-unit.lock')
+  test('names the lock after its kind and user under the temp dir', () => {
+    expect(lockDir({ env: {}, tmpdir: '/tmp', name: 'unit', uid: 501 })).toBe(
+      '/tmp/aie-unit-501.lock',
+    )
+    expect(lockDir({ env: {}, tmpdir: '/tmp', name: 'e2e', uid: 501 })).toBe(
+      '/tmp/aie-e2e-501.lock',
+    )
+  })
+
+  test('omits the user where the platform has no uid', () => {
     expect(lockDir({ env: {}, tmpdir: '/tmp', name: 'e2e' })).toBe('/tmp/aie-e2e.lock')
   })
 
   test('AIE_LOCK_DIR overrides the parent dir', () => {
-    expect(lockDir({ env: { AIE_LOCK_DIR: '/locks' }, tmpdir: '/tmp', name: 'e2e' })).toBe(
-      '/locks/aie-e2e.lock',
+    expect(lockDir({ env: { AIE_LOCK_DIR: '/locks' }, tmpdir: '/tmp', name: 'e2e', uid: 0 })).toBe(
+      '/locks/aie-e2e-0.lock',
     )
   })
 })
@@ -96,143 +92,231 @@ describe('lockTimeout', () => {
   )
 })
 
-describe('pidAlive', () => {
+describe('isPidAlive', () => {
   test('is true for this process', () => {
-    expect(pidAlive(process.pid)).toBe(true)
+    expect(isPidAlive(process.pid)).toBe(true)
   })
 
   test('counts EPERM as alive and ESRCH as dead', () => {
     const throwing = (code) => () => {
       throw Object.assign(new Error(code), { code })
     }
-    expect(pidAlive(1, throwing('EPERM'))).toBe(true)
-    expect(pidAlive(1, throwing('ESRCH'))).toBe(false)
-  })
-})
-
-describe('acquireLock and releaseLock', () => {
-  test('takes a free lock naming its PID, and release removes it', async () => {
-    expect(await acquire()).toEqual({ acquired: true })
-    expect(pidIn(dirFor())).toBe(`${ME}\n`)
-    expect(releaseLock({ dir: dirFor(), pid: ME })).toBe(true)
-    expect(existsSync(dirFor())).toBe(false)
-  })
-
-  test('waits for a live holder, reports once, and acquires after release', async () => {
-    writeLock(dirFor(), OTHER)
-    const waits = []
-    const polls = { count: 0 }
-    const sleep = async () => {
-      polls.count += 1
-      if (polls.count === 3) releaseLock({ dir: dirFor(), pid: OTHER })
-    }
-    const result = await acquire({ sleep, onWait: (pid) => waits.push(pid) })
-    expect(result).toEqual({ acquired: true })
-    expect(polls.count).toBe(3)
-    expect(waits).toEqual([OTHER])
-    expect(pidIn(dirFor())).toBe(`${ME}\n`)
-  })
-
-  test('takes over a lock whose holder is dead, without waiting', async () => {
-    writeLock(dirFor(), DEAD)
-    const waits = []
-    expect(await acquire({ onWait: (pid) => waits.push(pid) })).toEqual({ acquired: true })
-    expect(waits).toEqual([])
-    expect(pidIn(dirFor())).toBe(`${ME}\n`)
-  })
-
-  test('does not steal a fresh lock that has no PID yet', async () => {
-    mkdirSync(dirFor())
-    const waits = []
-    const result = await acquire({
-      ageOf: () => GRACE_MS - 1,
-      timeoutMs: 3000,
-      onWait: (pid) => waits.push(pid),
-    })
-    expect(result).toEqual({ acquired: false, reason: 'timeout', pid: null })
-    expect(waits).toEqual([null])
-    expect(existsSync(dirFor())).toBe(true)
-  })
-
-  test('treats a PID-less lock as stale once it reaches the grace period', async () => {
-    mkdirSync(dirFor())
-    expect(await acquire({ ageOf: () => GRACE_MS })).toEqual({ acquired: true })
-  })
-
-  test('only one waiter takes over a stale lock', async () => {
-    writeLock(dirFor(), DEAD)
-    const dir = dirFor()
-    // While waiter A holds the takeover guard, waiter B also finds the lock stale.
-    const inner = { result: null }
-    const beforeTakeover = () => {
-      expect(
-        holderState({ dir, isAlive: aliveExcept(DEAD), ageOf: () => 0, graceMs: GRACE_MS }),
-      ).toEqual({ state: 'stale', pid: DEAD })
-      inner.result = acquire({ pid: OTHER, timeoutMs: 0 })
-    }
-    expect(await acquire({ beforeTakeover })).toEqual({ acquired: true })
-    // B lost the guard, so it could not clear anything, and timed out naming the dead holder.
-    expect(await inner.result).toEqual({ acquired: false, reason: 'timeout', pid: DEAD })
-    expect(pidIn(dir)).toBe(`${ME}\n`)
-  })
-
-  test('the takeover re-check spares a lock created after the stale read', async () => {
-    writeLock(dirFor(), DEAD)
-    const dir = dirFor()
-    const beforeTakeover = () => {
-      rmSync(dir, { recursive: true })
-      writeLock(dir, OTHER)
-    }
-    const result = await acquire({ beforeTakeover, timeoutMs: 0 })
-    expect(result).toEqual({ acquired: false, reason: 'timeout', pid: DEAD })
-    expect(pidIn(dir)).toBe(`${OTHER}\n`)
-  })
-
-  test('clears a takeover guard left by a crashed process', async () => {
-    writeLock(dirFor(), DEAD)
-    mkdirSync(`${dirFor()}.takeover`)
-    const ageOf = (path) => (path.endsWith('.takeover') ? GUARD_STALE_MS : 0)
-    expect(await acquire({ ageOf })).toEqual({ acquired: true })
-    expect(existsSync(`${dirFor()}.takeover`)).toBe(false)
-  })
-
-  test('times out once elapsed time reaches the timeout, measured from the start', async () => {
-    writeLock(dirFor(), OTHER)
-    const { now, sleep, clock } = fakeClock()
-    clock.time = 500
-    const result = await acquire({ now, sleep, timeoutMs: 3000, pollMs: 1000 })
-    expect(result).toEqual({ acquired: false, reason: 'timeout', pid: OTHER })
-    expect(clock.time).toBe(3500)
-  })
-
-  test('stops waiting when aborted', async () => {
-    writeLock(dirFor(), OTHER)
-    const controller = new AbortController()
-    const sleep = async () => controller.abort()
-    const result = await acquire({ sleep, signal: controller.signal })
-    expect(result).toEqual({ acquired: false, reason: 'aborted', pid: OTHER })
-    expect(pidIn(dirFor())).toBe(`${OTHER}\n`)
-  })
-
-  test('release of a missing lock is a no-op', () => {
-    expect(releaseLock({ dir: dirFor(), pid: ME })).toBe(false)
-    expect(existsSync(dirFor())).toBe(false)
-  })
-
-  test("release never removes another run's lock", () => {
-    writeLock(dirFor(), OTHER)
-    expect(releaseLock({ dir: dirFor(), pid: ME })).toBe(false)
-    expect(pidIn(dirFor())).toBe(`${OTHER}\n`)
+    expect(isPidAlive(1, throwing('EPERM'))).toBe(true)
+    expect(isPidAlive(1, throwing('ESRCH'))).toBe(false)
   })
 })
 
 describe('abortableSleep', () => {
-  test('resolves early when aborted', async () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test('resolves after the delay and leaves no listener behind', async () => {
+    vi.useFakeTimers()
     const controller = new AbortController()
-    const started = Date.now()
+    const removed = vi.spyOn(controller.signal, 'removeEventListener')
+    const pending = abortableSleep(1000, controller.signal)
+    await vi.advanceTimersByTimeAsync(1000)
+    await pending
+    expect(removed).toHaveBeenCalledWith('abort', expect.any(Function))
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('resolves at once and clears its timer when aborted', async () => {
+    vi.useFakeTimers()
+    const controller = new AbortController()
     const pending = abortableSleep(60_000, controller.signal)
     controller.abort()
     await pending
-    expect(Date.now() - started).toBeLessThan(1000)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('resolves at once for an already aborted signal', async () => {
+    vi.useFakeTimers()
+    const controller = new AbortController()
+    controller.abort()
+    await abortableSleep(60_000, controller.signal)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('with a lock directory', () => {
+  const baseRoot = { path: '' }
+  beforeEach(() => {
+    baseRoot.path = mkdtempSync(join(tmpdir(), 'aie-lock-test-'))
+  })
+  afterEach(() => {
+    rmSync(baseRoot.path, { recursive: true, force: true })
+  })
+  const dirFor = () => join(baseRoot.path, 'aie-e2e.lock')
+
+  const acquire = (overrides) => {
+    const { now, sleep } = fakeClock()
+    return acquireLock({
+      dir: dirFor(),
+      pid: ME,
+      timeoutMs: 10_000,
+      isAlive: aliveExcept(DEAD),
+      ageOf: () => 0,
+      now,
+      sleep,
+      ...overrides,
+    })
+  }
+
+  describe('lockAge', () => {
+    test('measures from the directory mtime', () => {
+      mkdirSync(dirFor())
+      utimesSync(dirFor(), 1000, 1000)
+      expect(lockAge(dirFor(), () => 11_000_000)).toBe(10_000_000)
+    })
+  })
+
+  describe('holderState', () => {
+    const state = (ageOf = () => 0) =>
+      holderState({ dir: dirFor(), isAlive: aliveExcept(DEAD), ageOf, graceMs: PID_WRITE_GRACE_MS })
+
+    test('is free when the lock vanished before it could be read', () => {
+      const vanished = () => {
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+      }
+      expect(state(vanished)).toEqual({ state: HOLDER.FREE, holderPid: null })
+    })
+
+    test.each([['abc'], ['0'], ['']])('treats pid file content %j as no PID', (content) => {
+      mkdirSync(dirFor())
+      writeFileSync(join(dirFor(), 'pid'), content)
+      expect(state()).toEqual({ state: HOLDER.HELD, holderPid: null })
+      expect(state(() => PID_WRITE_GRACE_MS)).toEqual({ state: HOLDER.STALE, holderPid: null })
+    })
+  })
+
+  describe('acquireLock and releaseLock', () => {
+    test('takes a free lock naming its PID, and release removes it', async () => {
+      expect(await acquire()).toEqual({ acquired: true })
+      expect(pidIn(dirFor())).toBe(`${ME}\n`)
+      expect(releaseLock({ dir: dirFor(), pid: ME })).toBe(true)
+      expect(existsSync(dirFor())).toBe(false)
+    })
+
+    test('waits for a live holder, reports once, and acquires after release', async () => {
+      writeLock(dirFor(), OTHER)
+      const onWait = vi.fn()
+      const polls = { count: 0 }
+      const sleep = async () => {
+        polls.count += 1
+        if (polls.count === 3) releaseLock({ dir: dirFor(), pid: OTHER })
+      }
+      expect(await acquire({ sleep, onWait })).toEqual({ acquired: true })
+      expect(polls.count).toBe(3)
+      expect(onWait.mock.calls).toEqual([[OTHER]])
+      expect(pidIn(dirFor())).toBe(`${ME}\n`)
+    })
+
+    test('takes over a lock whose holder is dead, without waiting', async () => {
+      writeLock(dirFor(), DEAD)
+      const onWait = vi.fn()
+      expect(await acquire({ onWait })).toEqual({ acquired: true })
+      expect(onWait).not.toHaveBeenCalled()
+      expect(pidIn(dirFor())).toBe(`${ME}\n`)
+    })
+
+    test('does not steal a fresh lock that has no PID yet', async () => {
+      mkdirSync(dirFor())
+      const onWait = vi.fn()
+      const result = await acquire({ ageOf: () => PID_WRITE_GRACE_MS - 1, timeoutMs: 3000, onWait })
+      expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: null })
+      expect(onWait.mock.calls).toEqual([[null]])
+      expect(existsSync(dirFor())).toBe(true)
+    })
+
+    test('treats a PID-less lock as stale once it reaches the grace period', async () => {
+      mkdirSync(dirFor())
+      expect(await acquire({ ageOf: () => PID_WRITE_GRACE_MS })).toEqual({ acquired: true })
+    })
+
+    test('only one waiter takes over a stale lock', async () => {
+      writeLock(dirFor(), DEAD)
+      // While this run holds the takeover guard, a second waiter also finds the lock stale.
+      const seen = { stateDuringTakeover: null, rival: null }
+      const beforeTakeover = () => {
+        seen.stateDuringTakeover = holderState({
+          dir: dirFor(),
+          isAlive: aliveExcept(DEAD),
+          ageOf: () => 0,
+          graceMs: PID_WRITE_GRACE_MS,
+        })
+        seen.rival = acquire({ pid: OTHER, timeoutMs: 0 })
+      }
+      const result = await acquire({ beforeTakeover })
+      const rivalResult = await seen.rival
+      expect(result).toEqual({ acquired: true })
+      expect(seen.stateDuringTakeover).toEqual({ state: HOLDER.STALE, holderPid: DEAD })
+      // The rival lost the guard, so it cleared nothing and timed out naming the dead holder.
+      expect(rivalResult).toEqual({
+        acquired: false,
+        reason: LOCK_FAILURE.TIMEOUT,
+        holderPid: DEAD,
+      })
+      expect(pidIn(dirFor())).toBe(`${ME}\n`)
+    })
+
+    test('the takeover re-check spares a lock created after the stale read', async () => {
+      writeLock(dirFor(), DEAD)
+      const beforeTakeover = () => {
+        rmSync(dirFor(), { recursive: true })
+        writeLock(dirFor(), OTHER)
+      }
+      const result = await acquire({ beforeTakeover, timeoutMs: 0 })
+      expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: DEAD })
+      expect(pidIn(dirFor())).toBe(`${OTHER}\n`)
+    })
+
+    test('clears a takeover guard left by a crashed process', async () => {
+      writeLock(dirFor(), DEAD)
+      writeLock(`${dirFor()}.takeover`, DEAD)
+      const ageOf = (path) => (path.endsWith('.takeover') ? GUARD_STALE_MS : 0)
+      expect(await acquire({ ageOf })).toEqual({ acquired: true })
+      expect(existsSync(`${dirFor()}.takeover`)).toBe(false)
+    })
+
+    test('never removes a takeover guard that another run has re-taken', async () => {
+      writeLock(dirFor(), DEAD)
+      const beforeTakeover = () => {
+        rmSync(`${dirFor()}.takeover`, { recursive: true })
+        writeLock(`${dirFor()}.takeover`, OTHER)
+      }
+      await acquire({ beforeTakeover })
+      expect(pidIn(`${dirFor()}.takeover`)).toBe(`${OTHER}\n`)
+    })
+
+    test('times out once elapsed time reaches the timeout, measured from the start', async () => {
+      writeLock(dirFor(), OTHER)
+      const { now, sleep, clock } = fakeClock()
+      clock.time = 500
+      const result = await acquire({ now, sleep, timeoutMs: 3000, pollMs: 1000 })
+      expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: OTHER })
+      expect(clock.time).toBe(3500)
+    })
+
+    test('stops waiting when aborted', async () => {
+      writeLock(dirFor(), OTHER)
+      const controller = new AbortController()
+      const sleep = async () => controller.abort()
+      const result = await acquire({ sleep, signal: controller.signal })
+      expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.ABORTED, holderPid: OTHER })
+      expect(pidIn(dirFor())).toBe(`${OTHER}\n`)
+    })
+
+    test('release of a missing lock is a no-op', () => {
+      expect(releaseLock({ dir: dirFor(), pid: ME })).toBe(false)
+      expect(existsSync(dirFor())).toBe(false)
+    })
+
+    test("release never removes another run's lock", () => {
+      writeLock(dirFor(), OTHER)
+      expect(releaseLock({ dir: dirFor(), pid: ME })).toBe(false)
+      expect(pidIn(dirFor())).toBe(`${OTHER}\n`)
+    })
   })
 })

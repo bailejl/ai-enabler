@@ -1,8 +1,24 @@
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import strykerConfig from '../stryker.config.mjs'
-import { mutateTargets, mutationScore, mutationSummary, parseFileList } from './mutation-scope.js'
+import { mutateTargets, parseFileList } from './mutation-scope.js'
+
+describe('mutateTargets', () => {
+  test('keeps files an include glob matches unless an exclude glob also matches', () => {
+    const globs = ['lib/**/*.js', '!lib/**/*.test.js', 'tools/*.js']
+    expect(mutateTargets(['lib/a.js', 'lib/a.test.js', 'tools/b.js', 'other/c.js'], globs)).toEqual(
+      ['lib/a.js', 'tools/b.js'],
+    )
+  })
+
+  test('is empty when nothing changed', () => {
+    expect(mutateTargets([], ['lib/**/*.js'])).toEqual([])
+  })
+})
 
 describe('mutateTargets with the Stryker config', () => {
   const targets = (files) => mutateTargets(files, strykerConfig.mutate)
@@ -32,10 +48,6 @@ describe('mutateTargets with the Stryker config', () => {
       ]),
     ).toEqual([])
   })
-
-  test('is empty when nothing changed', () => {
-    expect(targets([])).toEqual([])
-  })
 })
 
 describe('parseFileList', () => {
@@ -44,59 +56,57 @@ describe('parseFileList', () => {
   })
 })
 
-const reportOf = (statuses) => ({
-  files: { 'scripts/x.js': { mutants: statuses.map((status) => ({ status })) } },
-})
-
-describe('mutationScore', () => {
-  test('counts killed and timed-out mutants as detected, over all scored mutants', () => {
-    const report = reportOf(['Killed', 'Killed', 'Timeout', 'Survived', 'NoCoverage', 'Ignored'])
-    expect(mutationScore(report)).toEqual({ detected: 3, undetected: 2, total: 5, score: 60 })
-  })
-
-  test('has no score without scored mutants', () => {
-    expect(mutationScore(reportOf(['CompileError'])).score).toBeNull()
-  })
-})
-
-describe('mutationSummary', () => {
-  test('says Stryker was skipped when no source files changed', () => {
-    expect(mutationSummary({ files: [], report: null })).toContain(
-      'No mutable source files changed; Stryker skipped.',
-    )
-  })
-
-  test('reports the score and the files', () => {
-    const summary = mutationSummary({
-      files: ['scripts/x.js'],
-      report: reportOf(['Killed', 'Survived']),
-    })
-    expect(summary).toContain('Score: **50.00%** (1 of 2 mutants detected)')
-    expect(summary).toContain('- `scripts/x.js`')
-  })
-
-  test('says so when Stryker left no report', () => {
-    expect(mutationSummary({ files: ['scripts/x.js'], report: null })).toContain(
-      'No Stryker report was produced.',
-    )
-  })
-})
-
 const CLI_PATH = fileURLToPath(new URL('./mutation-scope-cli.js', import.meta.url))
+const fixture = { dir: '' }
+beforeEach(() => {
+  fixture.dir = mkdtempSync(join(tmpdir(), 'aie-mutation-scope-'))
+  mkdirSync(join(fixture.dir, 'scripts'))
+  writeFileSync(join(fixture.dir, 'scripts', 'kept.js'), '')
+})
+afterEach(() => {
+  rmSync(fixture.dir, { recursive: true, force: true })
+})
+
 const runCli = (args, input) =>
-  spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8', input })
+  spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8', input, cwd: fixture.dir })
+
+const writeReport = (content) => {
+  writeFileSync(join(fixture.dir, 'mutation.json'), content)
+  return 'mutation.json'
+}
 
 describe('mutation-scope CLI', () => {
-  test('prints existing mutable files comma-separated', () => {
-    const result = runCli(
-      ['scope'],
-      'scripts/cpu-summary.js\nscripts/cpu-summary.test.js\nscripts/gone.js\nREADME.md\n',
-    )
-    expect(result).toMatchObject({ status: 0, stdout: 'scripts/cpu-summary.js' })
+  test('scope prints existing mutable files comma-separated', () => {
+    const result = runCli(['scope'], 'scripts/kept.js\nscripts/kept.test.js\nscripts/gone.js\n')
+    expect(result).toMatchObject({ status: 0, stdout: 'scripts/kept.js' })
   })
 
-  test('prints nothing when no source files changed', () => {
+  test('scope prints nothing when no source files changed', () => {
     expect(runCli(['scope'], 'README.md\n')).toMatchObject({ status: 0, stdout: '' })
+  })
+
+  test('summary reports the score from the report', () => {
+    const report = writeReport(
+      JSON.stringify({ files: { 'scripts/kept.js': { mutants: [{ status: 'Killed' }] } } }),
+    )
+    const result = runCli(['summary', report], 'scripts/kept.js\n')
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('Score: **100.00%** (1 of 1 mutants detected)')
+  })
+
+  test.each([
+    ['a missing report', ['summary', 'missing.json']],
+    ['no report path', ['summary']],
+  ])('summary says no report was produced for %s', (_label, args) => {
+    const result = runCli(args, 'scripts/kept.js\n')
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('No Stryker report was produced.')
+  })
+
+  test('summary treats a malformed report as no report', () => {
+    const result = runCli(['summary', writeReport('{not json')], 'scripts/kept.js\n')
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('No Stryker report was produced.')
   })
 
   test('rejects an unknown mode', () => {

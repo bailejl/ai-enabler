@@ -53,8 +53,9 @@ npx playwright install chromium
 | Check the plugin bundle   | `npm run check:plugin`  |
 
 Mutation testing (changing code on purpose to check that tests catch it) runs on `src/**/*.{js,jsx}`,
-`scripts/**/*.js` and `mcp/**/*.js`, excluding test files, `scripts/**/*-cli.js`, `mcp/server.js`,
-`src/main.jsx`, and `src/App.jsx`. `App.jsx` is only wiring for React Flow; the e2e tests cover it.
+`scripts/**/*.js` and `mcp/**/*.js`, excluding test files, `src/**/testHelpers.js`, the diagnostics
+gate self-test fixtures, `scripts/**/*-cli.js`, `mcp/server.js`, `src/main.jsx`,
+`src/shell/DevCrashTrigger.jsx`, and `src/App.jsx`. `App.jsx` is only wiring for React Flow; the e2e tests cover it.
 `mcp/server.js` is a thin stdio shell over the tested tools. `plugin/server/` is a generated
 bundle and is excluded. On pull requests, the CI `mutation` job runs Stryker on just the changed
 files those globs select and puts the score in the job summary. It is report-only and never fails
@@ -63,17 +64,17 @@ the PR.
 `npm test` and `npm run test:e2e` run through `scripts/test-run-cli.js`, so parallel git worktrees
 don't overload the machine:
 
-- Each takes a machine-wide lock, one for unit runs and one for e2e runs, so one of each can run at
-  once. A second run prints that it is waiting and starts when the lock frees. Targeted runs such as
+- Each takes a machine-wide lock, one for unit runs (`npm test`, `test:gate`, `test:coverage`) and
+  one for e2e runs, so one of each can run at once. A second run prints that it is waiting and starts when the lock frees. Targeted runs such as
   `npx vitest run <file>` take no lock.
 - Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores.
 
-| Variable              | Default         | Effect                                            |
-| --------------------- | --------------- | ------------------------------------------------- |
-| `AIE_TEST_WORKERS`    | `4`             | Vitest workers                                    |
-| `AIE_E2E_WORKERS`     | `2`             | Playwright workers                                |
-| `AIE_LOCK_TIMEOUT_MS` | `1800000`       | How long a run waits for a lock before it fails   |
-| `AIE_LOCK_DIR`        | system temp dir | Where the `aie-unit.lock` and `aie-e2e.lock` live |
+| Variable              | Default         | Effect                                                                 |
+| --------------------- | --------------- | ---------------------------------------------------------------------- |
+| `AIE_TEST_WORKERS`    | `4`             | Vitest workers                                                         |
+| `AIE_E2E_WORKERS`     | `2`             | Playwright workers                                                     |
+| `AIE_LOCK_TIMEOUT_MS` | `1800000`       | How long a run waits for a lock before it fails                        |
+| `AIE_LOCK_DIR`        | system temp dir | Where the per-user `aie-unit-<uid>.lock` and `aie-e2e-<uid>.lock` live |
 
 ## Project layout
 
@@ -101,8 +102,9 @@ don't overload the machine:
 - `stryker.config.mjs` - mutation testing settings.
 - `eslint.config.js` - deep lint rules.
 - `prettier.config.js` - formatting rules.
-- `scripts/` - Node tooling: push guards, the e2e port and Pages base-path helpers, and a GitHub
-  Actions expression evaluator, with colocated `*.test.js`.
+- `scripts/` - Node tooling: push guards, the e2e port and Pages base-path helpers, a GitHub
+  Actions expression evaluator, the test runner with its machine-wide locks and CPU summary, the
+  worker caps, the Repowise skip check, and the CI mutation scope, with colocated `*.test.js`.
 - `.husky/` - Git hooks.
 - `.claude/` - Claude Code settings, project instructions, and agent files.
 

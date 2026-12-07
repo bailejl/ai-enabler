@@ -1,5 +1,18 @@
-// Load samples taken during a test run, summarized so the worker caps can be tuned.
+// Load samples taken during a test run, summarized so the worker caps can be tuned. The load is
+// the 1-minute load average, so short runs mostly show the load from just before they started.
 export const SAMPLE_INTERVAL_MS = 2000
+
+// Samples at start, every interval, and at stop. start() returns stop(), which returns the samples.
+export const createSampler =
+  ({ readLoad, setInterval: every, clearInterval: cancel, intervalMs = SAMPLE_INTERVAL_MS }) =>
+  () => {
+    const samples = [readLoad()]
+    const timer = every(() => samples.push(readLoad()), intervalMs)
+    return () => {
+      cancel(timer)
+      return [...samples, readLoad()]
+    }
+  }
 
 export const summarizeLoad = (samples, cores) => {
   const count = samples.length
@@ -8,9 +21,9 @@ export const summarizeLoad = (samples, cores) => {
   return { count, cores, peak: Math.max(...samples), average: total / count }
 }
 
-const plural = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`
+const countedNoun = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`
 
 export const formatCpuSummary = ({ count, cores, peak, average }) =>
   count === 0
     ? `cpu: no load samples, ${cores} cores`
-    : `cpu: load peak ${peak.toFixed(2)}, avg ${average.toFixed(2)} over ${plural(count, 'sample')}, ${cores} cores`
+    : `cpu: load peak ${peak.toFixed(2)}, avg ${average.toFixed(2)} over ${countedNoun(count, 'sample')}, ${cores} cores`
