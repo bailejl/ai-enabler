@@ -1,6 +1,7 @@
 import { useReactFlow } from '@xyflow/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toExportDownload } from '../flow/projectFile.js'
+import { SAVE_MODE } from '../flow/projectStore.js'
 import { typeOf } from '../flow/projectType.js'
 import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { downloadTextFile } from './download.js'
@@ -11,7 +12,8 @@ import { useImportFlow } from './useImportFlow.js'
 // the metrics and the canvas all read it; the canvas edits and import's replacement write it.
 // `initial` is the project as opened from the store. `saveProject` (from the store) saves the
 // project after every accepted change, the canvas edits' and import's; a save is not awaited, and
-// one that fails is announced as "Not saved. <message>".
+// one that fails is announced as "Not saved. <message>". An import replaces the stored project
+// whatever another tab wrote, as Replace from file does: the user chose to replace it.
 export const useProject = ({
   initial,
   saveProject,
@@ -28,8 +30,8 @@ export const useProject = ({
     setProject(next)
   }, [])
   const onAccepted = useCallback(
-    async (next) => {
-      const saved = await saveProject(next)
+    async (next, options) => {
+      const saved = await saveProject(next, options)
       if (!saved.ok) announce(notSavedAnnouncement(saved.problems))
     },
     [saveProject, announce],
@@ -50,7 +52,7 @@ export const useProject = ({
   const applyReplacement = useCallback(
     (replacement) => {
       replaceProject(replacement)
-      onAccepted(replacement)
+      onAccepted(replacement, { mode: SAVE_MODE.replace })
       setFitRequestCount((count) => count + 1)
     },
     [replaceProject, onAccepted],

@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import { createMemoryStoreAdapter } from './memoryStoreAdapter.js'
+import { createProjectLibrary } from './projectLibrary.js'
+import { createProjectStore } from './projectStore.js'
+import { CURRENT_SCHEMA_VERSION } from './schema/version.js'
 import { makeMemoryProject } from './testHelpers.js'
 import { problem } from './diagnostics/problem.js'
+import { STORE_CODES } from './storeRevision.js'
 import {
   INITIAL_STORE_STATUS,
+  NOT_SAVED_NOTICE,
   STORE_STATUS_EVENT,
   asksBeforeLeaving,
   notSavedAnnouncement,
   reduceStoreStatus,
-  showsStoreNotice,
+  hasUnsavedWork,
+  storeNoticeText,
   storeProblemsOf,
   toStoreStatusEvent,
   trackStoredWrites,
@@ -63,23 +70,95 @@ describe('toStoreStatusEvent', () => {
   })
 })
 
-describe('showsStoreNotice', () => {
+describe('hasUnsavedWork', () => {
   const store = (persistent, storeStatus = INITIAL_STORE_STATUS) => ({ persistent, storeStatus })
 
   it('shows on every page while the browser keeps nothing', () => {
-    expect(showsStoreNotice(store(false), null)).toBe(true)
-    expect(showsStoreNotice(store(false), 'p1')).toBe(true)
+    expect(hasUnsavedWork(store(false), null)).toBe(true)
+    expect(hasUnsavedWork(store(false), 'p1')).toBe(true)
   })
 
   it('shows with a project open whose last save failed, until a save works', () => {
-    expect(showsStoreNotice(store(true, run(failed('p1'))), 'p1')).toBe(true)
-    expect(showsStoreNotice(store(true, run(failed('p1'), succeeded('p1'))), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, run(failed('p1'))), 'p1')).toBe(true)
+    expect(hasUnsavedWork(store(true, run(failed('p1'), succeeded('p1'))), 'p1')).toBe(false)
+  })
+
+  it('does not show for an out-of-date tab, or a project another tab wrote, alone', () => {
+    const outdated = run({ type: STORE_STATUS_EVENT.tabOutdated })
+    const elsewhere = run({
+      type: STORE_STATUS_EVENT.writtenElsewhere,
+      id: 'p1',
+      code: STORE_CODES.changedElsewhere,
+    })
+    expect(hasUnsavedWork(store(true, outdated), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, elsewhere), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, reduceStoreStatus(outdated, failed('p1'))), 'p1')).toBe(true)
   })
 
   it('does not show for another project, or on a page with no map, while the browser saves', () => {
-    expect(showsStoreNotice(store(true, run(failed('p2'))), 'p1')).toBe(false)
-    expect(showsStoreNotice(store(true, run(failed('p2'))), null)).toBe(false)
-    expect(showsStoreNotice(store(true), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, run(failed('p2'))), 'p1')).toBe(false)
+    expect(hasUnsavedWork(store(true, run(failed('p2'))), null)).toBe(false)
+    expect(hasUnsavedWork(store(true), 'p1')).toBe(false)
+  })
+})
+
+describe('storeNoticeText', () => {
+  const store = (storeStatus, persistent = true) => ({ persistent, storeStatus })
+  const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
+  const OUTDATED_TEXT = 'This tab is out of date. Reload the page to keep saving.'
+  const outdatedSave = (id) => ({
+    type: STORE_STATUS_EVENT.saveFailed,
+    id,
+    problems: [problem('STORE_TAB_OUTDATED')],
+  })
+
+  it('shows nothing while the tab is current and every save worked', () => {
+    expect(storeNoticeText(store(INITIAL_STORE_STATUS), 'p1')).toBeNull()
+  })
+
+  it('says "Not saved in this browser" for a failed save', () => {
+    expect(storeNoticeText(store(run(failed('p1'))), 'p1')).toBe(NOT_SAVED_NOTICE)
+    expect(NOT_SAVED_NOTICE).toBe('Not saved in this browser. Export to keep your work.')
+  })
+
+  it('says the tab is out of date on every page once a newer app takes over', () => {
+    expect(storeNoticeText(store(run(outdated)), null)).toBe(OUTDATED_TEXT)
+    expect(storeNoticeText(store(run(outdated)), 'p1')).toBe(OUTDATED_TEXT)
+  })
+
+  it('marks the tab out of date when a save reports it, and keeps the failed save', () => {
+    const state = run(outdatedSave('p1'))
+    expect(storeNoticeText(store(state), null)).toBe(OUTDATED_TEXT)
+    expect(storeNoticeText(store(state), 'p1')).toBe(`${OUTDATED_TEXT} ${NOT_SAVED_NOTICE}`)
+    expect(asksBeforeLeaving(state, 'p1')).toBe(true)
+  })
+
+  it('keeps "Not saved in this browser" after the out-of-date text in a browser that keeps nothing', () => {
+    expect(storeNoticeText(store(run(outdated), false), null)).toBe(
+      `${OUTDATED_TEXT} ${NOT_SAVED_NOTICE}`,
+    )
+  })
+
+  it('says another tab changed the open project, then "Not saved" while its save failed', () => {
+    const changed = problem('STORE_CHANGED_ELSEWHERE').message
+    const elsewhere = {
+      type: STORE_STATUS_EVENT.writtenElsewhere,
+      id: 'p1',
+      code: 'STORE_CHANGED_ELSEWHERE',
+    }
+    expect(storeNoticeText(store(run(elsewhere)), 'p1')).toBe(changed)
+    expect(storeNoticeText(store(run(elsewhere, failed('p1'))), 'p1')).toBe(
+      `${changed} ${NOT_SAVED_NOTICE}`,
+    )
+  })
+
+  it('stays out of date after a later save of the project works', () => {
+    expect(run(outdated, failed('p1'), succeeded('p1')).isOutdated).toBe(true)
+  })
+
+  it('leaves an out-of-date state unchanged when told again', () => {
+    const once = run(outdated)
+    expect(reduceStoreStatus(once, outdated)).toBe(once)
   })
 })
 
@@ -94,6 +173,17 @@ describe('asksBeforeLeaving', () => {
 
   it('does not ask for a failed save of another project', () => {
     expect(asksBeforeLeaving(run(failed('p2')), 'p1')).toBe(false)
+  })
+
+  it('does not ask for an out-of-date tab, or a project another tab wrote, alone', () => {
+    const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
+    const elsewhere = {
+      type: STORE_STATUS_EVENT.writtenElsewhere,
+      id: 'p1',
+      code: STORE_CODES.changedElsewhere,
+    }
+    expect(asksBeforeLeaving(run(outdated, elsewhere), 'p1')).toBe(false)
+    expect(asksBeforeLeaving(run(outdated, failed('p1')), 'p1')).toBe(true)
   })
 
   it('does not ask when every save worked', () => {
@@ -114,38 +204,104 @@ describe('notSavedAnnouncement', () => {
 })
 
 describe('trackStoredWrites', () => {
-  const refused = { ok: false, problems: [problem('STORE_WRITE_FAILED')] }
-  const tracked = (result) => {
+  const project = (name) => makeMemoryProject({ project: { id: 'p1', name } })
+  // A library over `adapter` that has stored and read project p1; a new id is n1.
+  const libraryWithP1 = async (adapter) => {
+    const library = createProjectLibrary(createProjectStore(adapter), { newId: () => 'n1' })
+    await library.save(project('Checkout'))
+    return library
+  }
+  const tracked = (library) => {
     const stored = []
-    const library = {
-      list: async () => 'listed',
-      save: async () => result,
-      rename: async () => result,
-      remove: async () => result,
-    }
     return { stored, library: trackStoredWrites(library, (id) => stored.push(id)) }
   }
+  // Each write, and the id it stores: an import of a file whose id is taken stores a new id.
   const CALLS = [
-    ['save', (library) => library.save(makeMemoryProject({ project: { id: 'p1' } }))],
-    ['rename', (library) => library.rename('p1', 'Payments')],
-    ['remove', (library) => library.remove('p1')],
+    ['save', (library) => library.save(project('Edited')), 'p1'],
+    ['rename', (library) => library.rename('p1', 'Payments'), 'p1'],
+    ['remove', (library) => library.remove('p1'), 'p1'],
+    [
+      'importNew',
+      (library) =>
+        library.importNew({ schemaVersion: CURRENT_SCHEMA_VERSION, ...project('Imported') }),
+      'n1',
+    ],
   ]
 
-  it.each(CALLS)('reports the project of a %s that works', async (_name, call) => {
-    const { stored, library } = tracked({ ok: true, problems: [] })
-    expect(await call(library)).toEqual({ ok: true, problems: [] })
-    expect(stored).toEqual(['p1'])
+  it.each(CALLS)('reports the project a %s stored', async (_name, call, id) => {
+    const { stored, library } = tracked(await libraryWithP1(createMemoryStoreAdapter()))
+    expect((await call(library)).ok).toBe(true)
+    expect(stored).toEqual([id])
   })
 
   it.each(CALLS)('reports nothing for a %s the store refused', async (_name, call) => {
-    const { stored, library } = tracked(refused)
-    expect(await call(library)).toBe(refused)
+    const adapter = createMemoryStoreAdapter()
+    await libraryWithP1(adapter)
+    // double-waiver: B1 - the adapter fronts the IndexedDB connection; fault injected at the port
+    const refusing = {
+      ...adapter,
+      put: () => Promise.reject(new Error('quota')),
+      remove: () => Promise.reject(new Error('quota')),
+    }
+    const library = createProjectLibrary(createProjectStore(refusing))
+    await library.open('p1')
+    const { stored, library: watched } = tracked(library)
+    expect((await call(watched)).ok).toBe(false)
     expect(stored).toEqual([])
   })
 
   it('passes every other call through', async () => {
-    const { stored, library } = tracked(refused)
-    expect(await library.list()).toBe('listed')
+    const { stored, library } = tracked(await libraryWithP1(createMemoryStoreAdapter()))
+    expect((await library.list()).projects.map(({ id }) => id)).toEqual(['p1'])
     expect(stored).toEqual([])
+  })
+})
+
+describe('a project another tab changed', () => {
+  const store = (storeStatus) => ({ persistent: true, storeStatus })
+  const elsewhere = (id, code) => ({ type: STORE_STATUS_EVENT.writtenElsewhere, id, code })
+  const opened = (id) => ({ type: STORE_STATUS_EVENT.projectOpened, id })
+  const CHANGED =
+    'This project was changed in another tab. Reload the page to see the latest version.'
+  const DELETED = 'This project was deleted in another tab. Export to keep this copy.'
+
+  it('says so with that project open, and nowhere else', () => {
+    const state = run(elsewhere('p1', STORE_CODES.changedElsewhere))
+    expect(storeNoticeText(store(state), 'p1')).toBe(CHANGED)
+    expect(storeNoticeText(store(state), 'p2')).toBeNull()
+    expect(storeNoticeText(store(state), null)).toBeNull()
+  })
+
+  it('says a deleted project was deleted, and to export it', () => {
+    const state = run(elsewhere('p1', STORE_CODES.deletedElsewhere))
+    expect(storeNoticeText(store(state), 'p1')).toBe(DELETED)
+  })
+
+  it('says so after a save refused for it, which also asks before leaving', () => {
+    const refused = {
+      type: STORE_STATUS_EVENT.saveFailed,
+      id: 'p1',
+      problems: [problem('STORE_CHANGED_ELSEWHERE')],
+    }
+    const state = run(refused)
+    expect(storeNoticeText(store(state), 'p1')).toBe(`${CHANGED} ${NOT_SAVED_NOTICE}`)
+    expect(asksBeforeLeaving(state, 'p1')).toBe(true)
+  })
+
+  it('clears when the project is opened again or a save of it works', () => {
+    const marked = elsewhere('p1', STORE_CODES.changedElsewhere)
+    expect(run(marked, opened('p1'))).toEqual(INITIAL_STORE_STATUS)
+    expect(run(marked, succeeded('p1'))).toEqual(INITIAL_STORE_STATUS)
+  })
+
+  it('ignores an event with an unknown code, and an opened project it never marked', () => {
+    expect(run(elsewhere('p1', 'NOPE'))).toBe(INITIAL_STORE_STATUS)
+    expect(run(opened('p1'))).toBe(INITIAL_STORE_STATUS)
+  })
+
+  it('keeps the out-of-date notice first', () => {
+    const outdated = { type: STORE_STATUS_EVENT.tabOutdated }
+    const state = run(elsewhere('p1', STORE_CODES.changedElsewhere), outdated)
+    expect(storeNoticeText(store(state), 'p1')).toBe(problem('STORE_TAB_OUTDATED').message)
   })
 })

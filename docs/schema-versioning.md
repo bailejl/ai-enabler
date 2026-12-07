@@ -27,7 +27,7 @@ Schema 0.1.0 adds the optional top-level `modifiedBy: { tool, at }`, written by 
 Schema 0.2.0 adds the required `project.type`, `"software"` or `"office"`, fixed when the project is created.
 
 - A 0.2.0 file with a missing type, a type that is not a string, or an unknown value is a problem (`FILE_PROJECT_TYPE_INVALID`). The message never holds the value; it goes in `untrusted.value`.
-- The 0.1.0 to 0.2.0 hop sets `type: "software"` and keeps every other field, so a 0.0.0 or 0.1.0 file opens as software. The hop keeps its own `PRE_0_2_0_PROJECT_TYPE` literal and never reads the app's default type, so a later default change cannot rewrite old files.
+- The 0.1.0 to 0.2.0 hop sets `type: "software"` and keeps every other field, so a 0.0.0 or 0.1.0 file opens as software. The hop keeps its own `UNTYPED_PROJECT_TYPE` literal and never reads the app's default type, so a later default change cannot rewrite old files.
 
 ## Bump levels
 
@@ -58,7 +58,8 @@ A version that adds an optional field also gets a second fixture with the field 
 6. Update `public/llms.txt` for the new version. A new writable field also needs a command, an MCP tool argument and an `llms.txt` entry (the Definition of Done rule in `.claude/CLAUDE.md`).
 7. Run `npm run build:plugin`. It rebuilds `plugin/server/aie-mcp.js` and copies the schema to `plugin/schema/`, emptying that folder first so the old version does not linger. Commit the result, because CI runs `npm run check:plugin`.
 8. On a major bump, update `Supported schema major` in `plugin/skills/aie-guide/SKILL.md` and `plugin/skills/aie-review/SKILL.md`. `mcp/plugin-manifest.test.js` checks that they match the schema.
-9. Run `npm test`. The registry and fixture checks in `upgrades.test.js` fail if a released version has no fixture or no upgrade path to current.
+9. Map the new version in `DATABASE_VERSION_FOR_SCHEMA` in `src/flow/storeLayout.js`, one higher than the last. Opening the higher database version closes it in every tab left open from an older build, which then tells the user it is out of date instead of saving files that drop the new fields. The bump is one way: an older build cannot open the database once a newer one has, so a deploy that carries it cannot be rolled back without losing access to stored projects until the next deploy. `storeLayout.test.js` fails when the entry is missing or not higher.
+10. Run `npm test`. The registry and fixture checks in `upgrades.test.js` fail if a released version has no fixture or no upgrade path to current.
 
 ## Expected snapshots
 

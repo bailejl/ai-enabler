@@ -18,7 +18,7 @@ describe('memory store adapter', () => {
     entry.name = 'Changed'
     const [listed] = await adapter.listIndex()
     listed.name = 'Changed again'
-    expect(await adapter.listIndex()).toEqual([{ ...entry, name: 'Alpha' }])
+    expect(await adapter.listIndex()).toEqual([{ ...entry, name: 'Alpha', revision: 1 }])
   })
 })
 

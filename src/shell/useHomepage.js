@@ -11,6 +11,7 @@ import {
 } from '../flow/homeFlow.js'
 import { projectHref } from '../flow/homepageView.js'
 import { importNotices } from '../flow/importFlow.js'
+import { SAVE_MODE } from '../flow/projectStore.js'
 import { toRejection } from '../flow/problemsView.js'
 import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { report } from './diagnostics.js'
@@ -27,7 +28,7 @@ import { readImport, useImportFlow } from './useImportFlow.js'
  * @param {{ announce: (text: string) => void }} options
  */
 export const useHomepage = ({ announce }) => {
-  const { status, library } = useStore()
+  const { status, library, otherTabWriteCount } = useStore()
   const [state, setState] = useState(INITIAL_HOME_STATE)
   const latestState = useRef(state)
   const dispatch = useCallback((event) => {
@@ -57,6 +58,10 @@ export const useHomepage = ({ announce }) => {
     loadList(sort)
   }, [status, sort, loadList])
   const reload = useCallback(() => loadList(latestState.current.sort), [loadList])
+  // Another tab's write reloads the list, so a card never shows a project as it was.
+  useEffect(() => {
+    if (otherTabWriteCount > 0) reload()
+  }, [otherTabWriteCount, reload])
 
   const pending = useRef(false)
   // Runs one card action at a time; one asked for while another is pending is dropped.
@@ -164,13 +169,18 @@ export const useHomepage = ({ announce }) => {
 
   // A card's "Replace from file": the shared import flow, with the card as the project it replaces.
   // The file's map is saved under the card's id, which also repairs a card that cannot be opened.
+  // A menu pick only names the card; the card is bound when its file is chosen, so a later pick
+  // whose picker is still open or was closed does not take over a file that is still loading.
+  const pickedTarget = useRef({ target: null, focus: null })
   const replaceTarget = useRef(null)
   const replaceFocusRef = useRef(null)
   const getReplaceTarget = useCallback(() => replaceTarget.current, [])
   const saveReplacement = useCallback(
     async (replacement) => {
       const { id } = replacement.project
-      const saved = await library.save(replacement)
+      // Replace from file is the user's call over whatever is stored, but never brings back a
+      // project deleted in another tab.
+      const saved = await library.save(replacement, { mode: SAVE_MODE.replace })
       if (!saved.ok) {
         announce(notSavedAnnouncement(saved.problems))
         failed(id, saved.problems)
@@ -190,14 +200,15 @@ export const useHomepage = ({ announce }) => {
   })
   // Called as the card's menu hands focus back to its button, so focus returns there afterwards.
   const chooseReplaceTarget = useCallback((id, name, type) => {
-    replaceTarget.current = { id, name, type }
-    replaceFocusRef.current = document.activeElement
+    pickedTarget.current = { target: { id, name, type }, focus: document.activeElement }
   }, [])
 
   // A file chosen for a card replaces the homepage import's outcome line, and the reverse.
   const { resetImport, importFile } = replaceFlow
   const replaceFromFile = useCallback(
     (file) => {
+      replaceTarget.current = pickedTarget.current.target
+      replaceFocusRef.current = pickedTarget.current.focus
       dispatch({ type: HOME_EVENT.importDismissed })
       return importFile(file)
     },

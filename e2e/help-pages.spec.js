@@ -54,7 +54,9 @@ test('Projects help says how saving works', async ({ page }) => {
   await expect(body).toContainText(
     'Projects save automatically in this browser after every change.',
   )
-  await expect(body).toContainText('With one project open in two tabs, the last change wins.')
+  await expect(body).toContainText(
+    'With one project open in two tabs, a tab that falls behind asks you to reload before it saves again.',
+  )
   await expect(body).toContainText(
     "Clearing this site's data deletes its projects. Export to keep a copy.",
   )

@@ -11,8 +11,11 @@ import {
   cardItems,
   cardLink,
   chooseAction,
+  deleteDialog,
+  deleteProject,
   menuButton,
   projectsRegion,
+  renameProject,
   storageProblems,
 } from './home.js'
 import { FILES_STORE, abortFileWrites, readIndex, readStored, seedProjects } from './store.js'
@@ -303,17 +306,6 @@ test.describe('card actions', () => {
     ['c', 'C', '2026-11-20T10:00:00.000Z'],
   ]
   const renameDialog = (page) => page.getByRole('dialog', { name: 'Rename project' })
-  const renameTo = async (page, from, to) => {
-    await chooseAction(page, from, 'Rename')
-    await renameDialog(page).getByLabel('Project name').fill(to)
-    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
-  }
-  const deleteDialog = (page, name) =>
-    page.getByRole('dialog', { name: `Delete ${name}? This can't be undone.` })
-  const deleteAndConfirm = async (page, name) => {
-    await chooseAction(page, name, 'Delete')
-    await deleteDialog(page, name).getByRole('button', { name: 'Delete' }).click()
-  }
 
   test('the card menu works by keyboard', async ({ page, diagnostics }) => {
     diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
@@ -376,7 +368,7 @@ test.describe('card actions', () => {
   test('renaming to a blank name is rejected', async ({ page, diagnostics }) => {
     diagnostics.expect(['STORE_PROJECT_NOT_FOUND', 'FILE_PROJECT_NAME_EMPTY'])
     await openHomeWith(page, CHECKOUT)
-    await renameTo(page, 'Checkout', '')
+    await renameProject(page, 'Checkout', '')
     await expect(renameDialog(page)).toContainText(problem('FILE_PROJECT_NAME_EMPTY').message)
     await expect(cardNames(page)).toHaveText(['Checkout'])
   })
@@ -418,7 +410,7 @@ test.describe('card actions', () => {
   test('deleting asks first and moves focus to the next card', async ({ page, diagnostics }) => {
     diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
     await openHomeWith(page, ABC)
-    await deleteAndConfirm(page, 'B')
+    await deleteProject(page, 'B')
     await expect(cardNames(page)).toHaveText(['A', 'C'])
     await expect(announcer(page)).toHaveText('Deleted B')
     await expect(cardLink(page, 'C')).toBeFocused()
@@ -427,14 +419,14 @@ test.describe('card actions', () => {
   test('deleting the last card moves focus to the previous one', async ({ page, diagnostics }) => {
     diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
     await openHomeWith(page, ABC.slice(0, 2))
-    await deleteAndConfirm(page, 'B')
+    await deleteProject(page, 'B')
     await expect(cardLink(page, 'A')).toBeFocused()
   })
 
   test('deleting the only project moves focus to New project', async ({ page, diagnostics }) => {
     diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
     await openHomeWith(page, ABC.slice(0, 1))
-    await deleteAndConfirm(page, 'A')
+    await deleteProject(page, 'A')
     await expect(projectsRegion(page)).toContainText(EMPTY_TEXT)
     await expect(page.getByRole('button', { name: 'New project' })).toBeFocused()
   })
@@ -451,7 +443,7 @@ test.describe('card actions', () => {
   })
 
   const REFUSED = [
-    ['delete', (page) => deleteAndConfirm(page, 'A')],
+    ['delete', (page) => deleteProject(page, 'A')],
     ['duplicate', (page) => chooseAction(page, 'A', 'Duplicate')],
   ]
   for (const [action, run] of REFUSED) {
@@ -498,7 +490,7 @@ test.describe('card actions', () => {
       await starterRecordAs('a', { name: 'A', modifiedAt: '2026-11-22T10:00:00.000Z' }),
     ])
     await page.reload()
-    await renameTo(page, 'A', 'A2')
+    await renameProject(page, 'A', 'A2')
     await expect(renameDialog(page)).toContainText(problem('STORE_WRITE_FAILED').message)
     await expect(renameDialog(page).getByLabel('Project name')).toHaveValue('A2')
     await expect(cardNames(page)).toHaveText(['A'])
@@ -530,7 +522,7 @@ test.describe('card actions', () => {
   test('a project that cannot be opened can still be deleted', async ({ page, diagnostics }) => {
     diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
     await seedBroken(page)
-    await deleteAndConfirm(page, 'Broken')
+    await deleteProject(page, 'Broken')
     await expect(cardItems(page)).toHaveCount(0)
     await page.goto('/#/projects/broken')
     await expect(page.getByRole('heading', { level: 1, name: 'Project not found' })).toBeVisible()
@@ -687,6 +679,39 @@ test.describe('replacing a card from a file', () => {
       ({ record }) => record.code === 'STORE_WRITE_FAILED',
     )
     expect(failures).toHaveLength(1)
+  })
+
+  // Holds every file read until the page calls window.releaseFileReads(), as a slow disk would.
+  const holdFileReads = () => {
+    const read = Blob.prototype.text
+    const gate = {}
+    const released = new Promise((resolve) => {
+      gate.release = resolve
+    })
+    window.releaseFileReads = () => gate.release()
+    Blob.prototype.text = new Proxy(read, {
+      apply: async (target, blob, args) => {
+        await released
+        return Reflect.apply(target, blob, args)
+      },
+    })
+  }
+
+  test('a file still loading replaces the card it was chosen for, not one picked after it', async ({
+    page,
+    diagnostics,
+  }) => {
+    diagnostics.expect(['STORE_PROJECT_NOT_FOUND'])
+    await page.addInitScript(holdFileReads)
+    await openHomeWith(page, [...CHECKOUT, ['p2', 'Invoices', '2026-11-21T10:00:00.000Z']])
+    await replaceWith(page, 'Checkout', await fileNamed('Payments'))
+    // The second card's file picker opens and is closed with no file chosen.
+    await chooseAction(page, 'Invoices', 'Replace from file')
+    await page.evaluate(() => window.releaseFileReads())
+    await expect(confirm(page)).toHaveAccessibleName('Replace Checkout with Payments?')
+    await confirm(page).getByRole('button', { name: 'Replace map' }).click()
+    await expect(cardLink(page, 'Payments')).toHaveAttribute('href', '#/projects/p1')
+    await expect(cardLink(page, 'Invoices')).toHaveAttribute('href', '#/projects/p2')
   })
 })
 
