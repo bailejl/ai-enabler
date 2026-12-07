@@ -134,7 +134,7 @@ describe('runTests', () => {
         record('spawn')
         return outcome
       },
-      interruptedBy: () => 'SIGTERM',
+      interruptedBy: () => null,
     }
     return { deps, events, lock }
   }
@@ -177,9 +177,38 @@ describe('runTests', () => {
     const { deps, events } = setup({
       acquired: { acquired: false, reason: 'aborted', holderPid: 7 },
     })
-    expect(await runTests(deps)).toBe(143)
+    expect(await runTests({ ...deps, interruptedBy: () => 'SIGTERM' })).toBe(143)
     expect(events).not.toContain('spawn')
     expect(events.some((event) => event.startsWith('write cpu:'))).toBe(false)
+  })
+
+  test('a signal after the lock is taken but before the child starts runs nothing', async () => {
+    const { deps, events } = setup()
+    expect(await runTests({ ...deps, interruptedBy: () => 'SIGHUP' })).toBe(129)
+    expect(events).not.toContain('spawn')
+    expect(events.at(-1)).toBe('release')
+  })
+
+  test('a lock that cannot be taken reports why and runs nothing', async () => {
+    const { deps, events } = setup()
+    const acquire = async () => {
+      throw new Error('EACCES: permission denied')
+    }
+    expect(await runTests({ ...deps, lock: { ...deps.lock, acquire } })).toBe(1)
+    expect(events).toEqual([
+      'write test-run: could not take the e2e test lock at /locks/aie-e2e.lock: EACCES: permission denied',
+    ])
+  })
+
+  test('a failed release is reported and keeps the exit code', async () => {
+    const { deps, events } = setup({ outcome: { code: 4, signal: null } })
+    const release = () => {
+      throw new Error('EBUSY')
+    }
+    expect(await runTests({ ...deps, lock: { ...deps.lock, release } })).toBe(4)
+    expect(events.at(-1)).toBe(
+      'write test-run: could not release the e2e test lock at /locks/aie-e2e.lock: EBUSY',
+    )
   })
 
   test('an aborted wait with no recorded signal exits as SIGINT', async () => {
@@ -218,14 +247,16 @@ const CLI_PATH = fileURLToPath(new URL('./test-run-cli.js', import.meta.url))
 const CPU_LINE = /^cpu: load peak \d+\.\d\d, avg \d+\.\d\d over (\d+) samples?, \d+ cores$/m
 
 const root = { path: '' }
-beforeEach(() => {
-  root.path = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
-})
 const spawned = []
-afterEach(() => {
-  spawned.splice(0).forEach((child) => child.kill('SIGKILL'))
-  rmSync(root.path, { recursive: true, force: true })
-})
+const useCliFixture = () => {
+  beforeEach(() => {
+    root.path = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
+  })
+  afterEach(() => {
+    spawned.splice(0).forEach((child) => child.kill('SIGKILL'))
+    rmSync(root.path, { recursive: true, force: true })
+  })
+}
 
 const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root.path, ...extra })
 const e2eLock = () => join(root.path, `aie-e2e-${process.getuid()}.lock`)
@@ -266,6 +297,8 @@ const waitFor = async (check, timeoutMs = 10_000) => {
 }
 
 describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
+  useCliFixture()
+
   test('prints one cpu line on stderr and keeps the exit code', () => {
     const result = runSync(['--', ...nodeArgs('process.exit(2)')])
     expect(result.status).toBe(2)
@@ -346,18 +379,27 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
   test('forwards SIGTERM and releases the lock only after the child exits', async () => {
     const started = marker('started')
     const got = marker('got-sigterm')
+    const exitNow = marker('exit-now')
+    // The child exits by SIGTERM only once the test writes exit-now, and gives up after 15 s so a
+    // failed run never leaves it behind.
     const script = [
       "const fs = require('fs')",
-      `process.on('SIGTERM', () => { fs.writeFileSync(${JSON.stringify(got)}, '');`,
-      "  setTimeout(() => { process.removeAllListeners('SIGTERM'); process.kill(process.pid, 'SIGTERM') }, 400) })",
+      'const deadline = Date.now() + 15000',
+      `process.on('SIGTERM', () => { fs.writeFileSync(${JSON.stringify(got)}, '')`,
+      '  const poll = setInterval(() => {',
+      `    if (fs.existsSync(${JSON.stringify(exitNow)}) || Date.now() > deadline) {`,
+      "      clearInterval(poll); process.removeAllListeners('SIGTERM'); process.kill(process.pid, 'SIGTERM')",
+      '    }',
+      '  }, 20) })',
       `fs.writeFileSync(${JSON.stringify(started)}, '')`,
-      'setInterval(() => {}, 1000)',
+      'setTimeout(() => process.exit(3), 15000)',
     ].join('\n')
     const run = runAsync(['--lock', 'e2e', '--', ...nodeArgs(script)])
     await waitFor(() => existsSync(started))
     run.child.kill('SIGTERM')
     await waitFor(() => existsSync(got))
     expect(existsSync(e2eLock())).toBe(true)
+    writeFileSync(exitNow, '')
     const result = await run.done
     expect(result.status).toBe(143)
     expect(existsSync(e2eLock())).toBe(false)

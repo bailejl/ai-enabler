@@ -290,6 +290,42 @@ describe('with a lock directory', () => {
       expect(pidIn(`${dirFor()}.takeover`)).toBe(`${OTHER}\n`)
     })
 
+    test('keeps a guard whose owner is still alive, however old', async () => {
+      writeLock(dirFor(), DEAD)
+      writeLock(`${dirFor()}.takeover`, OTHER)
+      const ageOf = (path) => (path.endsWith('.takeover') ? GUARD_STALE_MS : 0)
+      const result = await acquire({ ageOf, timeoutMs: 0 })
+      expect(result).toMatchObject({ acquired: false, reason: LOCK_FAILURE.TIMEOUT })
+      expect(pidIn(`${dirFor()}.takeover`)).toBe(`${OTHER}\n`)
+    })
+
+    test('a lock that always reads as free still waits and times out', async () => {
+      // mkdir keeps failing with EEXIST while the lock can't be read, like a dangling symlink.
+      mkdirSync(dirFor())
+      const vanishing = () => {
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+      }
+      const sleep = vi.fn(async () => {})
+      const { now, clock } = fakeClock()
+      const result = await acquire({
+        ageOf: vanishing,
+        now,
+        sleep: async (ms) => {
+          clock.time += ms
+          await sleep()
+        },
+        timeoutMs: 3000,
+        pollMs: 1000,
+      })
+      expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: null })
+      expect(sleep).toHaveBeenCalledTimes(3)
+    })
+
+    test('rethrows errors other than an existing lock', async () => {
+      const missingParent = join(baseRoot.path, 'missing', 'x.lock')
+      await expect(acquire({ dir: missingParent })).rejects.toMatchObject({ code: 'ENOENT' })
+    })
+
     test('times out once elapsed time reaches the timeout, measured from the start', async () => {
       writeLock(dirFor(), OTHER)
       const { now, sleep, clock } = fakeClock()

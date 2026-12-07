@@ -107,12 +107,19 @@ export const holderState = ({ dir, isAlive, ageOf, graceMs }) => {
 
 // Only the run holding the takeover guard may clear a stale lock, and it re-checks first, so a
 // lock another waiter has just created is never removed. The guard names its owner, so a run
-// whose stale guard was cleared and re-taken never removes the new owner's guard.
+// whose stale guard was cleared and re-taken never removes the new owner's guard. A guard is
+// cleared only when it is old and its owner is gone; the next poll then tries to take it.
+const guardIsAbandoned = ({ guard, isAlive, ageOf }) => {
+  const guardAge = safeAge(ageOf, guard)
+  if (guardAge === null || guardAge < GUARD_STALE_MS) return false
+  const owner = readPid(guard)
+  return owner === null || !isAlive(owner)
+}
+
 const takeOver = ({ dir, pid, isAlive, ageOf, graceMs, beforeTakeover }) => {
   const guard = `${dir}.takeover`
   if (!tryCreate(guard, pid)) {
-    const guardAge = safeAge(ageOf, guard)
-    if (guardAge !== null && guardAge >= GUARD_STALE_MS) tryRemoveDir(guard)
+    if (guardIsAbandoned({ guard, isAlive, ageOf })) tryRemoveDir(guard)
     return
   }
   try {
@@ -167,8 +174,11 @@ export const acquireLock = async ({
     }
     if (tryCreate(dir, pid)) return { acquired: true }
     const holder = holderState({ dir, isAlive, ageOf, graceMs })
-    if (holder.state === HOLDER.FREE) continue
-    if (holder.state === HOLDER.STALE) {
+    if (holder.state === HOLDER.FREE) {
+      // Released between the mkdir and the read: retry once now, then wait like any other poll,
+      // so a path that never resolves can't spin without yielding or timing out.
+      if (tryCreate(dir, pid)) return { acquired: true }
+    } else if (holder.state === HOLDER.STALE) {
       takeOver({ dir, pid, isAlive, ageOf, graceMs, beforeTakeover })
       if (tryCreate(dir, pid)) return { acquired: true }
     } else if (!waiting) {

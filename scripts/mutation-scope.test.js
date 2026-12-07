@@ -62,6 +62,7 @@ beforeEach(() => {
   fixture.dir = mkdtempSync(join(tmpdir(), 'aie-mutation-scope-'))
   mkdirSync(join(fixture.dir, 'scripts'))
   writeFileSync(join(fixture.dir, 'scripts', 'kept.js'), '')
+  writeFileSync(join(fixture.dir, 'scripts', 'other.js'), '')
 })
 afterEach(() => {
   rmSync(fixture.dir, { recursive: true, force: true })
@@ -77,8 +78,11 @@ const writeReport = (content) => {
 
 describe('mutation-scope CLI', () => {
   test('scope prints existing mutable files comma-separated', () => {
-    const result = runCli(['scope'], 'scripts/kept.js\nscripts/kept.test.js\nscripts/gone.js\n')
-    expect(result).toMatchObject({ status: 0, stdout: 'scripts/kept.js' })
+    const result = runCli(
+      ['scope'],
+      'scripts/kept.js\nscripts/kept.test.js\nscripts/gone.js\nscripts/other.js\n',
+    )
+    expect(result).toMatchObject({ status: 0, stdout: 'scripts/kept.js,scripts/other.js' })
   })
 
   test('scope prints nothing when no source files changed', () => {

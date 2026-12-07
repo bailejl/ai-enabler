@@ -25,7 +25,12 @@ const spawnChild = (command, args) =>
   new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'inherit' })
     state.child = child
-    child.once('error', (error) => resolve({ error }))
+    // 'error' with no pid means the spawn failed. A later 'error' (a failed kill) is not the end
+    // of the child, so the run keeps waiting for 'exit'.
+    child.on('error', (error) => {
+      if (child.pid === undefined) resolve({ error })
+      else writeStderr(`test-run: ${error.message}\n`)
+    })
     child.once('exit', (code, signal) => resolve({ code, signal }))
   })
 

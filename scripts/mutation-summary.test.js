@@ -48,6 +48,12 @@ describe('mutationSummary', () => {
     )
   })
 
+  test('lists every changed file on its own line', () => {
+    expect(mutationSummary({ files: ['a.js', 'b.js'], report: null })).toBe(
+      `${HEADING}\n\n- \`a.js\`\n- \`b.js\`\n\nNo Stryker report was produced.\n`,
+    )
+  })
+
   test('shows n/a when no mutant was scored', () => {
     expect(
       mutationSummary({ files: ['scripts/x.js'], report: reportOf(['CompileError']) }),

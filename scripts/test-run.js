@@ -48,6 +48,25 @@ export const giveUpMessage = ({ name, holderPid, timeoutMs, dir }) =>
   `gave up waiting for the ${name} test lock held by ${holderText(holderPid)} after ${timeoutMs} ms; ` +
   `lock: ${dir}`
 
+const acquireOrFailure = async (lock, onWait) => {
+  try {
+    return await lock.acquire(onWait)
+  } catch (error) {
+    return { acquired: false, error }
+  }
+}
+
+// A failed release must not replace the tests' exit code; it is reported instead.
+const releaseQuietly = (lock, write) => {
+  try {
+    lock.release()
+  } catch (error) {
+    write(
+      `test-run: could not release the ${lock.name} test lock at ${lock.dir}: ${error.message}\n`,
+    )
+  }
+}
+
 const runChild = async (spawnChild, command, args) => {
   try {
     return await spawnChild(command, args)
@@ -59,7 +78,7 @@ const runChild = async (spawnChild, command, args) => {
 // lock: null, or { name, dir, timeoutMs, acquire(onWait), release() }.
 // startSampler() starts load sampling and returns stop(), which returns the samples.
 // spawnChild(command, args) resolves { code, signal } or { error }.
-// interruptedBy() names the signal that stopped a lock wait.
+// interruptedBy() names the signal received so far, or null.
 export const runTests = async ({
   command,
   args,
@@ -71,9 +90,15 @@ export const runTests = async ({
   interruptedBy,
 }) => {
   if (lock) {
-    const result = await lock.acquire((holderPid) =>
+    const result = await acquireOrFailure(lock, (holderPid) =>
       write(`${waitMessage({ ...lock, holderPid })}\n`),
     )
+    if (result.error) {
+      write(
+        `test-run: could not take the ${lock.name} test lock at ${lock.dir}: ${result.error.message}\n`,
+      )
+      return GENERIC_FAILURE
+    }
     if (!result.acquired && result.reason === LOCK_FAILURE.ABORTED) {
       return exitCodeOf({ signal: interruptedBy() ?? 'SIGINT' })
     }
@@ -83,6 +108,9 @@ export const runTests = async ({
     }
   }
   try {
+    // A signal that lands after the lock is taken but before the child starts still stops the run.
+    const interrupted = interruptedBy()
+    if (interrupted) return exitCodeOf({ signal: interrupted })
     const stop = startSampler()
     const outcome = await runChild(spawnChild, command, args)
     const samples = stop()
@@ -93,6 +121,6 @@ export const runTests = async ({
     write(`${formatCpuSummary(summarizeLoad(samples, cores))}\n`)
     return exitCodeOf(outcome)
   } finally {
-    if (lock) lock.release()
+    if (lock) releaseQuietly(lock, write)
   }
 }
