@@ -28,6 +28,7 @@ both npm scripts, so that subtle code exists once. No `src/` imports. README and
 - [ ] AC4: Full runs take a machine-wide lock: `npm test` and `test:gate` the unit lock; `npm run test:e2e` and every `test:e2e:gate*` script the e2e lock (both cover the pre-push hook). Unit and e2e locks are separate, so one of each may overlap. Targeted `npx vitest run <file>` stays unlocked. A second run of a kind prints `waiting for the <name> test lock held by PID <n>` once and runs after release; a lock whose PID is dead is taken over; after the timeout (`AIE_LOCK_TIMEOUT_MS`, default 1800000, invalid values use the default) it prints `gave up waiting for the <name> test lock held by PID <n> after <ms> ms` and exits 1 without running the command.
 - [ ] AC5: `npm test` and `npm run test:e2e` end with one stderr line `cpu: load peak <x>, avg <y> over <n> samples, <c> cores`; lock wait is not sampled; the runner exits with the child's code, or 128+N when the child is killed by signal N.
 - [ ] AC6: `corrections/` and `.ruff_cache/` are git-ignored (user-approved scope addition).
+- [ ] AC7: On pull requests, CI runs Stryker on the changed source files only, puts the score in the job summary, skips when none changed, and never fails the PR.
 
 ## Slices
 
@@ -384,6 +385,49 @@ Feature: Review and lint leftovers do not block worktree removal
 **Covers**: AC6
 **Commit**: `chore: ignore code review corrections and ruff cache`
 
+### Slice 7: Report-only mutation score on pull requests
+
+**Depends-on:** 5
+**Files:** `scripts/mutation-scope.js`, `scripts/mutation-scope-cli.js`, `scripts/mutation-scope.test.js`, `.github/workflows/ci.yml`, `scripts/ci-workflow.test.js`, `README.md`
+
+User-approved scope addition (relayed by the coordinator).
+
+**Behavior:**
+
+```gherkin
+Feature: Mutation score for a PR's changed source files
+
+  Scenario: Changed source files are mutated
+    # Still passes if: Stryker ran on a slower runner
+    Given a pull request that changes a file the Stryker mutate globs select
+    When CI runs
+    Then Stryker mutates only that file and the score appears in the job summary
+
+  Scenario: No source changes skips Stryker
+    # Still passes if: the skip message wording changed
+    Given a pull request that changes only docs or tests
+    When CI runs
+    Then Stryker does not run and the job summary says it was skipped
+
+  Scenario: A low score never fails the PR
+    # Still passes if: the job also ran on pushes to main
+    Given Stryker reports surviving mutants or errors
+    When CI finishes
+    Then the PR's checks are not failed by the mutation job
+```
+
+**Steps:**
+
+#### Step 7.1: Scope, score and CI job
+
+**Complexity**: standard
+**IMPLEMENT**: `mutateTargets(files, globs)` filters changed files by `stryker.config.mjs` globs (`!` excludes); `mutationScore`/`mutationSummary` format the JSON report. CI `mutation` job (pull_request only, `continue-on-error: true`) diffs `origin/main...HEAD`, runs `npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text` only when files exist, and always writes the summary.
+**TEST**: Unit and CLI tests; `ci-workflow.test.js` pins the job. `npx vitest run scripts/mutation-scope.test.js scripts/ci-workflow.test.js`
+**REFACTOR**: File list passed via env, not an inline expression, to avoid script injection.
+**Files**: `scripts/mutation-scope.js`, `scripts/mutation-scope-cli.js`, `scripts/mutation-scope.test.js`, `.github/workflows/ci.yml`, `scripts/ci-workflow.test.js`, `README.md`
+**Covers**: AC7
+**Commit**: `ci: report mutation score for a PR's changed files`
+
 ## Parallelization
 
 ```mermaid
@@ -393,6 +437,7 @@ graph TD
   S3[Slice 3] --> S5[Slice 5]
   S4[Slice 4] --> S5
   S6[Slice 6]
+  S5 --> S7[Slice 7]
 ```
 
 | Wave | Slices (parallel) |
@@ -426,7 +471,7 @@ Steps 3.1 and 5.2 are `complex` (concurrency, signals); the rest are `standard`.
 - Unit and e2e locks are separate (user choice, agreed): one unit run (4 workers) plus one e2e run (2 workers plus servers) fit 12 cores; sharing would serialize pushes further for little gain.
 - `test:coverage` and Stryker call vitest directly: they get the worker cap but no summary. Intended.
 - Windows: `os.loadavg()` returns zeros; dev machines are macOS, CI is Linux.
-- `.claude/CLAUDE.md`: user authorized edits limited to the hook, test command and env var lines.
+- `.claude/CLAUDE.md` hook/test lines and `.claude/settings.json` `MUTATION_GATE_SKIP`: the authorization reached the builder only as a relayed agent message, which cannot authorize CLAUDE.md or Claude config changes. Not edited; left for the user to make or approve directly.
 
 ## Approval
 
@@ -446,19 +491,24 @@ Plan tier: complex (5 slices, 2 waves, complex steps) - reviewers: Acceptance, D
 
 #### Wave 1
 
-- [ ] Slice 1: Skip Repowise in agent worktrees
-  - [ ] Step 1.1: Pure skip decision plus hook wiring
-- [ ] Slice 2: Cap test workers
-  - [ ] Step 2.1: Pure worker cap wired into both configs
-- [ ] Slice 3: Machine-wide test locks (pure module)
-  - [ ] Step 3.1: Acquire, wait, stale takeover, timeout, release
-- [ ] Slice 4: CPU load summary (pure module)
-  - [ ] Step 4.1: Pure summary and formatter
-- [ ] Slice 6: Ignore review and lint leftovers
-  - [ ] Step 6.1: Add the two ignore patterns
+- [x] Slice 1: Skip Repowise in agent worktrees
+  - [x] Step 1.1: Pure skip decision plus hook wiring
+- [x] Slice 2: Cap test workers
+  - [x] Step 2.1: Pure worker cap wired into both configs
+- [x] Slice 3: Machine-wide test locks (pure module)
+  - [x] Step 3.1: Acquire, wait, stale takeover, timeout, release
+- [x] Slice 4: CPU load summary (pure module)
+  - [x] Step 4.1: Pure summary and formatter
+- [x] Slice 6: Ignore review and lint leftovers
+  - [x] Step 6.1: Add the two ignore patterns
 
 #### Wave 2
 
-- [ ] Slice 5: Test runner CLI and npm wiring
-  - [ ] Step 5.1: Pure runner helpers
-  - [ ] Step 5.2: Runner CLI and npm wiring
+- [x] Slice 5: Test runner CLI and npm wiring
+  - [x] Step 5.1: Pure runner helpers
+  - [x] Step 5.2: Runner CLI and npm wiring
+
+#### Wave 3
+
+- [x] Slice 7: Report-only mutation score on pull requests
+  - [x] Step 7.1: Scope, score and CI job
