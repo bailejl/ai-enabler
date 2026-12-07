@@ -793,6 +793,6 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 6
 
-- [ ] Slice 7: Usage and changelog
+- [x] Slice 7: Usage and changelog
   - [x] Step 7.1: Usage per N14 state
-  - [ ] Step 7.2: Changelog
+  - [x] Step 7.2: Changelog
