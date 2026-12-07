@@ -57,26 +57,27 @@ describe('parseFileList', () => {
 })
 
 const CLI_PATH = fileURLToPath(new URL('./mutation-scope-cli.js', import.meta.url))
-const fixture = { dir: '' }
-beforeEach(() => {
-  fixture.dir = mkdtempSync(join(tmpdir(), 'aie-mutation-scope-'))
-  mkdirSync(join(fixture.dir, 'scripts'))
-  writeFileSync(join(fixture.dir, 'scripts', 'kept.js'), '')
-  writeFileSync(join(fixture.dir, 'scripts', 'other.js'), '')
-})
-afterEach(() => {
-  rmSync(fixture.dir, { recursive: true, force: true })
-})
-
-const runCli = (args, input) =>
-  spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8', input, cwd: fixture.dir })
-
-const writeReport = (content) => {
-  writeFileSync(join(fixture.dir, 'mutation.json'), content)
-  return 'mutation.json'
-}
 
 describe('mutation-scope CLI', () => {
+  const fixture = { dir: '' }
+  beforeEach(() => {
+    fixture.dir = mkdtempSync(join(tmpdir(), 'aie-mutation-scope-'))
+    mkdirSync(join(fixture.dir, 'scripts'))
+    writeFileSync(join(fixture.dir, 'scripts', 'kept.js'), '')
+    writeFileSync(join(fixture.dir, 'scripts', 'other.js'), '')
+  })
+  afterEach(() => {
+    rmSync(fixture.dir, { recursive: true, force: true })
+  })
+
+  const runCli = (args, input) =>
+    spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8', input, cwd: fixture.dir })
+
+  const writeReport = (content) => {
+    writeFileSync(join(fixture.dir, 'mutation.json'), content)
+    return 'mutation.json'
+  }
+
   test('scope prints existing mutable files comma-separated', () => {
     const result = runCli(
       ['scope'],

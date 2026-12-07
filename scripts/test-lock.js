@@ -26,7 +26,8 @@ export const lockDir = ({ env, tmpdir, name, uid }) =>
     uid === undefined ? `aie-${name}.lock` : `aie-${name}-${uid}.lock`,
   )
 
-export const lockTimeout = (env) => positiveIntegerOr(env.AIE_LOCK_TIMEOUT_MS, DEFAULT_TIMEOUT_MS)
+export const LOCK_TIMEOUT_ENV = 'AIE_LOCK_TIMEOUT_MS'
+export const lockTimeout = (env) => positiveIntegerOr(env[LOCK_TIMEOUT_ENV], DEFAULT_TIMEOUT_MS)
 
 // Signal 0 checks for a process without touching it. EPERM means it exists but is not ours.
 export const isPidAlive = (pid, kill = process.kill) => {

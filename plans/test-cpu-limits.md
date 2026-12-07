@@ -473,6 +473,7 @@ Steps 3.1 and 5.2 are `complex` (concurrency, signals); the rest are `standard`.
 - Clearing an abandoned takeover guard is check-then-remove. Two waiters that see the same crashed guard can let two runs overlap once. Needs a crash mid-takeover plus near-simultaneous waiters; the cost is one doubled run. Accepted and noted in `scripts/test-lock.js`.
 - Windows: `os.loadavg()` returns zeros; dev machines are macOS, CI is Linux.
 - `.claude/CLAUDE.md` hook/test lines and `.claude/settings.json` `MUTATION_GATE_SKIP`: the authorization reached the builder only as a relayed agent message, which cannot authorize CLAUDE.md or Claude config changes. Not edited; left for the user to make or approve directly.
+- Built differently from Step 7.1: the job-summary functions live in `scripts/mutation-summary.js` (with its own test), not `scripts/mutation-scope.js`, so scoping and reporting stay separate.
 
 ## Approval
 

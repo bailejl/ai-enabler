@@ -1,6 +1,6 @@
 import { constants } from 'node:os'
 import { formatCpuSummary, summarizeLoad } from './cpu-summary.js'
-import { LOCK_FAILURE, MS_PER_MINUTE } from './test-lock.js'
+import { LOCK_FAILURE, LOCK_TIMEOUT_ENV, MS_PER_MINUTE } from './test-lock.js'
 
 // Runs a test command, optionally under a machine-wide lock, and prints a CPU summary at the end.
 // The lifecycle lives here with injected effects; test-run-cli.js only wires in the real ones.
@@ -42,7 +42,7 @@ const holderText = (holderPid) => `PID ${holderPid ?? 'unknown'}`
 
 export const waitMessage = ({ name, holderPid, timeoutMs, dir }) =>
   `waiting for the ${name} test lock held by ${holderText(holderPid)}, up to ${describeTimeout(timeoutMs)} ` +
-  `(AIE_LOCK_TIMEOUT_MS); lock: ${dir}`
+  `(${LOCK_TIMEOUT_ENV}); lock: ${dir}`
 
 export const giveUpMessage = ({ name, holderPid, timeoutMs, dir }) =>
   `gave up waiting for the ${name} test lock held by ${holderText(holderPid)} after ${timeoutMs} ms; ` +

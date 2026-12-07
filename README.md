@@ -67,7 +67,9 @@ don't overload the machine:
 - Each takes a machine-wide lock, one for unit runs (`npm test`, `test:gate`, `test:coverage`) and
   one for e2e runs, so one of each can run at once. A second run prints that it is waiting and starts when the lock frees. Targeted runs such as
   `npx vitest run <file>` take no lock.
-- Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores.
+- Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores. A
+  run that never starts its command (lock timeout, interrupt while waiting, or a command that
+  cannot start) prints none.
 
 | Variable              | Default         | Effect                                                                 |
 | --------------------- | --------------- | ---------------------------------------------------------------------- |
@@ -96,9 +98,10 @@ don't overload the machine:
 - `.claude-plugin/` - the plugin marketplace manifest.
 - `vite.config.js` - Vite dev server and build settings.
 - `vite.mcp.config.js` - builds the MCP server into `plugin/server/` (`npm run build:plugin`).
-- `vitest.config.js` - unit test and coverage settings. At most 4 workers; `AIE_TEST_WORKERS` overrides.
-- `playwright.config.js` - Playwright settings (Chromium only). At most 2 workers; `AIE_E2E_WORKERS`
-  overrides.
+- `vitest.config.js` - unit test and coverage settings. Defaults to 4 workers; a positive integer in
+  `AIE_TEST_WORKERS` overrides it.
+- `playwright.config.js` - Playwright settings (Chromium only). Defaults to 2 workers; a positive
+  integer in `AIE_E2E_WORKERS` overrides it.
 - `stryker.config.mjs` - mutation testing settings.
 - `eslint.config.js` - deep lint rules.
 - `prettier.config.js` - formatting rules.
