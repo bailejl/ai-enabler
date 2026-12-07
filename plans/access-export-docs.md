@@ -626,21 +626,16 @@ Feature: An AI agent can read the diagnostics
 ### Slice 7: Usage and changelog
 
 **Depends-on:** 5, 6
-**Files:** `CHANGELOG.md`, `docs/specs/goatcounter.md`, `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`
+**Files:** `CHANGELOG.md`, `plans/access-export-docs.md`
 
-**Behavior:** Step 0.1 keeps exactly one of the first two scenarios.
+**Behavior:** N14 had not merged at Step 0.1, so the hand-off scenario is kept and the counting scenario is dropped.
 
 ```gherkin
 Feature: D3 is counted and recorded
 
-  Scenario: Usage is counted (N14 merged at Step 0.1)
-    # Still passes if: a refused copy then a successful copy counted once in total
-    Then "/help/problems/:code" is a route template and "diagnostics-copied" is an event
-    And a successful copy sends "diagnostics-copied" once and a refused copy sends nothing
-
   Scenario: Usage is handed to N14 (N14 not merged at Step 0.1)
     # Still passes if: the two names sat in different sections of the spec
-    Then docs/specs/goatcounter.md contains "/help/problems/:code" and "diagnostics-copied"
+    Then N14's spec docs/specs/goatcounter.md on feat/goatcounter contains "/help/problems/:code" and "diagnostics-copied"
 
   Scenario: The changelog says what shipped
     # Still passes if: the problem pages were described in a separate bullet
@@ -652,12 +647,12 @@ Feature: D3 is counted and recorded
 #### Step 7.1: Usage per N14 state
 
 **Complexity**: standard
-**IMPLEMENT**: The branch Step 0.1 recorded. Merged: add the template and event to N14's lists and call the sender from `useReportProblem` after a `'copied'` result. Not merged: add both names to `docs/specs/goatcounter.md`.
-**TEST**: Merged: unit tests on N14's lists and the hook's send count. Not merged: the scenario is checked by reading the spec diff at code review.
+**IMPLEMENT**: Not merged (Step 0.1). N14's spec lives only on `feat/goatcounter`; it already names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (sent once per successful copy) at `a83939a`, and says whichever of N14 and D3 merges second wires them in. D3 records the hand-off in Risks and does not create `docs/specs/goatcounter.md` (decided 2026-12-06).
+**TEST**: Read N14's spec at `feat/goatcounter` `a83939a` for both names.
 **REFACTOR**: None needed.
-**Files**: `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `docs/specs/goatcounter.md`
+**Files**: `plans/access-export-docs.md`
 **Covers**: AC23
-**Commit**: merged: `feat: count diagnostics copies and problem page views`; not merged: `docs: hand D3's usage names to N14`
+**Commit**: `docs: hand D3's usage names to N14`
 
 #### Step 7.2: Changelog
 
@@ -731,6 +726,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
   - Merged base: `npm test` 3342 passed, `npm run test:e2e` 413 passed.
   - Main's decision (2026-12-06): build PR A now; Slice 4 and PR B wait for a plan-review re-run on the two shape differences.
 - Slice 4 build notes: N17's `#/help/problems/X` row moved from `e2e/help.spec.js` into `e2e/problem-pages.spec.js`'s unknown-hash rows; `#/help/problems/%E0` (undecodable) goes to `#/help`, like N17's other undecodable paths. `e2e/a11y.spec.js` tab limit raised for the Problems index's ~76 stops.
+- Usage hand-off (AC23): N14's spec on `feat/goatcounter` (`a83939a`) names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (once per successful copy). Whichever of N14 and D3 merges second wires them into code.
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
 - Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
 - Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; approved 2026-12-05.
@@ -788,14 +784,14 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 #### Wave 5
 
 - [ ] Slice 5: Help links on listed problems
-  - [ ] Step 5.1: Items carry docs
-  - [ ] Step 5.2: Panel renders the link
+  - [x] Step 5.1: Items carry docs
+  - [x] Step 5.2: Panel renders the link
 - [ ] Slice 6: DevTools access
-  - [ ] Step 6.1: installDevAccess
-  - [ ] Step 6.2: DevTools help page
+  - [x] Step 6.1: installDevAccess
+  - [x] Step 6.2: DevTools help page
 
 #### Wave 6
 
 - [ ] Slice 7: Usage and changelog
-  - [ ] Step 7.1: Usage per N14 state
+  - [x] Step 7.1: Usage per N14 state
   - [ ] Step 7.2: Changelog
