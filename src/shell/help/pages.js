@@ -27,6 +27,7 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
   'troubleshooting',
   'report-a-problem',
   'problems',
+  'devtools',
   'whats-new',
 ])
 
@@ -44,6 +45,7 @@ export const HELP_SLUG = Object.freeze({
   TROUBLESHOOTING: 'troubleshooting',
   REPORT_A_PROBLEM: 'report-a-problem',
   PROBLEMS: 'problems',
+  DEVTOOLS: 'devtools',
   WHATS_NEW: 'whats-new',
 })
 
@@ -127,6 +129,12 @@ export const HELP_PAGES = Object.freeze([
     slug: HELP_SLUG.PROBLEMS,
     title: 'Problems',
     summary: 'Every problem code, what it means and what to do.',
+    group: 'About',
+  }),
+  toPage({
+    slug: HELP_SLUG.DEVTOOLS,
+    title: 'DevTools access',
+    summary: 'Let an AI agent read the console records through Chrome DevTools.',
     group: 'About',
   }),
   toPage({

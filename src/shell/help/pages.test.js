@@ -23,6 +23,7 @@ const SPEC_SLUGS = [
   'troubleshooting',
   'report-a-problem',
   'problems',
+  'devtools',
   'whats-new',
 ]
 const SLUGS = HELP_PAGES.map(({ slug }) => slug)

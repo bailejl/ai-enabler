@@ -2,7 +2,7 @@ import { test, expect } from './fixtures.js'
 import { COPY_LABEL } from '../src/flow/diagnostics/copyDiagnostics.js'
 import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { PACKAGE_VERSION } from './console.js'
-import { openHelp } from './help.js'
+import { helpHeading, helpPagesNav, openHelp } from './help.js'
 import { asUpload, chooseFile, importStatus, openStarterProject } from './views.js'
 
 // Runs in the "chromium" project, against the dev server, where `window.aie` exists.
@@ -58,4 +58,59 @@ test.describe('window.aie in a dev build', () => {
 
     expect(thrown).toEqual(['TypeError', 'TypeError', 'TypeError'])
   })
+})
+
+const DEVTOOLS_COMMAND = 'claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest'
+const DEVTOOLS_COPY_LABEL = 'Copy Chrome DevTools command'
+
+test.describe('the DevTools help page', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+  test('shows the command with a Copy button that copies it', async ({ page }) => {
+    await openHelp(page, HELP_SLUG.DEVTOOLS)
+    await expect(helpHeading(page, 'DevTools access')).toBeVisible()
+    await expect(page.locator('code', { hasText: DEVTOOLS_COMMAND })).toHaveText(DEVTOOLS_COMMAND)
+    await page.getByRole('button', { name: DEVTOOLS_COPY_LABEL, exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toHaveCount(1)
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(DEVTOOLS_COMMAND)
+  })
+
+  test('says what the agent needs and how to filter the records', async ({ page }) => {
+    await openHelp(page, HELP_SLUG.DEVTOOLS)
+    const body = page.getByRole('main')
+    await expect(body).toContainText('You need Chrome.')
+    await expect(body).toContainText("The app's tab must stay open")
+    await expect(body).toContainText('Records are cleared when the tab reloads.')
+    const steps = body.locator('ol')
+    await expect(steps.locator('code', { hasText: '"source":"aie"' })).toBeVisible()
+    await expect(body).toContainText('window.aie')
+    await expect(body).toContainText('published app has no window.aie')
+  })
+
+  test('links to the problems index and to AI tools and skills', async ({ page }) => {
+    await openHelp(page, HELP_SLUG.DEVTOOLS)
+    const body = page.getByRole('main')
+    await expect(body.getByRole('link', { name: 'Problems' })).toHaveAttribute(
+      'href',
+      '#/help/problems',
+    )
+    const aiTools = body.getByRole('link', { name: 'AI tools and skills' })
+    await expect(aiTools).toHaveAttribute('href', '#/help/ai-tools')
+    await aiTools.click()
+    await expect(helpHeading(page, 'AI tools and skills')).toBeFocused()
+  })
+})
+
+test("the help index and the pages list show DevTools after Problems and before What's new", async ({
+  page,
+}) => {
+  const order = ['Problems', 'DevTools access', "What's new"]
+  await openHelp(page)
+  const index = page.getByRole('main').getByRole('link')
+  expect((await index.allTextContents()).filter((title) => order.includes(title))).toEqual(order)
+  await openHelp(page, HELP_SLUG.DEVTOOLS)
+  const nav = await helpPagesNav(page).getByRole('link').allTextContents()
+  const at = order.map((title) => nav.indexOf(title))
+  expect(at).toEqual([at[0], at[0] + 1, at[0] + 2])
+  expect(at[0]).toBeGreaterThan(-1)
 })
