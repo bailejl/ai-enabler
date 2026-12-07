@@ -6,7 +6,7 @@ import { expect } from './fixtures.js'
 const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
 const MAX_PAGE_TAB_PRESSES = 80
 // The solid outline a focused control shows must be at least this wide.
-const MIN_FOCUS_OUTLINE_PX = 2
+export const MIN_FOCUS_OUTLINE_PX = 2
 
 // Puts the sequential focus start at the top of the document, as for a person who has just
 // arrived: a help page focuses its heading, which would otherwise be where Tab starts.
@@ -71,7 +71,7 @@ export const expectEveryLinkAndButtonInPageOrder = async (page) => {
   return reached
 }
 
-export const horizontalOverflow = (page) =>
+const horizontalOverflow = (page) =>
   page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -85,13 +85,13 @@ export const expectNoHorizontalScroll = async (page) => {
 // Aborts every request to another origin and returns the list it records their URLs in.
 export const recordOutsideRequests = async (page, baseURL) => {
   const origin = new URL(baseURL).origin
-  const outside = []
+  const outsideRequests = []
   await page.route(
     (url) => url.protocol.startsWith('http') && url.origin !== origin,
     (route) => {
-      outside.push(route.request().url())
+      outsideRequests.push(route.request().url())
       return route.abort()
     },
   )
-  return outside
+  return outsideRequests
 }

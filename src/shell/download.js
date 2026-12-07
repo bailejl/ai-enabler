@@ -8,8 +8,8 @@ export const downloadTextFile = (fileName, text, mimeType = JSON_MIME_TYPE) => {
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = fileName
-  document.body.appendChild(anchor)
   try {
+    document.body.appendChild(anchor)
     anchor.click()
   } finally {
     anchor.remove()

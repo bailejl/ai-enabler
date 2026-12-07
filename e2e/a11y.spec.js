@@ -9,6 +9,7 @@ import {
   expectEveryLinkAndButtonInPageOrder,
   expectNoHorizontalScroll,
   focusTop,
+  MIN_FOCUS_OUTLINE_PX,
 } from './shellChecks.js'
 import {
   asUpload,
@@ -27,7 +28,6 @@ import {
 } from './views.js'
 
 const MULTI_SELECT_KEY = 'ControlOrMeta'
-const MIN_FOCUS_OUTLINE_PX = 2
 const MIN_NON_TEXT_CONTRAST = 3
 const MIN_FOCUS_STROKE_PX = 3
 const MAX_TAB_PRESSES = 40

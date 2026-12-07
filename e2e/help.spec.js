@@ -121,12 +121,12 @@ test('the index and every page work with no request outside the origin', async (
   page,
   baseURL,
 }) => {
-  const outside = await recordOutsideRequests(page, baseURL)
+  const outsideRequests = await recordOutsideRequests(page, baseURL)
   for (const slug of [undefined, ...HELP_PAGES.map((entry) => entry.slug)]) {
     await openHelp(page, slug)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   }
-  expect(outside).toEqual([])
+  expect(outsideRequests).toEqual([])
 })
 
 test('the index has no accessibility violations', async ({ page }) => {
