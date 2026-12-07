@@ -4,7 +4,7 @@ import { REVOKE_DELAY_MS, downloadTextFile } from './download.js'
 const BLOB_URL = 'blob:test/1'
 
 // A fake document whose anchor records what the download did, and URL spies that keep the blob.
-const setup = ({ clickThrows = false } = {}) => {
+const setup = ({ clickThrows = false, appendThrows = false } = {}) => {
   const events = []
   const anchor = {
     click: () => {
@@ -15,7 +15,12 @@ const setup = ({ clickThrows = false } = {}) => {
   }
   vi.stubGlobal('document', {
     createElement: () => anchor,
-    body: { appendChild: () => events.push('append') },
+    body: {
+      appendChild: () => {
+        events.push('append')
+        if (appendThrows) throw new Error('append failed')
+      },
+    },
   })
   const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue(BLOB_URL)
   const revoked = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
@@ -62,6 +67,14 @@ describe('downloadTextFile', () => {
     const { events, revoked } = setup({ clickThrows: true })
     expect(() => downloadTextFile('a.json', '{}')).toThrow('click failed')
     expect(events).toEqual(['append', 'click', 'remove'])
+    vi.advanceTimersByTime(REVOKE_DELAY_MS)
+    expect(revoked).toHaveBeenCalledWith(BLOB_URL)
+  })
+
+  test('removes the anchor and revokes the URL even when adding the anchor throws', () => {
+    const { events, revoked } = setup({ appendThrows: true })
+    expect(() => downloadTextFile('a.json', '{}')).toThrow('append failed')
+    expect(events).toEqual(['append', 'remove'])
     vi.advanceTimersByTime(REVOKE_DELAY_MS)
     expect(revoked).toHaveBeenCalledWith(BLOB_URL)
   })

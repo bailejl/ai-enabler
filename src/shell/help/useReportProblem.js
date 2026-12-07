@@ -1,23 +1,10 @@
 import { useState } from 'react'
-import { COPIED } from '../../flow/copyOutcome.js'
+import { COPIED, FAILED } from '../../flow/copyOutcome.js'
 import { describeCopy, describeReady } from '../../flow/diagnostics/copyDiagnostics.js'
 import { toJsonl } from '../../flow/diagnostics/jsonl.js'
 
 const NDJSON_MIME_TYPE = 'application/x-ndjson'
 const CLIPBOARD_BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
-// A press waits at most this long for the earlier press's write, so a write that never settles
-// (a permission prompt left open) cannot block later copies.
-export const PREVIOUS_WRITE_WAIT_MS = 2_000
-
-const atMost = (promise, ms) =>
-  Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))])
-// Settles when the write does, never rejecting, so one failed write cannot stop later ones.
-const settled = (promise) =>
-  promise.then(
-    () => undefined,
-    () => undefined,
-  )
-
 /**
  * The press handlers behind the Report a problem page, apart from React so they run without a
  * renderer. `copy()` answers with a new `{ text }` status for the latest press's outcome, and
@@ -28,22 +15,20 @@ const settled = (promise) =>
  *   copyText: (text: string) => Promise<'copied' | 'failed'>,
  *   downloadFile: (fileName: string, text: string, mimeType: string) => void,
  *   report: (problem: { code: string }) => void,
- * }} deps `copyText` never rejects: it answers with the copy outcome.
+ * }} deps
  */
 export const createReportActions = ({ records, session, copyText, downloadFile, report }) => {
   // Counts presses, so a slow answer to an earlier press never replaces a later press's outcome.
   let latestPress = 0
-  // The last clipboard write. Each press's write waits for it, up to PREVIOUS_WRITE_WAIT_MS, so
-  // writes land in press order and the clipboard ends with the latest press's text.
-  let lastWrite = Promise.resolve()
 
   const copy = async () => {
     latestPress += 1
     const press = latestPress
     const lines = records()
-    const write = atMost(lastWrite, PREVIOUS_WRITE_WAIT_MS).then(() => copyText(toJsonl(lines)))
-    lastWrite = settled(write)
-    const outcome = await write
+    // The write starts at once, inside the press: browsers that need a user gesture to write to
+    // the clipboard would refuse a write deferred behind an earlier one. A rejection counts as a
+    // failed copy.
+    const outcome = await copyText(toJsonl(lines)).catch(() => FAILED)
     // The block is a fact about this press even when a later press has taken over the status.
     if (outcome !== COPIED) report({ code: CLIPBOARD_BLOCKED_CODE })
     return press === latestPress ? { text: describeCopy(outcome, lines.length) } : undefined
