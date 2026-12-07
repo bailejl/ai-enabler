@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { createReportActions, nextView, useReportProblem } from './useReportProblem.js'
 
 const SESSION = 'session-1'
@@ -21,11 +21,11 @@ const setup = ({ lines = [], writeResults = ['copied'] } = {}) => {
   const deps = {
     records: () => [...kept],
     session: SESSION,
-    writeText: async (text) => {
+    copyText: async (text) => {
       written.push(text)
       return results.length > 1 ? results.shift() : results[0]
     },
-    download: (fileName, text, mimeType) => downloads.push({ fileName, text, mimeType }),
+    downloadFile: (fileName, text, mimeType) => downloads.push({ fileName, text, mimeType }),
     report: (problem) => {
       reported.push(problem)
       kept.push(BLOCKED_LINE)
@@ -103,22 +103,49 @@ describe('createReportActions copy', () => {
     expect(second).toEqual({ text: 'Copied 2 diagnostics' })
   })
 
-  test('an overtaken press gives no status, and its refusal is still reported', async () => {
+  // A copy whose write waits until the test answers it.
+  const slowSetup = (lines) => {
     const answers = []
-    const { deps, reported } = setup({ lines: [LINE_A] })
+    const texts = []
+    const { deps, reported } = setup({ lines })
     const slow = createReportActions({
       ...deps,
-      writeText: () => new Promise((resolve) => answers.push(resolve)),
+      copyText: (text) => {
+        texts.push(text)
+        return new Promise((resolve) => answers.push(resolve))
+      },
     })
+    return { slow, answers, texts, reported, deps }
+  }
+
+  test('an overtaken press gives no status, and its refusal is still reported', async () => {
+    const { slow, answers, reported } = slowSetup([LINE_A])
     const first = slow.copy()
     const second = slow.copy()
-    answers[1]('copied')
-    const latest = await second
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
     answers[0]('failed')
     const overtaken = await first
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+    answers[1]('copied')
+    const latest = await second
     expect(latest).toEqual({ text: 'Copied 1 diagnostic' })
     expect(overtaken).toBeUndefined()
     expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
+  })
+
+  test('a press starts its write only after the earlier write ends, so writes land in press order', async () => {
+    const { slow, answers, texts } = slowSetup([LINE_A])
+    const first = slow.copy()
+    const second = slow.copy()
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
+    await Promise.resolve()
+    expect(texts).toEqual([`${LINE_A}\n`])
+    answers[0]('copied')
+    await first
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+    answers[1]('copied')
+    await second
+    expect(texts).toEqual([`${LINE_A}\n`, `${LINE_A}\n`])
   })
 })
 

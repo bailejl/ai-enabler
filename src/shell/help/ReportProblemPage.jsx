@@ -10,8 +10,8 @@ export const NEW_ISSUE_URL = 'https://github.com/bailejl/ai-enabler/issues/new'
 const REPORT_DEPS = Object.freeze({
   records: diagnosticRecords,
   session: diagnosticSession,
-  writeText: (text) => copyToClipboard(navigator.clipboard, text),
-  download: downloadTextFile,
+  copyText: (text) => copyToClipboard(navigator.clipboard, text),
+  downloadFile: downloadTextFile,
   report,
 })
 
