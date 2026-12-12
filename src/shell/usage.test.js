@@ -70,7 +70,21 @@ describe('problem paths', () => {
   })
 
   test('a problem code counts as "/help/problems/<CODE>" with the code case kept', () => {
-    expect(problemCountPath('CONN_LOOP')).toBe('/help/problems/CONN_LOOP')
+    expect(problemCountPath('CONN_LOOP', catalog)).toBe('/help/problems/CONN_LOOP')
+  })
+
+  test.each(['NOT_A_CODE', 'conn_loop', 'Acme Corp map'])(
+    'a code that is not in the catalog (%s) counts as the problems index',
+    (code) => {
+      expect(problemCountPath(code, catalog)).toBe('/help/problems')
+    },
+  )
+})
+
+describe('a missing catalog', () => {
+  test('makes no problem event and builds no problem count, without throwing', () => {
+    expect(problemEvent('CONN_LOOP', null)).toBeNull()
+    expect(buildCount({ event: 'problem-CONN_LOOP' }, null)).toBeNull()
   })
 })
 

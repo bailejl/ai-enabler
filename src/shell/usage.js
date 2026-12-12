@@ -25,8 +25,18 @@ export const toCountPath = (route) => {
   return HOME_PATH
 }
 
-/** The path counted for one problem page: the catalog code, nothing else. */
-export const problemCountPath = (code) => `${PROBLEM_PAGE_PREFIX}${code}`
+const isCatalogKey = (code, catalog) =>
+  typeof catalog === 'object' &&
+  catalog !== null &&
+  typeof code === 'string' &&
+  Object.hasOwn(catalog, code)
+
+/**
+ * The path counted for one problem page: the catalog code, nothing else. A code that is not a
+ * key of `catalog` counts as the problems index, so typed URL text is never sent.
+ */
+export const problemCountPath = (code, catalog) =>
+  isCatalogKey(code, catalog) ? `${PROBLEM_PAGE_PREFIX}${code}` : PROBLEMS_INDEX_COUNT_PATH
 
 // The GoatCounter site is public by design: the code is a constant, not a secret.
 export const COUNT_ENDPOINT = 'https://ai-enabler.goatcounter.com/count'
@@ -63,12 +73,11 @@ const EVENT_NAMES = new Set(Object.values(EVENTS))
  * `USAGE_SEND_FAILED` never does, so a failed send cannot trigger another send.
  */
 export const problemEvent = (code, catalog) =>
-  code !== USAGE_SEND_FAILED && Object.hasOwn(catalog, code)
+  code !== USAGE_SEND_FAILED && isCatalogKey(code, catalog)
     ? `${PROBLEM_EVENT_PREFIX}${code}`
     : null
 
 const isProblemEvent = (name, catalog) =>
-  catalog !== undefined &&
   typeof name === 'string' &&
   name.startsWith(PROBLEM_EVENT_PREFIX) &&
   problemEvent(name.slice(PROBLEM_EVENT_PREFIX.length), catalog) === name
