@@ -149,6 +149,14 @@ describe('createReportActions copy', () => {
     expect(await actions.copy()).toEqual({ text: REFUSED_TEXT })
     expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
   })
+
+  test('a download overtakes a copy still waiting, so the copy gives no status', async () => {
+    const { slow, answers } = slowSetup()
+    const copy = slow.copy()
+    expect(slow.download()).toEqual({ text: 'Download started: 2 diagnostics' })
+    answers[0]('copied')
+    expect(await copy).toBeUndefined()
+  })
 })
 
 describe('nextView', () => {
@@ -177,7 +185,7 @@ describe('nextView', () => {
 describe('createReportActions download', () => {
   test('saves aie-diagnostics-<session>.jsonl with the JSONL text as application/x-ndjson', () => {
     const { actions, downloads } = setup({ lines: [LINE_A, LINE_B] })
-    actions.download()
+    expect(actions.download()).toEqual({ text: 'Download started: 2 diagnostics' })
     expect(downloads).toEqual([
       {
         fileName: `aie-diagnostics-${SESSION}.jsonl`,

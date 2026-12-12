@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { COPIED, FAILED } from '../../flow/copyOutcome.js'
-import { describeCopy, describeReady } from '../../flow/diagnostics/copyDiagnostics.js'
+import {
+  describeCopy,
+  describeDownload,
+  describeReady,
+} from '../../flow/diagnostics/copyDiagnostics.js'
 import { toJsonl } from '../../flow/diagnostics/jsonl.js'
 
 const NDJSON_MIME_TYPE = 'application/x-ndjson'
@@ -8,7 +12,7 @@ const CLIPBOARD_BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
 /**
  * The press handlers behind the Report a problem page, apart from React so they run without a
  * renderer. `copy()` answers with a new `{ text }` status for the latest press's outcome, and
- * `undefined` for a press that a later press overtook. `records()` gives the kept records, each
+ * `undefined` for a press that a later press overtook. `download()` answers with its status. `records()` gives the kept records, each
  * as the line the sink wrote.
  * @param {{
  *   records: () => string[], session: string,
@@ -30,14 +34,20 @@ export const createReportActions = ({ records, session, copyText, downloadFile, 
     // failed copy. Accepted trade-off (user decision, 2026-12-12): two quick successful presses may
     // settle out of order, so the clipboard can hold the earlier press's shorter text while the
     // status shows the later count. Queuing or rewriting would leave the gesture, so do not add one.
+    // A write that never settles holds back only its own press: browsers settle writeText by
+    // resolving or rejecting, and later presses do not wait on it, so no timeout is added.
     const outcome = await copyText(toJsonl(lines)).catch(() => FAILED)
     // The block is a fact about this press even when a later press has taken over the status.
     if (outcome !== COPIED) report({ code: CLIPBOARD_BLOCKED_CODE })
     return press === latestPress ? { text: describeCopy(outcome, lines.length) } : undefined
   }
 
+  // A download is a press too: it takes over the status from any copy still waiting.
   const download = () => {
-    downloadFile(`aie-diagnostics-${session}.jsonl`, toJsonl(records()), NDJSON_MIME_TYPE)
+    latestPress += 1
+    const lines = records()
+    downloadFile(`aie-diagnostics-${session}.jsonl`, toJsonl(lines), NDJSON_MIME_TYPE)
+    return { text: describeDownload(lines.length) }
   }
 
   return { copy, download }
@@ -67,6 +77,11 @@ export const useReportProblem = (deps) => {
     setView((previous) => nextView(previous, status))
     return status
   }
+  const download = () => {
+    const status = actions.download()
+    setView((previous) => nextView(previous, status))
+    return status
+  }
   // The count refreshes on render and on each press only: a record that arrives while the page is
   // open shows after the next press or visit.
   const count = deps.records().length
@@ -75,7 +90,7 @@ export const useReportProblem = (deps) => {
     readyText: describeReady(count),
     isEmpty: count === 0,
     copy,
-    download: actions.download,
+    download,
     status: view.status,
   }
 }

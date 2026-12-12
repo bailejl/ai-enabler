@@ -5,6 +5,7 @@ import {
   DOWNLOAD_LABEL,
   EMPTY_HINT,
   describeCopy,
+  describeDownload,
   describeReady,
 } from './copyDiagnostics.js'
 
@@ -25,6 +26,16 @@ describe('describeReady', () => {
 
   it('counts a full ring of 200', () => {
     expect(describeReady(200)).toBe('200 diagnostics ready')
+  })
+})
+
+describe('describeDownload', () => {
+  it('says the download started, singular for 1', () => {
+    expect(describeDownload(1)).toBe('Download started: 1 diagnostic')
+  })
+
+  it('uses the plural for 2', () => {
+    expect(describeDownload(2)).toBe('Download started: 2 diagnostics')
   })
 })
 

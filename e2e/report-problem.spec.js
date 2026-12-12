@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures.js'
 import { COPY_LABEL, DOWNLOAD_LABEL } from '../src/flow/diagnostics/copyDiagnostics.js'
+import { MAX_RECORDS_PER_WINDOW, RATE_WINDOW_MS } from '../src/flow/diagnostics/rateLimit.js'
 import { parseRecord } from '../src/flow/diagnostics/record.js'
 import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
@@ -32,13 +33,18 @@ const BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
 const KEPT_RECORD_COUNT = 200
 const NARROW_VIEWPORT = { width: 320, height: 640 }
 
-// The sink writes at most five records of a code a minute, so the 201-problem test imports files
-// that write five records of each of three codes, with the clock a minute on between imports. Its
-// first record is a different code, so the record that must drop is unlike every other.
-const RATE_LIMIT_WINDOW_MS = 61_000
+// The sink writes at most MAX_RECORDS_PER_WINDOW records of a code per window, so the 201-problem
+// test imports files that write that many records of each of three codes, with the clock a window
+// and a second on between imports. Its first record is a different code, so the record that must
+// drop is unlike every other.
+const CLOCK_STEP_MS = RATE_WINDOW_MS + 1_000
 const BULK_CODES = ['STEP_POSITION_MISSING', 'STEP_COUNT_INVALID', 'STEP_ID_MISSING']
-const FULL_BULK = { noPosition: 5, badTime: 5, noId: 5 }
-const LAST_BULK = { noPosition: 5, badTime: 0, noId: 0 }
+const FULL_BULK = {
+  noPosition: MAX_RECORDS_PER_WINDOW,
+  badTime: MAX_RECORDS_PER_WINDOW,
+  noId: MAX_RECORDS_PER_WINDOW,
+}
+const LAST_BULK = { noPosition: MAX_RECORDS_PER_WINDOW, badTime: 0, noId: 0 }
 const RECORDS_PER_FULL_IMPORT = Object.values(FULL_BULK).reduce((sum, count) => sum + count, 0)
 // One more than the sink keeps, so the first record drops: the one rejected import, the full
 // imports, then the last import.
@@ -103,7 +109,7 @@ const openReportAfterRejectedImport = async (page) => {
 
 // Starts counting the times the live region goes from some other text to `text`, and returns a
 // function that reads the count.
-const countAnnouncements = async (page, text) => {
+const watchAnnouncements = async (page, text) => {
   await page.evaluate((announcement) => {
     window.announcementCount = 0
     let previous = ''
@@ -179,7 +185,7 @@ test.describe('Copy diagnostics', () => {
     await page.clock.install()
     await openStarterProject(page)
     const importFile = async (file) => {
-      await page.clock.fastForward(RATE_LIMIT_WINDOW_MS)
+      await page.clock.fastForward(CLOCK_STEP_MS)
       await chooseFile(page, asUpload(file))
       await importStatus(page).getByRole('button', { name: 'Dismiss' }).click()
     }
@@ -272,7 +278,7 @@ test.describe('the clipboard is not available', () => {
     diagnostics.expect(['FILE_NOT_JSON', BLOCKED_CODE])
     await page.addInitScript(refuseWrites)
     await openReportAfterRejectedImport(page)
-    const failureAnnouncements = await countAnnouncements(page, REFUSED_TEXT)
+    const readFailureAnnouncementCount = await watchAnnouncements(page, REFUSED_TEXT)
 
     await copyButton(page).click()
     await expect(countLine(page)).toHaveText('2 diagnostics ready')
@@ -281,7 +287,7 @@ test.describe('the clipboard is not available', () => {
     await expect(countLine(page)).toHaveText('3 diagnostics ready')
     await expect(statusText(page)).toHaveText(REFUSED_TEXT)
     await expect.poll(() => blockedRecords(capture.messages).length).toBe(2)
-    await expect.poll(failureAnnouncements).toBe(2)
+    await expect.poll(readFailureAnnouncementCount).toBe(2)
   })
 
   test('Download saves the console records, the refused copy last', async ({
@@ -305,6 +311,8 @@ test.describe('the clipboard is not available', () => {
     expect(download.suggestedFilename()).toBe(`aie-diagnostics-${session}.jsonl`)
     expect(readFileSync(await download.path(), 'utf8')).toBe(toJsonl(lines))
     expect(parseRecord(lines.at(-1)).code).toBe(BLOCKED_CODE)
+    await expect(statusText(page)).toHaveText('Download started: 2 diagnostics')
+    await expect(announced(page, 'Download started: 2 diagnostics')).toHaveCount(1)
     await expect(downloadButton(page)).toBeFocused()
   })
 })
