@@ -1,0 +1,71 @@
+// Sends usage counts to GoatCounter. Fire and forget: a count never blocks, throws or shows
+// anything. A send that fails or never answers leaves one `USAGE_SEND_FAILED` hint record.
+// Whether counting is on is read on every call, so an opt-out stops the next count at once.
+
+import { report } from './diagnostics.js'
+import { COUNTING_STATE, USAGE_SEND_FAILED, buildCount, countUrl, toCountPath } from './usage.js'
+import { readUsageStatus } from './usagePreference.js'
+
+/** How long a send may go unanswered before it counts as failed. */
+export const SEND_TIMEOUT_MS = 10_000
+
+/**
+ * The default transport: a GET with no cookies, no referrer and no cache, aborted after
+ * `SEND_TIMEOUT_MS`. `no-cors` keeps the browser from failing on CORS, but the response is opaque,
+ * so only a rejection (blocked, offline, timed out) is seen; an HTTP error status is not.
+ * `fetch` and `timeoutSignal` are injectable for tests.
+ */
+export const createFetchSend =
+  ({
+    fetch: fetchFn = (...args) => globalThis.fetch(...args),
+    timeoutSignal = () => AbortSignal.timeout(SEND_TIMEOUT_MS),
+  } = {}) =>
+  (url) =>
+    fetchFn(url, {
+      mode: 'no-cors',
+      credentials: 'omit',
+      keepalive: true,
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      signal: timeoutSignal(),
+    })
+
+/**
+ * Creates a sender. `send(url)` starts the request and answers a promise; `report(problem)` is the
+ * diagnostics sink; `readStatus()` answers `{ state }` for the browser right now. `countPage` and
+ * `countEvent` answer nothing and never throw.
+ */
+export const createUsageSender = ({ send, report: record, readStatus }) => {
+  const fail = () => record({ code: USAGE_SEND_FAILED })
+
+  // The one path every count takes. Answers whether a request was started.
+  const dispatch = (count) => {
+    try {
+      if (count === null || readStatus().state !== COUNTING_STATE.ON) return false
+      Promise.resolve(send(countUrl(count))).catch(fail)
+      return true
+    } catch {
+      fail()
+      return false
+    }
+  }
+
+  const countPage = (route) => {
+    dispatch(buildCount({ path: toCountPath(route) }))
+  }
+
+  const countEvent = (name) => {
+    dispatch(buildCount({ event: name }))
+  }
+
+  return { countPage, countEvent }
+}
+
+const sender = createUsageSender({
+  send: createFetchSend(),
+  report,
+  readStatus: () => readUsageStatus(),
+})
+
+export const countPage = sender.countPage
+export const countEvent = sender.countEvent
