@@ -357,7 +357,7 @@ Feature: Sending counts
 #### Step 3.2: Send a count
 
 **Complexity**: standard
-**IMPLEMENT**: `createUsageSender({ send, report, readPreference })` with `countPage(route)` and `countEvent(name)`: preference read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`.
+**IMPLEMENT**: `createUsageSender({ send, report, readPreference })` with `countPage(route)` and `countEvent(name)`: preference read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`. A count that cannot be built (a missing route) or a preference read that throws writes the same hint and sends nothing: the guard keeps every `count*` call from throwing, and the hint is the one record the sender writes.
 **TEST**: URL for a page and an event; unknown name sends nothing (AC8); any off state sends nothing, including right after opting out (AC12, AC13, AC14); a rejecting `send` writes one record and does not throw; a never-answering request does not block and writes one record when the timeout fires (fake timers) (AC17, with `expectDiagnostics`).
 **REFACTOR**: One `dispatch(count)` path shared by pages, events and problems.
 **Files**: `src/shell/usageSender.js`, `src/shell/usageSender.test.js`
@@ -487,7 +487,7 @@ Feature: Page views
 ### Slice 6: Feature events
 
 **Depends-on:** 3
-**Files:** `src/shell/useHomepage.js`, `src/shell/useImportFlow.js`, `src/shell/useProject.js`, `src/shell/help/CopyCommand.jsx`, `src/shell/help/AiToolsPage.jsx`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `e2e/usage-events.spec.js`
+**Files:** `src/shell/useHomepage.js`, `src/shell/useImportFlow.js`, `src/shell/useProject.js`, `src/shell/help/CopyCommand.jsx`, `src/shell/help/AiToolsPage.jsx`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `src/shell/help/ReportProblemPage.jsx`, `e2e/usage-events.spec.js`, `e2e/home.js`
 
 **Behavior:**
 
@@ -601,7 +601,7 @@ Feature: Feature events
 ### Slice 7: Privacy page
 
 **Depends-on:** 3
-**Files:** `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/privacyView.js`, `src/shell/help/privacyView.test.js`, `src/shell/help/PrivacyPage.jsx`, `src/shell/help/PrivacyPage.test.jsx`, `src/shell/HelpMenu.jsx`, `src/shell/HelpMenu.test.jsx`
+**Files:** `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/privacyView.js`, `src/shell/help/privacyView.test.js`, `src/shell/help/PrivacyPage.jsx`, `src/shell/help/PrivacyPage.test.jsx`, `src/shell/HelpMenu.jsx`, `src/shell/HelpMenu.test.jsx`, `src/index.css`, `e2e/views.js`, `e2e/shell.spec.js`
 
 **Behavior:**
 
@@ -687,7 +687,7 @@ Feature: Privacy page
 ### Slice 8: End-to-end privacy checks
 
 **Depends-on:** 4, 5, 6, 7
-**Files:** `e2e/usage.spec.js`, `CHANGELOG.md`, `plans/access-export-docs.md`
+**Files:** `e2e/usage.spec.js`, `e2e/usage.js`, `e2e/pages.spec.js`, `CHANGELOG.md`, `plans/access-export-docs.md`
 
 **Behavior:**
 
