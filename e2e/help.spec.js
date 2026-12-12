@@ -7,6 +7,7 @@ import { glossary } from '../src/shell/glossary.js'
 import { parseChangelog } from '../src/shell/help/changelog.js'
 import { HELP_GROUPS, HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
 import { cardByTitle, cards, deleteStep } from './canvas.js'
+import { recordOutsideRequests } from './shellChecks.js'
 import {
   forEachHelpPage,
   helpHeading,
@@ -120,20 +121,12 @@ test('the index and every page work with no request outside the origin', async (
   page,
   baseURL,
 }) => {
-  const origin = new URL(baseURL).origin
-  const outside = []
-  await page.route(
-    (url) => url.protocol.startsWith('http') && url.origin !== origin,
-    (route) => {
-      outside.push(route.request().url())
-      return route.abort()
-    },
-  )
+  const outsideRequests = await recordOutsideRequests(page, baseURL)
   for (const slug of [undefined, ...HELP_PAGES.map((entry) => entry.slug)]) {
     await openHelp(page, slug)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   }
-  expect(outside).toEqual([])
+  expect(outsideRequests).toEqual([])
 })
 
 test('the index has no accessibility violations', async ({ page }) => {

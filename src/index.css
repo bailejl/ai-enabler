@@ -172,6 +172,22 @@ body,
   min-width: 0;
 }
 
+/* The Report a problem page: the two buttons wrap at 320 px, and its disabled buttons look disabled. */
+.report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.report__status {
+  min-height: 1lh;
+}
+
+.report__actions .button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Every term list on a help page looks the same: a bold term, its definition below it. */
 .help dt {
   font-weight: 600;

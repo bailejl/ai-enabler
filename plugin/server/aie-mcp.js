@@ -15879,6 +15879,7 @@ var StdioServerTransport = class {
 };
 // mcp/guideSource.js
 var GUIDES = {
+	"APP_CLIPBOARD_BLOCKED": "# APP_CLIPBOARD_BLOCKED: Diagnostics could not be copied\n\n## What it means\n\nThe browser refused to let the AI Enabler web app copy the diagnostics to the clipboard, so nothing was copied. This happens in the browser, not in the MCP server, and the project file is not changed by it.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to use Download diagnostics instead, or to allow clipboard access for this site and try Copy diagnostics again.\n\nTell the user that if it keeps happening, they can report the code APP_CLIPBOARD_BLOCKED.\n\n## Ask the user first\n\nNone.\n",
 	"APP_RENDER_FAILED": "# APP_RENDER_FAILED: The app failed while drawing the screen\n\n## What it means\n\nThe AI Enabler web app hit an error while drawing the screen and showed its fallback page instead of the map. This happens in the browser, not in the MCP server, and the project file is not changed by it.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to reload the page to start again, and that changes made in the app since the last export are lost.\n\nTell the user that if it keeps happening, they can report the code APP_RENDER_FAILED.\n\n## Ask the user first\n\nNone.\n",
 	"APP_UNCAUGHT_ERROR": "# APP_UNCAUGHT_ERROR: An uncaught error occurred\n\n## What it means\n\nThe AI Enabler web app hit an error that nothing in the app handled. This happens in the browser, not in the MCP server, and the project file is not changed by it.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to reload the page if the app stops responding.\n\nTell the user that if it keeps happening, they can report the code APP_UNCAUGHT_ERROR.\n\n## Ask the user first\n\nNone.\n",
 	"APP_UNHANDLED_REJECTION": "# APP_UNHANDLED_REJECTION: A promise was rejected and not handled\n\n## What it means\n\nAn asynchronous operation in the AI Enabler web app failed and nothing caught the failure. This happens in the browser, not in the MCP server, and the project file is not changed by it.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to reload the page if the app stops responding.\n\nTell the user that if it keeps happening, they can report the code APP_UNHANDLED_REJECTION.\n\n## Ask the user first\n\nNone.\n",
@@ -16549,6 +16550,18 @@ var catalog_default = {
 		"message": "An asynchronous operation failed and nothing handled the failure.",
 		"fix": "Reload the page if the app stops responding. If it keeps happening, report this code.",
 		"docs": "#app-unhandled-rejection",
+		"owner": "app",
+		"status": "active",
+		"since": "0.1.0"
+	},
+	APP_CLIPBOARD_BLOCKED: {
+		"code": "APP_CLIPBOARD_BLOCKED",
+		"severity": "warning",
+		"title": "Diagnostics could not be copied",
+		"summary": "The browser refused to write the diagnostics to the clipboard, so nothing was copied.",
+		"message": "The browser blocked copying the diagnostics to the clipboard.",
+		"fix": "Use Download diagnostics instead, or allow clipboard access for this site.",
+		"docs": "#app-clipboard-blocked",
 		"owner": "app",
 		"status": "active",
 		"since": "0.1.0"
