@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Project type, software or office, chosen when a project is created and fixed after that. Cards and the project header show it. A card's "Duplicate as" copies a project as the other type. `create_project` takes an optional `type` (default software).
 - In-app help section at `#/help`: a page for each feature, a VSM primer, a glossary, install steps for the AI tools and skills that work with the app, and a footer with the app version and a What's new page. The project header and left menu link to it.
 - Report a problem help page: copy or download the diagnostics the app recorded since the page loaded, then paste or attach them to a new GitHub issue. The left Help menu and the troubleshooting page link to it.
+- Anonymous usage counts through GoatCounter on the production site: pages, a few features and problem codes, never map contents, names, IDs or messages. A Privacy help page says what is counted and holds the opt-out; Global Privacy Control and Do Not Track turn counting off.
 
 ### Changed
 
