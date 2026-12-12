@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, afterEach, describe, expect, onTestFinished, test } from 'vitest'
+import { afterAll, beforeEach, describe, expect, onTestFinished, test } from 'vitest'
 import {
   COMMAND_NOT_FOUND,
   DEFAULT_RUN_TIMEOUTS_MS,
@@ -420,7 +420,8 @@ const SPAWN_TEST_TIMEOUT_MS = 20_000
 const SPAWN_SYNC_TIMEOUT_MS = 15_000
 
 describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
-  // One temp dir for the block, emptied after each test.
+  // One temp dir for the block, emptied before each test. A test's runner is killed, and its exit
+  // awaited, when the test finishes, so nothing it writes outlives the emptying.
   const root = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
 
   const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root, ...extra })
@@ -442,7 +443,6 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
 
   const runAsync = (argv, env) => {
     const child = spawn(process.execPath, [CLI_PATH, ...argv], { env: cliEnv(env) })
-    onTestFinished(() => child.kill('SIGKILL'))
     const output = { stdout: '', stderr: '' }
     child.stdout.on('data', (chunk) => {
       output.stdout += chunk
@@ -452,6 +452,10 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
     })
     const done = new Promise((resolve) => {
       child.once('exit', (status, signal) => resolve({ status, signal, ...output }))
+    })
+    onTestFinished(async () => {
+      child.kill('SIGKILL')
+      await done
     })
     return { child, output, done }
   }
@@ -464,7 +468,7 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
     }
   }
 
-  afterEach(() => {
+  beforeEach(() => {
     readdirSync(root).forEach((name) => rmSync(join(root, name), { recursive: true, force: true }))
   })
   afterAll(() => {

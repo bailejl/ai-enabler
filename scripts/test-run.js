@@ -41,7 +41,8 @@ export const exitCodeOf = ({ code, signal }, signals = constants.signals) =>
 
 // SIGTERM and SIGHUP always go to the child. A terminal Ctrl-C already reaches the child through
 // the process group, so SIGINT is passed on only when it repeats, as a force-quit. A lone SIGINT
-// sent to the runner alone (kill -INT) therefore leaves the child running: scripts send SIGTERM.
+// sent to the runner alone (kill -INT) therefore leaves the child running, and the lock held until
+// it ends or hits its cap: scripts send SIGTERM.
 export const shouldForward = ({ signal, interrupts, hasChild }) =>
   hasChild && (signal !== 'SIGINT' || interrupts > 1)
 

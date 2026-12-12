@@ -72,7 +72,9 @@ don't overload the machine:
   run that never starts its command (lock timeout, interrupt while waiting, or a command that
   cannot start) prints none.
 - SIGTERM and SIGHUP are passed on to the tests. A single SIGINT is not, because Ctrl-C in a
-  terminal already reaches them; a second SIGINT is. To stop a run from a script, send SIGTERM.
+  terminal already reaches them; a second SIGINT is. A lone SIGINT sent to the runner alone leaves
+  the run going, holding its lock until it ends or hits its cap. To stop a run from a script, send
+  SIGTERM.
 
 | Variable                  | Default         | Effect                                                                 |
 | ------------------------- | --------------- | ---------------------------------------------------------------------- |
