@@ -12,8 +12,8 @@ const CLIPBOARD_BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
 /**
  * The press handlers behind the Report a problem page, apart from React so they run without a
  * renderer. `copy()` answers with a new `{ text }` status for the latest press's outcome, and
- * `undefined` for a press that a later press overtook. `download()` answers with its status. `records()` gives the kept records, each
- * as the line the sink wrote.
+ * `undefined` for a press that a later press overtook. `download()` answers with its status.
+ * `records()` gives the kept records, each as the line the sink wrote.
  * @param {{
  *   records: () => string[], session: string,
  *   copyText: (text: string) => Promise<'copied' | 'failed'>,

@@ -73,7 +73,7 @@ export default function PrivacyPage({ announce, preference = BROWSER_PREFERENCE 
           already recorded hold no name or ID, so they cannot be traced to you or removed.
         </p>
         <p>
-          <a href={GOATCOUNTER_PRIVACY_URL} target="_blank" rel="noopener">
+          <a href={GOATCOUNTER_PRIVACY_URL} target="_blank" rel="noopener noreferrer">
             GoatCounter&apos;s privacy page (opens in a new tab)
           </a>
         </p>

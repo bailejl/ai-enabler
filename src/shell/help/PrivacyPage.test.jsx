@@ -40,7 +40,7 @@ describe('PrivacyPage', () => {
   test('links GoatCounter privacy page in a new tab, marked as such', () => {
     expect(GOATCOUNTER_PRIVACY_URL).toBe('https://www.goatcounter.com/help/privacy')
     expect(markup).toMatch(
-      /<a href="https:\/\/www\.goatcounter\.com\/help\/privacy" target="_blank" rel="noopener">[^<]*\(opens in a new tab\)<\/a>/,
+      /<a href="https:\/\/www\.goatcounter\.com\/help\/privacy" target="_blank" rel="noopener noreferrer">[^<]*\(opens in a new tab\)<\/a>/,
     )
   })
 
