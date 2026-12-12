@@ -8,12 +8,20 @@ const IMPORT_STATUS_LABEL = 'Import status'
  * Dismiss button. `describe` (describeImportStatus or describeHomeImportStatus, a stable module
  * function) turns `state` into what shows; the result keeps its identity until `state` changes,
  * so the panel's heading takes focus once per rejection. `dismissesText` adds Dismiss to the
- * outcome line too. Not a live region: the Announcer speaks every outcome, this only keeps it
+ * outcome line too. `onLinkClick` is the leave guard's `guardLink` on the project route, for the
+ * panel's Help links. Not a live region: the Announcer speaks every outcome, this only keeps it
  * visible.
  * @param {{ state: object | null, describe: (state: object | null) => object | null,
- *   onDismiss: () => void, dismissesText?: boolean }} props
+ *   onDismiss: () => void, dismissesText?: boolean,
+ *   onLinkClick?: (event: Event) => void }} props
  */
-export default function ImportStatus({ state, describe, onDismiss, dismissesText = false }) {
+export default function ImportStatus({
+  state,
+  describe,
+  onDismiss,
+  dismissesText = false,
+  onLinkClick,
+}) {
   const status = useMemo(() => describe(state), [describe, state])
   if (!status) return null
 
@@ -23,6 +31,7 @@ export default function ImportStatus({ state, describe, onDismiss, dismissesText
         view={status.view}
         label={IMPORT_STATUS_LABEL}
         onDismiss={onDismiss}
+        onLinkClick={onLinkClick}
         takesFocus
         className="import-status"
       />

@@ -4,6 +4,14 @@ export const CATALOG_CODES = Object.keys(catalog)
 
 export const isCatalogCode = (code) => Object.hasOwn(catalog, code)
 
+/** The catalog entry for a code. Throws on a code that is not in the catalog. */
+export const catalogEntry = (code) => {
+  if (!isCatalogCode(code)) throw new Error(`Unknown diagnostic code: ${String(code)}`)
+  return catalog[code]
+}
+
+export const docsFor = (code) => catalogEntry(code).docs
+
 const PLACEHOLDER = /\{(\w+)\}/g
 
 // One pass, so a value that looks like a placeholder is never expanded. A placeholder with no
@@ -25,11 +33,10 @@ export const DETAIL_KEYS = Object.freeze(['stepId', 'edgeId', 'field', 'untruste
  * other detail key.
  */
 export const problem = (code, details = {}) => {
-  if (!isCatalogCode(code)) throw new Error(`Unknown diagnostic code: ${String(code)}`)
+  const entry = catalogEntry(code)
   const { params = {}, ...rest } = details
   const unknownKeys = Object.keys(rest).filter((key) => !DETAIL_KEYS.includes(key))
   if (unknownKeys.length > 0) throw new Error(`Unknown problem detail: ${unknownKeys.join(', ')}`)
-  const entry = catalog[code]
   return {
     ...rest,
     code,

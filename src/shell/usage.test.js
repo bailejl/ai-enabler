@@ -53,7 +53,7 @@ describe('toCountPath', () => {
     expect(toCountPath(helpIndex)).toBe('/help')
   })
 
-  test.each(['not-a-page', 'Glossary', 'problems', 'glossary/extra', ''])(
+  test.each(['not-a-page', 'Glossary', 'Problems', 'glossary/extra', ''])(
     'a help route with slug %j outside the registry counts as the help index',
     (slug) => {
       expect(toCountPath(helpRoute(slug))).toBe('/help')
@@ -61,10 +61,21 @@ describe('toCountPath', () => {
   )
 })
 
-// D3 PR B owns the real problems route object. Until it merges, `toCountPath` has no branch for
-// it, so these paths are tested through their own functions; whichever PR merges second maps
-// PR B's route to them in `toCountPath`.
 describe('problem paths', () => {
+  const problemRoute = (code) => ({ name: ROUTE.HELP, slug: 'problems', ...(code && { code }) })
+
+  test('the problems page route counts as "/help/problems"', () => {
+    expect(toCountPath(problemRoute(), catalog)).toBe('/help/problems')
+  })
+
+  test('a problem page route counts its catalog code', () => {
+    expect(toCountPath(problemRoute('CONN_LOOP'), catalog)).toBe('/help/problems/CONN_LOOP')
+  })
+
+  test('a problem page route whose code is not in the catalog counts as the problems index', () => {
+    expect(toCountPath(problemRoute('Acme Corp map'), catalog)).toBe('/help/problems')
+  })
+
   test('the problems index counts as "/help/problems" with no trailing slash', () => {
     expect(PROBLEMS_INDEX_COUNT_PATH).toBe('/help/problems')
   })

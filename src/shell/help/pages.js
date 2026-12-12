@@ -2,6 +2,8 @@
 // tests read it. Pure, and it imports nothing from routes.js (routes.js imports from here).
 // Slugs are public URLs: renaming one needs a redirect entry in `resolveHelpPath`.
 
+import { isCatalogCode } from '../../flow/diagnostics/problem.js'
+
 export const HELP_GROUPS = Object.freeze([
   'Get started',
   'Files and links',
@@ -24,12 +26,11 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
   'glossary',
   'troubleshooting',
   'report-a-problem',
+  'problems',
+  'devtools',
   'privacy',
   'whats-new',
 ])
-
-// The first path segment D3 will serve as `problems/<code>`; it never names a registry page.
-const PROBLEMS_SEGMENT = 'problems'
 
 /** Every registry page's slug. Code names a help page through these, never a bare string. */
 export const HELP_SLUG = Object.freeze({
@@ -44,6 +45,8 @@ export const HELP_SLUG = Object.freeze({
   GLOSSARY: 'glossary',
   TROUBLESHOOTING: 'troubleshooting',
   REPORT_A_PROBLEM: 'report-a-problem',
+  PROBLEMS: 'problems',
+  DEVTOOLS: 'devtools',
   PRIVACY: 'privacy',
   WHATS_NEW: 'whats-new',
 })
@@ -125,6 +128,18 @@ export const HELP_PAGES = Object.freeze([
     group: 'About',
   }),
   toPage({
+    slug: HELP_SLUG.PROBLEMS,
+    title: 'Problems',
+    summary: 'Every problem code, what it means and what to do.',
+    group: 'About',
+  }),
+  toPage({
+    slug: HELP_SLUG.DEVTOOLS,
+    title: 'DevTools access',
+    summary: 'Let an AI agent read the console records through Chrome DevTools.',
+    group: 'About',
+  }),
+  toPage({
     slug: HELP_SLUG.PRIVACY,
     title: 'Privacy',
     summary: 'What AI Enabler counts, and how to turn it off.',
@@ -144,18 +159,28 @@ export const helpPage = (slug) => HELP_PAGES.find((entry) => entry.slug === slug
 /** The index's title and heading text; page titles follow it in the tab. */
 export const INDEX_TITLE = 'Help'
 
-/** The title text a help view shows in the tab: `Help` for the index, `<Title> · Help` for a page. */
-export const helpTitle = (entry) => (entry ? `${entry.title} · ${INDEX_TITLE}` : INDEX_TITLE)
+/**
+ * The title text a help view shows in the tab: `Help` for the index, `<Title> · Help` for a page
+ * and `<CODE> · Help` for a problem code's page.
+ */
+export const helpTitle = (entry, code) => {
+  if (code) return `${code} · ${INDEX_TITLE}`
+  return entry ? `${entry.title} · ${INDEX_TITLE}` : INDEX_TITLE
+}
 
 /**
- * Resolves the segments after `#/help` to `{ page }`, `{ index: true }`, or null when they name
- * no page. Slugs are lower case and exact; `problems` is reserved.
+ * Resolves the segments after `#/help` to `{ page }`, `{ page, code }`, `{ index: true }`, or
+ * null when they name no page. Slugs are lower case and exact. Only `problems` takes a second
+ * segment: a catalog code gives `{ page, code }`, any other extra segment gives the page itself.
  * @param {string[]} segments
  */
 export const resolveHelpPath = (segments) => {
   if (segments.length === 0) return { index: true }
-  const [slug] = segments
-  if (segments.length > 1 || slug === PROBLEMS_SEGMENT) return null
+  const [slug, ...rest] = segments
   const entry = helpPage(slug)
-  return entry ? { page: entry } : null
+  if (!entry) return null
+  if (slug !== HELP_SLUG.PROBLEMS) return rest.length === 0 ? { page: entry } : null
+  return rest.length === 1 && isCatalogCode(rest[0])
+    ? { page: entry, code: rest[0] }
+    : { page: entry }
 }

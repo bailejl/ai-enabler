@@ -1,10 +1,15 @@
 import { expect } from './fixtures.js'
+import { scan } from './axe.js'
 
 // Checks every page of the app meets: keyboard order and visible focus, reflow at 320 px, and no
 // request to another origin.
 
+export const NARROW_VIEWPORT = { width: 320, height: 640 }
+
 const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
-const MAX_PAGE_TAB_PRESSES = 80
+// The Problems index has about 76 tab stops, one link per catalog code, and E3a adds more codes.
+// This is the cap on presses, not the count reached, so it only needs to stay well above that.
+const MAX_PAGE_TAB_PRESSES = 150
 // The solid outline a focused control shows must be at least this wide.
 export const MIN_FOCUS_OUTLINE_PX = 2
 
@@ -32,6 +37,7 @@ const readTabStops = (page) =>
       focusedIndex,
       isFocusVisible: focusedIndex >= 0 && stops[focusedIndex].matches(':focus-visible'),
       outlineWidth: style ? parseFloat(style.outlineWidth) : 0,
+      outlineStyle: style ? style.outlineStyle : 'none',
     }
   }, TAB_STOP_SELECTOR)
 
@@ -55,7 +61,8 @@ const tabThroughLinksAndButtons = async (page) => {
   return { count, reached: await tabOnward(page, count, 0, []) }
 }
 
-// Tab reaches every link and button in page order, and each shows a visible focus outline.
+// Tab reaches every link and button in page order, and each shows a solid focus outline at least
+// MIN_FOCUS_OUTLINE_PX wide.
 export const expectEveryLinkAndButtonInPageOrder = async (page) => {
   const { count, reached } = await tabThroughLinksAndButtons(page)
   expect(count).toBeGreaterThan(0)
@@ -63,8 +70,8 @@ export const expectEveryLinkAndButtonInPageOrder = async (page) => {
   expect(
     reached
       .filter(
-        ({ isFocusVisible, outlineWidth }) =>
-          !isFocusVisible || outlineWidth < MIN_FOCUS_OUTLINE_PX,
+        ({ isFocusVisible, outlineWidth, outlineStyle }) =>
+          !isFocusVisible || outlineStyle !== 'solid' || outlineWidth < MIN_FOCUS_OUTLINE_PX,
       )
       .map(({ name }) => name),
   ).toEqual([])
@@ -94,4 +101,13 @@ export const recordOutsideRequests = async (page, baseURL) => {
     },
   )
   return outsideRequests
+}
+
+// The checks every new page meets (plan AC20, AC21): no axe violations, Tab order and focus,
+// no horizontal scroll, and no request to another origin.
+export const expectShellChecks = async (page, outsideRequests) => {
+  expect(await scan(page)).toEqual([])
+  await expectEveryLinkAndButtonInPageOrder(page)
+  await expectNoHorizontalScroll(page)
+  expect(outsideRequests).toEqual([])
 }

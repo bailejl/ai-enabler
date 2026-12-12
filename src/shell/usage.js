@@ -3,27 +3,14 @@
 // a project name, ID, step text or problem message: a count is a fixed path or a fixed name.
 
 import { ROUTE } from './routes.js'
-import { helpPage } from './help/pages.js'
+import { HELP_SLUG, helpPage } from './help/pages.js'
 
 const HOME_PATH = '/'
 const PROJECT_PATH = '/projects/:id'
 const HELP_PATH = '/help'
 const HELP_PAGE_PREFIX = `${HELP_PATH}/`
-// D3 PR B owns the problems route object; these two paths are isolated here for it to map to.
 export const PROBLEMS_INDEX_COUNT_PATH = `${HELP_PATH}/problems`
 const PROBLEM_PAGE_PREFIX = `${PROBLEMS_INDEX_COUNT_PATH}/`
-
-/**
- * The path counted for a route. A project route is always `/projects/:id`, whatever its ID.
- * A help route counts its registry slug; any other slug counts as the help index.
- */
-export const toCountPath = (route) => {
-  if (route.name === ROUTE.PROJECT) return PROJECT_PATH
-  if (route.name === ROUTE.HELP) {
-    return helpPage(route.slug) ? `${HELP_PAGE_PREFIX}${route.slug}` : HELP_PATH
-  }
-  return HOME_PATH
-}
 
 const isCatalogKey = (code, catalog) =>
   typeof catalog === 'object' &&
@@ -37,6 +24,20 @@ const isCatalogKey = (code, catalog) =>
  */
 export const problemCountPath = (code, catalog) =>
   isCatalogKey(code, catalog) ? `${PROBLEM_PAGE_PREFIX}${code}` : PROBLEMS_INDEX_COUNT_PATH
+
+/**
+ * The path counted for a route. A project route is always `/projects/:id`, whatever its ID.
+ * A help route counts its registry slug; any other slug counts as the help index. A problem
+ * page counts its catalog code through `problemCountPath`, so only a key of `catalog` is sent.
+ */
+export const toCountPath = (route, catalog) => {
+  if (route.name === ROUTE.PROJECT) return PROJECT_PATH
+  if (route.name !== ROUTE.HELP) return HOME_PATH
+  if (route.slug === HELP_SLUG.PROBLEMS && route.code !== undefined) {
+    return problemCountPath(route.code, catalog)
+  }
+  return helpPage(route.slug) ? `${HELP_PAGE_PREFIX}${route.slug}` : HELP_PATH
+}
 
 // The GoatCounter site is public by design: the code is a constant, not a secret.
 export const COUNT_ENDPOINT = 'https://ai-enabler.goatcounter.com/count'

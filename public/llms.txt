@@ -130,3 +130,4 @@ These pages are written for people and need a browser: the app draws them, so a 
 
 - [VSM primer](https://bailejl.github.io/ai-enabler/#/help/vsm-primer): value streams, %C&A, working-time units and ranges.
 - [Glossary](https://bailejl.github.io/ai-enabler/#/help/glossary): what each term and rating means.
+- [Problem pages](https://bailejl.github.io/ai-enabler/#/help/problems): one page for each problem code. It needs a browser, so call `get_repair_guide` for the same repair guide instead.

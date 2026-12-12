@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import { toDocumentTitle } from '../documentTitle.js'
 import {
   HELP_GROUPS,
   HELP_PAGES,
@@ -22,6 +23,8 @@ const SPEC_SLUGS = [
   'glossary',
   'troubleshooting',
   'report-a-problem',
+  'problems',
+  'devtools',
   'privacy',
   'whats-new',
 ]
@@ -82,6 +85,17 @@ describe('helpPage and helpTitle', () => {
     expect(helpTitle(helpPage('glossary'))).toBe('Glossary · Help')
   })
 
+  test('helpTitle names a problem code, whatever the page title is', () => {
+    expect(helpTitle(helpPage('problems'), 'CONN_LOOP')).toBe('CONN_LOOP · Help')
+    expect(helpTitle(helpPage('problems'))).toBe('Problems · Help')
+  })
+
+  test('a code page has the tab title "<CODE> · Help · AI Enabler"', () => {
+    expect(toDocumentTitle(helpTitle(helpPage('problems'), 'CONN_LOOP'))).toBe(
+      'CONN_LOOP · Help · AI Enabler',
+    )
+  })
+
   test("What's new is registered under About", () => {
     expect(helpPage('whats-new')).toMatchObject({ title: "What's new", group: 'About' })
     expect(helpTitle(helpPage('whats-new'))).toBe("What's new · Help")
@@ -119,15 +133,27 @@ describe('the Report a problem page', () => {
   })
 })
 
+describe('the Problems page', () => {
+  test('is "Problems" under About, right after report-a-problem, with no skills', () => {
+    expect(helpPage('problems')).toMatchObject({
+      title: 'Problems',
+      summary: 'Every problem code, what it means and what to do.',
+      group: 'About',
+      skills: [],
+    })
+    expect(SLUGS.indexOf('problems')).toBe(SLUGS.indexOf('report-a-problem') + 1)
+  })
+})
+
 describe('the Privacy page', () => {
-  test('is "Privacy" under About, after Report a problem and before What\'s new, with no skills', () => {
+  test('is "Privacy" under About, after DevTools access and before What\'s new, with no skills', () => {
     expect(helpPage('privacy')).toMatchObject({
       title: 'Privacy',
       summary: 'What AI Enabler counts, and how to turn it off.',
       group: 'About',
       skills: [],
     })
-    expect(SLUGS.indexOf('privacy')).toBe(SLUGS.indexOf('report-a-problem') + 1)
+    expect(SLUGS.indexOf('privacy')).toBe(SLUGS.indexOf('devtools') + 1)
     expect(SLUGS.indexOf('privacy')).toBe(SLUGS.indexOf('whats-new') - 1)
     expect(helpTitle(helpPage('privacy'))).toBe('Privacy · Help')
   })
@@ -157,15 +183,32 @@ describe('resolveHelpPath', () => {
     expect(resolveHelpPath(['glossary'])).toEqual({ page: helpPage('glossary') })
   })
 
-  test.each([
-    [['nope']],
-    [['Glossary']],
-    [['problems']],
-    [['problems', 'X']],
-    [['glossary', 'extra']],
-    [['']],
-    [['glossary', '']],
-  ])('%j names no page', (segments) => {
-    expect(resolveHelpPath(segments)).toBeNull()
+  test('problems alone is its page, with no code', () => {
+    expect(resolveHelpPath(['problems'])).toEqual({ page: helpPage('problems') })
   })
+
+  test('problems and a catalog code is the page with that code', () => {
+    expect(resolveHelpPath(['problems', 'CONN_LOOP'])).toEqual({
+      page: helpPage('problems'),
+      code: 'CONN_LOOP',
+    })
+  })
+
+  test.each([
+    [['problems', 'X']],
+    [['problems', 'conn_loop']],
+    [['problems', '__proto__']],
+    [['problems', ' ']],
+    [['problems', '']],
+    [['problems', 'CONN_LOOP', 'x']],
+  ])('%j is the problems page with no code', (segments) => {
+    expect(resolveHelpPath(segments)).toEqual({ page: helpPage('problems') })
+  })
+
+  test.each([[['nope']], [['Glossary']], [['glossary', 'extra']], [['']], [['glossary', '']]])(
+    '%j names no page',
+    (segments) => {
+      expect(resolveHelpPath(segments)).toBeNull()
+    },
+  )
 })

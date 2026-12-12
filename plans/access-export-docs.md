@@ -27,15 +27,15 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - **One clipboard helper.** N17's `copyToClipboard(clipboard, text)` in `src/shell/help/copyOutcome.js` already returns `'copied' | 'failed'` (a missing API, a throw or a rejection is `'failed'`). The report page reuses it; `CopyCommand` is unchanged; each page keeps its own wording. (Step 0.1 found it; this replaces the planned `src/shell/clipboard.js`.)
 - **Report page hook.** `src/shell/help/useReportProblem.js` takes `{ records, session, writeText, download, report }`, so it is unit tested without Playwright. It re-reads `records()` on each render and after each press, so the count and button state stay current, and a failed copy's `APP_CLIPBOARD_BLOCKED` record is in the next count, copy and download (intended). Wording comes from `src/flow/diagnostics/copyDiagnostics.js` (pure).
 - **Announcements.** One persistent `role="status"` element on the page. Each press clears it, then sets the new text on the next frame, so the same result twice is spoken twice. Focus stays on the pressed button. The failure text is visible, not colour only.
-- **Report page content.** In order: what the records hold ("codes, severities, app version, a session id and times; never map content, names or file text"); "Records are kept only until you reload or close this tab."; three steps (copy or download, open a new issue, paste or attach); the count line (`N diagnostics ready` or the empty line); the two buttons; the status; the new-issue link, marked "(opens GitHub in a new tab)" with `target="_blank" rel="noopener"`. The empty line sits before the disabled buttons and adds "Reproduce the problem, then come back here."
+- **Report page content.** In order: what the records hold ("codes, severities, app version, a session id and times; never map content, names or file text"); "Records are kept only until you reload or close this tab."; three steps (copy or download, open a new issue, paste or attach); the count line (`N diagnostics ready` or the empty line); the two buttons; the status; the new-issue link, marked "(opens GitHub in a new tab)" with `target="_blank" rel="noopener noreferrer"`. The empty line sits before the disabled buttons and adds "Reproduce the problem, then come back here."
 - **Wording.** Buttons and the file name say "diagnostics"; the count uses `formatCount`, so one reads "Copied 1 diagnostic". The empty line is the spec's "No problems recorded since this page loaded."
 - **Problem hash.** `src/flow/diagnostics/problemHash.js`: `problemHash(code)` and `PROBLEMS_HASH = '#/help/problems'` are the one place the URL scheme lives. The catalog test asserts `docs === problemHash(code)`; the router, the index page and the panel use the function or the `docs` it equals.
-- **Problem routes.** `src/shell/help/problems.js` (pure): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, with display names File, Step, Connection, AI mark, Command, Gate, App, Storage), `groupProblems(codes)` (catalog order within a group; throws on a prefix outside the groups, so E3a's codes cannot vanish), and `resolveProblemPath(rest)`. N17's `resolveHelpPath` returns `{ page: 'problems' }` for the index and `{ page: 'problems', code }` for a code, using `isCatalogCode` from `problem.js`; anything else under the prefix returns the index route, so its canonical hash differs and `rewriteTarget` replaces it. `#/help/problems/` and `#/help/problems/CONN_LOOP/` rewrite to the slashless form. `problems` is a registry entry (About group), so the index is in the help index, the nav, and N17's registry loops; codes are not registry entries.
+- **Problem routes** (revised 2026-12-06 for N17's merged seams). `src/shell/help/problems.js` (pure, imports `src/flow` only): `PROBLEM_GROUPS` (FILE, STEP, CONN, MARK, CMD, GATE, APP, STORE, with display names File, Step, Connection, AI mark, Command, Gate, App, Storage), `groupProblems(codes)` (catalog order within a group; throws naming the code on a prefix outside the groups, so E3a's codes cannot vanish) and `problemHeading(code)` = `` `${code}: ${title}` ``. `problems` is a registry entry (`HELP_SLUG.PROBLEMS`, after `report-a-problem` in `PLANNED_SLUG_ORDER`, title "Problems", About group, summary "Every problem code, what it means and what to do."), so the index is in the help index, the nav and N17's registry loops; codes are not registry entries. `resolveHelpPath(segments)` keeps its shape and adds an optional `code`: `{ page: <entry>, code? }`. For `problems`, one more segment that `isCatalogCode` accepts gives `{ page, code }`; any other extra segment gives `{ page }` (the index), so the canonical hash differs and `rewriteTarget` replaces it. N17's `PROBLEMS_SEGMENT` reservation is removed. `routes.js` `resolveHelpHash` builds `{ name: 'help', slug, code? }` and takes the hash from `toHash(route)`; `toHash` returns `problemHash(code)` when the route has a code. `#/help/problems/` and `#/help/problems/CONN_LOOP/` rewrite to the slashless form. `HelpLink` gains a `code` prop passed to `toHash`.
 - **Guide blocks.** `src/flow/diagnostics/guideBlocks.js` (pure, beside D2's checker): `parseGuide(text)` → `[{ heading, blocks }]` with blocks `{ paragraph | list }` and inline parts `{ text } | { code }`. It drops line 1 and reads section names from constants `guideChecks.js` now exports (`SECTION_HEADINGS`, `NUMBERED_STEP`). Anything else stays text. React renders parts as elements; no `dangerouslySetInnerHTML`.
-- **Guide loading, lazy.** `src/shell/help/guideTexts.js` holds an eager `import.meta.glob('../../flow/diagnostics/guides/*.md', { query: '?raw', import: 'default', eager: true })`. Only `ProblemPage.jsx` and `ProblemsIndexPage.jsx` import it, and `HelpView` loads both through `React.lazy`, so the guide text is a separate same-origin chunk fetched on the first problem route (offline still works after load; the Pages build serves it). A test asserts the glob's codes equal `readGuides()`'s codes (test files may import it under D2 AC20). Under `Suspense`, `HelpView` moves focus to the `h1` once the lazy page renders.
-- **Problem page order.** `h1` "<CODE>: <title>" (`overflow-wrap: anywhere`), then `h2` "What it means" (catalog `summary`) and `h2` "What to do" (catalog `fix`), then `h2` "For AI tools" with the guide's three sections as `h3`s. The page shows `summary`, not `message`: 29 messages hold `{placeholders}` that only a live problem fills (review finding; spec component 4 and AC11 updated to match). The index uses one `h2` per group and a `ul` of links.
+- **Guide loading, eager** (revised; the user chose eager loading at the 2026-12-06 gate). `src/shell/help/guideTexts.js` holds an eager `import.meta.glob('../../flow/diagnostics/guides/*.md', { query: '?raw', import: 'default', eager: true })`; only `ProblemPage.jsx` imports it, and it ships in the main bundle (about 15–20 KB). `HELP_BODIES[HELP_SLUG.PROBLEMS]` is `ProblemsBody.jsx`: with no code it renders `ProblemsIndexPage`; with a code it renders `ProblemPage`. No `React.lazy`, `Suspense`, loading status or load-failure message. A test asserts the glob's codes equal `readGuides()`'s codes (test files may import it under D2 AC20).
+- **Problem page order** (revised). `HelpView` owns the one `h1` and its focus (N17). It gains a `code` prop from `App.jsx`'s route: the heading is `problemHeading(code)` on a code page, else the entry title; `helpTitle(entry, code)` gives the tab title "<CODE> · Help · AI Enabler" ("Problems · Help · AI Enabler" for the index); the h1 gets `overflow-wrap: anywhere`. Focus lands on the h1. In the nav, Problems has `aria-current="page"` on the index and `aria-current="true"` on a code page. The body renders, in order: `h2` "What happened" (catalog `summary`), `h2` "What to do" (catalog `fix`), an "All problems" link, then `h2` "For AI tools" with the guide's three sections as `h3`s (the guide's own "What it means" stays an h3, so the h2 is named differently). The page shows `summary`, not `message`: 29 messages hold `{placeholders}` that only a live problem fills. The index uses one `h2` per group and a `ul` of `HelpLink`s reading "<CODE>: <title>".
 - **Panel link.** `toProblemsView` items already carry `code`; they gain `docs` through `docsFor(code)` exported from `problem.js`. `ProblemsPanel` renders `<a href={docs} aria-label={`Help for ${code}`}>Help</a>` after the fix. Same tab (accepted): Back returns to the project, which E1 has saved, and the rejection list is gone. The leave guard: Step 0.1 records how N17's in-app links call E1's `useLeaveGuard`; the panel uses the same mechanism. If that is a prop, Slice 5 adds the four call sites (`App.jsx`, `ImportStatus.jsx`, `StoreProblems.jsx`, `ProjectMissing.jsx`) to its files.
-- **`window.aie`.** `src/shell/devAccess.js` exports `installDevAccess(target, { version, records })`, which sets a frozen `{ version, diagnostics }`. `main.jsx` calls it only inside `if (import.meta.env.DEV)`, so Vite drops it from production.
+- **`window.aie`.** `src/shell/devAccess.js` exports `installDevAccess(target, { version, diagnosticsText })`, which sets a frozen `{ version, diagnostics }`. `main.jsx` calls it only inside `if (import.meta.env.DEV)`, so Vite drops it from production.
 - **E2e mechanics.** Chromium grants `clipboard-read`/`clipboard-write`; the refused path stubs `writeText` to reject and the absent path deletes `navigator.clipboard`, both with `page.addInitScript`. Records are compared with the console messages whose text parses with `source: "aie"`, in arrival order. Download uses `page.waitForEvent('download')`.
 
 ## Acceptance Criteria
@@ -48,17 +48,17 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - [ ] AC6 On each press of "Copy diagnostics" with a refused or absent clipboard, the page shows and announces `Copy did not work. Use "Download diagnostics" instead.` and writes one `APP_CLIPBOARD_BLOCKED` record with severity `warning` (two presses, two records).
 - [ ] AC7 "Download diagnostics" saves `aie-diagnostics-<session>.jsonl`, where `<session>` is the sink's session id, containing exactly the text Copy would give at that moment, including any `APP_CLIPBOARD_BLOCKED` records already written.
 - [ ] AC8 A reload empties the buffer.
-- [ ] AC9 The Help menu on a project page and the `troubleshooting` page link to "Report a problem"; the page links to `https://github.com/bailejl/ai-enabler/issues/new` with `target="_blank"`, `rel="noopener"` and text saying it opens GitHub in a new tab.
+- [ ] AC9 The Help menu on a project page and the `troubleshooting` page link to "Report a problem"; the page links to `https://github.com/bailejl/ai-enabler/issues/new` with `target="_blank"`, `rel="noopener noreferrer"` and text saying it opens GitHub in a new tab.
 - [ ] AC10 `#/help/problems` lists every catalog code under its group heading, groups in the fixed order and codes in catalog order, each a link with its title.
-- [ ] AC11 Every catalog code's page renders its `h1`, summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
+- [ ] AC11 Every catalog code's page shows its heading (HelpView's `h1`, "<CODE>: <title>"), summary, fix and the guide's three `h3` sections, with no `{name}` placeholder; a unit test names any code that does not.
 - [ ] AC12 The guide renderer emits headings, paragraphs, ordered lists and inline code, and renders anything else as plain text, never HTML.
 - [ ] AC13 An unknown or lower-case code rewrites to `#/help/problems` with no new history entry.
 - [ ] AC14 Each problems-panel item has a "Help" link named "Help for <CODE>" to its page, for import and edit rejections.
 - [ ] AC15 Every catalog `docs` equals `problemHash(code)`; the panel link uses it; `npm run check:plugin` passes.
-- [ ] AC16 `public/llms.txt` links the problems index by full URL, says it needs a browser, and points AIs to `get_repair_guide`; `mcp/docs.test.js` passes.
+- [ ] AC16 `public/llms.txt` contains `https://bailejl.github.io/ai-enabler/#/help/problems`, the words "needs a browser", and `get_repair_guide`; `mcp/docs.test.js` passes.
 - [ ] AC17 `APP_CLIPBOARD_BLOCKED` exists with every field the catalog tests require of an entry, severity `warning`, owner `app`, since `0.1.0`, is in `NO_TOOL_CODES`, and has a guide that passes D2's tests.
 - [ ] AC18 `#/help/devtools` shows the Chrome DevTools MCP add command, says Chrome is needed and the tab must stay open, gives the steps to filter records on `"source":"aie"`, says `window.aie` is dev-only, and links to the problems index and `ai-tools`.
-- [ ] AC19 In dev, `window.aie.version` equals `APP_VERSION`, `window.aie.diagnostics()` equals the copied text, and assigning to it throws in strict mode. In the production build `window.aie` is `undefined` and the built JS has no `installDevAccess`.
+- [ ] AC19 In dev, `window.aie.version` equals `APP_VERSION`, `window.aie.diagnostics()` equals the copied text, and assigning to it throws in strict mode. In the production build `window.aie` is `undefined`.
 - [ ] AC20 New pages, with no records and after a rejected import, report zero axe violations for the `e2e/axe.js` WCAG 2.0/2.1 A and AA tags; Tab reaches every control and each focused control shows a solid outline of at least 2 px (the `e2e/a11y.spec.js` check); at 320 CSS px the document's `scrollWidth` does not exceed its `clientWidth`; each copy outcome is text in a `role="status"` element.
 - [ ] AC21 New pages make no request to another origin, other than a navigation the user starts from the new-issue link.
 - [ ] AC22 `CHANGELOG.md` has Unreleased "Added" entries for D3: PR A adds a line naming "Report a problem" and copying or downloading diagnostics; PR B adds problem pages and DevTools access.
@@ -334,7 +334,7 @@ Feature: Report a problem
 ### Slice 4: Problem pages
 
 **Depends-on:** 3
-**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
+**Files:** `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`, `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`, `src/flow/diagnostics/problem.js`, `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/ProblemsBody.jsx`, `src/shell/help/ProblemsBody.test.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/help/HelpView.test.jsx`, `src/App.jsx`, `e2e/help.js`, `src/shell/routes.js`, `src/shell/routes.test.js`, `src/index.css`, `public/llms.txt`, `mcp/docs.test.js`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`, `e2e/a11y.spec.js`, `src/shell/help/bodies.test.js`, `src/shell/help/testHelpers.js`
 
 **Behavior:**
 
@@ -349,22 +349,31 @@ Feature: A help page for every problem code
   Scenario: The problems index lists every code
     # Still passes if: the group headings were h3 instead of h2
     When the user opens "#/help/problems"
-    Then the groups read File, Step, Connection, AI mark, Command, Gate, App, Storage, in that order
-    And each group lists its codes in catalog order, each a link with its title
+    Then each group heading is an h2, reading File, Step, Connection, AI mark, Command, Gate, App, Storage, in that order
+    And each group lists its codes in catalog order, each a link reading "<CODE>: <title>"
     And the number of links equals the number of catalog codes
 
-  Scenario: A code with an unknown prefix fails the build
-    # Still passes if: the error named only the prefix, not the code
+  Scenario: Problems is in the help index and nav
+    # Still passes if: the summary were shown under a different group
+    When the user opens "#/help"
+    Then the About group lists "Problems" with "Every problem code, what it means and what to do."
+    And the help nav lists "Problems" after "Report a problem"
+
+  Scenario: Grouping an unknown prefix fails naming the code
+    # Still passes if: the error listed the groups, not the code
     Given a catalog with a code "ZZZ_NEW"
     When the codes are grouped
     Then grouping fails and names "ZZZ_NEW"
+    And grouping the real catalog does not throw
 
   Scenario Outline: A problem page explains the code
     # Still passes if: the "What to do" heading were reworded
     When the user opens "#/help/problems/<code>"
-    Then the only h1 reads "<code>: <title>"
-    And the page shows the catalog summary and fix
-    And under the h2 "For AI tools" it shows the h3s "What it means", "Repair with the tools" and "Ask the user first"
+    Then the only h1 reads "<code>: <title>" and has focus
+    And the tab title is "<code> · Help · AI Enabler"
+    And the h2s read, in order, "What happened", "What to do", "For AI tools", with the catalog summary under the first and the fix under the second
+    And under "For AI tools" the h3s read "What it means", "Repair with the tools" and "Ask the user first"
+    And an "All problems" link leads to "#/help/problems"
 
     Examples:
       | code                  | title                           |
@@ -372,31 +381,55 @@ Feature: A help page for every problem code
       | FILE_NOT_JSON         | File is not JSON                |
       | APP_CLIPBOARD_BLOCKED | Diagnostics could not be copied |
 
+  Scenario: Every code's heading and tab title
+    # Still passes if: the heading came from the code alone and matched only for codes whose title repeats it
+    Given every catalog code
+    Then the help view's h1 is "<code>: <title>" and the tab title is "<code> · Help · AI Enabler"
+
   Scenario: Every code renders without placeholders
     # Still passes if: a guide's inline code lost its code element but kept its text
     Given the catalog and the guides
-    Then each code's page has its h1, summary, fix, three h3 sections and at least one paragraph or list item under each
-    And no page text outside code elements matches "{name}"
+    Then each code's body has the summary, the fix, three h3 sections, at least one paragraph or list item under each, and no h1
+    And no text outside code elements matches "\{\w+\}"
     And a code that fails is named in the failure
 
+  Scenario: Moving between codes
+    # Still passes if: the tab title updated but focus stayed on the old heading's position
+    Given the user is on "#/help/problems/CONN_LOOP"
+    When the user follows a link to "#/help/problems/CONN_SELF"
+    Then the h1, the tab title and the focus are CONN_SELF's
+
+  Scenario: The nav marks Problems on its pages
+    # Still passes if: a code page marked Problems as "page"
+    When the user opens "#/help/problems"
+    Then Problems has aria-current "page"
+    When the user opens "#/help/problems/CONN_LOOP"
+    Then Problems has aria-current "true"
+    And "Skip to page" points at "#/help/problems/CONN_LOOP"
+
   Scenario: Guide blocks render as elements
-    # Still passes if: the list rendered as ul instead of ol
+    # Still passes if: a numbered item rendered as a paragraph with its "1." kept
     Given guide text with a section heading, a paragraph, a 2-item numbered list and "`inline code`"
     When it is rendered
-    Then the page has one h3, one paragraph, an ordered list with 2 items, and a code element holding "inline code"
+    Then the page has the three section h3s, one paragraph, an ordered list with 2 items, and a code element holding "inline code"
 
   Scenario: Guide text is never HTML
-    # Still passes if: the renderer stripped the asterisks instead of showing them
+    # Still passes if: the text was escaped but a real img element was also appended
     Given guide text holding "<img src=x>"
     When it is rendered
     Then the page shows "<img src=x>" as text and has no img element
 
-  Scenario: The browser and the MCP server read the same guides
+  Scenario: A code is part of the help route
+    # Still passes if: the route held the code but toHash dropped it
+    When the hash "#/help/problems/CONN_LOOP" is resolved
+    Then the route is help, slug "problems", code "CONN_LOOP", the hash is unchanged, and toHash gives the hash back
+
+  Scenario: The browser and the MCP server read the same guide set
     # Still passes if: one guide's text differed between the two
     Then the codes the browser bundle loads equal the codes readGuides lists
 
   Scenario Outline: Unknown codes go to the index
-    # Still passes if: the history length were checked before the rewrite settled
+    # Still passes if: the rewrite used push instead of replace
     When the user opens "<hash>"
     Then the address becomes "<target>" with no new history entry
 
@@ -405,23 +438,26 @@ Feature: A help page for every problem code
       | #/help/problems/NOPE        | #/help/problems            |
       | #/help/problems/conn_loop   | #/help/problems            |
       | #/help/problems/__proto__   | #/help/problems            |
+      | #/help/problems/%20         | #/help/problems            |
       | #/help/problems/CONN_LOOP/x | #/help/problems            |
       | #/help/problems/            | #/help/problems            |
       | #/help/problems/CONN_LOOP/  | #/help/problems/CONN_LOOP  |
+      | #/help/map/CONN_LOOP        | #/help                     |
 
   Scenario Outline: Problem pages meet the shell checks
     # Still passes if: focus moved to the h1 only on a direct load
     When the user navigates to "<page>" from the help index at 320 px wide
-    Then focus is on the h1, axe reports no violations, nothing scrolls sideways, and no request leaves the app's origin
+    Then focus is on the h1
+    And <ready> shows, and axe reports no violations, Tab reaches every link with a visible outline of at least 2 px, nothing scrolls sideways, and no request leaves the app's origin
 
     Examples:
-      | page                                  |
-      | #/help/problems                       |
-      | #/help/problems/APP_CLIPBOARD_BLOCKED |
+      | page                                   | ready                      |
+      | #/help/problems                        | the first group            |
+      | the code with the longest heading      | the h3 "Ask the user first" |
 
   Scenario: llms.txt points people at the pages
     # Still passes if: the line sat in a different section
-    Then llms.txt contains "https://bailejl.github.io/ai-enabler/#/help/problems", says the page needs a browser, and names get_repair_guide
+    Then llms.txt contains "https://bailejl.github.io/ai-enabler/#/help/problems", "needs a browser" and "get_repair_guide"
 ```
 
 **Steps:**
@@ -429,17 +465,17 @@ Feature: A help page for every problem code
 #### Step 4.1: problemHash and the docs rewrite
 
 **Complexity**: standard
-**IMPLEMENT**: `problemHash.js`; rewrite every `docs`; `problem.js` exports `docsFor(code)`; `npm run build:plugin`.
+**IMPLEMENT**: `problemHash.js`; rewrite every `docs`; `problem.js` exports `catalogEntry(code)` and `docsFor(code)` (= `catalogEntry(code).docs`); `npm run build:plugin`.
 **TEST**: Catalog test per code against `problemHash`; `docsFor` test; `npm run check:plugin`.
-**REFACTOR**: Rename `docsAnchor` to use `problemHash`.
-**Files**: `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
+**REFACTOR**: Swap the test-local `docsAnchor` helper in `problem.test.js` for `problemHash`.
+**Files**: `src/flow/diagnostics/problemHash.js`, `src/flow/diagnostics/problemHash.test.js`, `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/problem.js`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
 **Covers**: AC15
 **Commit**: `feat: point each catalog docs link at its help page`
 
 #### Step 4.2: Guide parser
 
 **Complexity**: standard
-**IMPLEMENT**: `guideChecks.js` exports its heading and step constants; `parseGuide(text)` in `guideBlocks.js`.
+**IMPLEMENT**: `guideChecks.js` exports `SECTION_HEADINGS` and `NUMBERED_STEP` (private today; headings carry the `## ` prefix); `parseGuide(text)` in `guideBlocks.js` strips the prefix for `{ heading }`.
 **TEST**: Fixtures for each block type and the HTML text; every real guide parses to three sections with a non-empty block each; D2's guide tests still pass.
 **REFACTOR**: Share the backtick-span regex with `guideChecks.js`.
 **Files**: `src/flow/diagnostics/guideChecks.js`, `src/flow/diagnostics/guideBlocks.js`, `src/flow/diagnostics/guideBlocks.test.js`
@@ -449,20 +485,20 @@ Feature: A help page for every problem code
 #### Step 4.3: Problem routes and grouping
 
 **Complexity**: standard
-**IMPLEMENT**: `problems.js`; extend `resolveHelpPath`; register `problems`; change N17's `problems/X` rows to the new target.
-**TEST**: Grouping order, catalog order, unknown prefix; `routes.test.js` and `pages.test.js` rows for the outline.
+**IMPLEMENT**: `problems.js` (`PROBLEM_GROUPS`, `groupProblems`, `problemHeading`); `resolveHelpPath` adds `code` and drops the `problems` reservation; register `problems` in `HELP_SLUG`, `PLANNED_SLUG_ORDER` and `HELP_PAGES`; `routes.js` carries `code` and `toHash` uses `problemHash`; move N17's `#/help/problems` and `#/help/problems/X` rows in `routes.test.js` and `pages.test.js` to the new targets.
+**TEST**: Grouping order, catalog order, unknown prefix naming the code; `problemHeading` for every catalog code; `routes.test.js` and `pages.test.js` rows for the outline; the "code is part of the help route" scenario; `toHash({ name: 'help', slug: 'problems' }) === PROBLEMS_HASH`; add `problems` to `SPEC_SLUGS` in `pages.test.js`.
 **REFACTOR**: Keep the URL scheme only in `problemHash.js`.
-**Files**: `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/routes.test.js`
+**Files**: `src/shell/help/problems.js`, `src/shell/help/problems.test.js`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/routes.js`, `src/shell/routes.test.js`
 **Covers**: AC10, AC13
 **Commit**: `feat: route problem codes to help pages`
 
-#### Step 4.4: Index and problem pages, lazy
+#### Step 4.4: Index and problem pages
 
 **Complexity**: complex
-**IMPLEMENT**: `guideTexts.js`, `ProblemsIndexPage.jsx`, `ProblemPage.jsx`; `HelpView` lazy-loads both under `Suspense` and focuses the `h1` after load; titles "<CODE> · Help · AI Enabler" and "Problems · Help · AI Enabler".
-**TEST**: `guideTexts.test.js` (codes equal `readGuides()`); `ProblemPage.test.jsx` loops every code (AC11, no placeholders, names the failing code) and the two renderer scenarios; `e2e/problem-pages.spec.js` for the index, the outline rows, unknown hashes with history length, and the shell checks; `e2e/help.spec.js` row updated; `npm run build` shows the guides outside the entry chunk.
+**IMPLEMENT**: `guideTexts.js`, `ProblemsIndexPage.jsx`, `ProblemPage.jsx` (no h1; summary, fix, "All problems" link, the AI section), `ProblemsBody.jsx` (index or page); `HelpView` takes `code` from `App.jsx` and owns the heading and `helpTitle(entry, code)`; `HelpLink` gains `code`; nav `aria-current` "page" on the index, "true" on a code page.
+**TEST**: `guideTexts.test.js` (codes equal `readGuides()`); `ProblemPage.test.jsx` loops every code (AC11, no placeholders, no h1, names the failing code) and the two renderer scenarios; `ProblemsBody.test.jsx` for index vs page; `HelpView.test.jsx` for every code's h1 and tab title, `helpTitle(entry, code)` and the nav `aria-current` rule; `e2e/problem-pages.spec.js` also covers moving between codes; `e2e/problem-pages.spec.js` for the index, the outline rows (h1, focus, tab title), unknown hashes with history length, and the shell checks after the body shows; the `#/help/problems/X` row in `e2e/help.spec.js` updated; `forEachHelpPage` now visits `#/help/problems`.
 **REFACTOR**: Extract the inline-parts renderer shared by both pages.
-**Files**: `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/index.css`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`
+**Files**: `src/shell/help/guideTexts.js`, `src/shell/help/guideTexts.test.js`, `src/shell/help/ProblemPage.jsx`, `src/shell/help/ProblemPage.test.jsx`, `src/shell/help/ProblemsIndexPage.jsx`, `src/shell/help/ProblemsBody.jsx`, `src/shell/help/ProblemsBody.test.jsx`, `src/shell/help/HelpLink.jsx`, `src/shell/help/bodies.jsx`, `src/shell/help/HelpView.jsx`, `src/shell/help/HelpView.test.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/App.jsx`, `src/index.css`, `e2e/problem-pages.spec.js`, `e2e/help.spec.js`, `e2e/help.js`
 **Covers**: AC10, AC11, AC12, AC13, AC20, AC21
 **Commit**: `feat: generate a help page for every problem code`
 
@@ -479,7 +515,7 @@ Feature: A help page for every problem code
 ### Slice 5: Help links on listed problems
 
 **Depends-on:** 4
-**Files:** `src/flow/problemsView.js`, `src/flow/problemsView.test.js`, `src/shell/ProblemsPanel.jsx`, `e2e/problem-links.spec.js`
+**Files:** `src/flow/problemsView.js`, `src/flow/problemsView.test.js`, `src/shell/ProblemsPanel.jsx`, `e2e/problem-links.spec.js`, `src/App.jsx`, `src/shell/ImportStatus.jsx`, `src/shell/StoreProblems.jsx`, `src/flow/editFlow.test.js`, `src/flow/importFlow.test.js`, `e2e/export-import.spec.js`
 
 No CSS: the link uses the existing link styles.
 
@@ -562,7 +598,6 @@ Feature: An AI agent can read the diagnostics
     # Still passes if: the global existed under another name
     Given the production build
     Then window.aie is undefined
-    And no built script contains "installDevAccess"
 ```
 
 **Steps:**
@@ -580,8 +615,8 @@ Feature: An AI agent can read the diagnostics
 #### Step 6.2: DevTools help page
 
 **Complexity**: trivial
-**IMPLEMENT**: Register `devtools` (About group); the page uses N17's copy-command component.
-**TEST**: Page scenario; the registry loop covers axe, reflow and offline.
+**IMPLEMENT**: Add `DEVTOOLS` to `HELP_SLUG`, `devtools` to `PLANNED_SLUG_ORDER` after `problems`, a `HELP_PAGES` entry (About group) and `devtools` to `SPEC_SLUGS` in `pages.test.js`; the page uses N17's copy-command component.
+**TEST**: Page scenario; the help index and nav list DevTools after Problems and before What's new; the registry loop covers axe, reflow and offline.
 **REFACTOR**: None needed.
 **Files**: `src/shell/help/DevToolsPage.jsx`, `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/help/bodies.jsx`, `e2e/devtools.spec.js`
 **Covers**: AC18, AC20, AC21
@@ -590,23 +625,16 @@ Feature: An AI agent can read the diagnostics
 ### Slice 7: Usage and changelog
 
 **Depends-on:** 5, 6
-**Files:** `CHANGELOG.md`, `docs/specs/goatcounter.md`, `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`
+**Files:** `CHANGELOG.md`, `plans/access-export-docs.md`
 
-**Behavior:** Step 0.1 keeps exactly one of the first two scenarios.
+**Behavior:** N14 had not merged at Step 0.1, so the hand-off scenario is kept and the counting scenario is dropped.
 
 ```gherkin
 Feature: D3 is counted and recorded
 
-  Scenario: Usage is counted (N14 merged at Step 0.1)
-    # Still passes if: a refused copy then a successful copy counted once in total
-    # N14 already wires "diagnostics-copied" (its createReportActions onCopied) and adds USAGE_SEND_FAILED; PR B does not wire the copy again.
-    Then a problem route counts as "/help/problems/<code>" through problemCountPath(code, catalog)
-    And the problems index counts as "/help/problems"
-    And groupProblems puts USAGE_SEND_FAILED in a "Usage" group and does not throw
-
   Scenario: Usage is handed to N14 (N14 not merged at Step 0.1)
     # Still passes if: the two names sat in different sections of the spec
-    Then docs/specs/goatcounter.md contains "/help/problems/:code" and "diagnostics-copied"
+    Then N14's spec docs/specs/goatcounter.md on feat/goatcounter contains "/help/problems/:code" and "diagnostics-copied"
 
   Scenario: The changelog says what shipped
     # Still passes if: the problem pages were described in a separate bullet
@@ -618,12 +646,12 @@ Feature: D3 is counted and recorded
 #### Step 7.1: Usage per N14 state
 
 **Complexity**: standard
-**IMPLEMENT**: The branch Step 0.1 recorded. Merged: N14 already wires `diagnostics-copied` and adds `USAGE_SEND_FAILED`, so do not call the sender from `useReportProblem`. Map PR B's problem routes to `problemCountPath` in `toCountPath` (`src/shell/usage.js`; it takes `(code, catalog)`), and add a `USAGE` group ("Usage") to `groupProblems`, which throws on an unknown prefix. Not merged: add both names to `docs/specs/goatcounter.md`.
-**TEST**: Merged: unit tests on `toCountPath` for a problem route and the problems index, and `groupProblems` placing `USAGE_SEND_FAILED` in "Usage". Not merged: the scenario is checked by reading the spec diff at code review.
+**IMPLEMENT**: Not merged (Step 0.1). N14's spec lives only on `feat/goatcounter`; it already names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (sent once per successful copy) at `a83939a`, and says whichever of N14 and D3 merges second wires them in. D3 records the hand-off in Risks and does not create `docs/specs/goatcounter.md` (decided 2026-12-06).
+**TEST**: Read N14's spec at `feat/goatcounter` `a83939a` for both names.
 **REFACTOR**: None needed.
-**Files**: `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `docs/specs/goatcounter.md`
+**Files**: `plans/access-export-docs.md`
 **Covers**: AC23
-**Commit**: merged: `feat: count diagnostics copies and problem page views`; not merged: `docs: hand D3's usage names to N14`
+**Commit**: `docs: hand D3's usage names to N14`
 
 #### Step 7.2: Changelog
 
@@ -693,15 +721,20 @@ PR A ends after Slice 3; PR B is Slices 4–7.
   - Copy command: `CopyCommand.jsx` calls `copyToClipboard(clipboard, text)` from `copyOutcome.js`, which already returns `'copied' | 'failed'` for a missing API or a rejection. Step 3.2 reuses it: no `clipboard.js`, `CopyCommand` unchanged.
   - `e2e/help.js` `forEachHelpPage`: exists. Name only.
   - Leave guard: in-app links take `onClick={leaveGuard.guardLink}` (a prop). Slice 5 adds the call sites, as planned.
-  - N17's `problems/X` rows: `src/shell/routes.test.js:44,45,99`, `src/shell/help/pages.test.js:132,133`, `e2e/help.spec.js:69`.
+  - N17's `problems/X` rows: `src/shell/routes.test.js:44,45,99`, `src/shell/help/pages.test.js` (the `['problems']` rows), `e2e/help.spec.js:69`.
   - Merged base: `npm test` 3342 passed, `npm run test:e2e` 413 passed.
   - Main's decision (2026-12-06): build PR A now; Slice 4 and PR B wait for a plan-review re-run on the two shape differences.
+- Slice 4 build notes: N17's `#/help/problems/X` row moved from `e2e/help.spec.js` into `e2e/problem-pages.spec.js`'s unknown-hash rows; `#/help/problems/%E0` (undecodable) goes to `#/help`, like N17's other undecodable paths. `e2e/a11y.spec.js` tab limit raised for the Problems index's ~76 stops.
+- Slice 5 build notes: the leave guard is passed to the three project-route panels (edit, `ImportStatus`, `StoreProblems`); the homepage panels and `ProjectMissing` get Help links with no guard because they hold no unsaved work. `docsFor` throws on a non-catalog code; every listed problem comes from `problem()`, which already rejects those.
+- Usage hand-off (AC23): N14's spec on `feat/goatcounter` (`a83939a`) names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (once per successful copy). Whichever of N14 and D3 merges second wires them into code.
 - Same-tab Help links (accepted decision): after Back, the rejection list is gone. Slice 5 asserts this so it is a known trade-off, not a surprise. Opening in a new tab is the alternative if users complain.
 - Unknown and lower-case codes rewrite to the index silently (spec AC13). Case-folding `conn_loop` to `CONN_LOOP` is a later nicety, not in the spec.
 - Problem pages show the catalog `summary`, not `message`, because 29 messages hold placeholders. The spec's component 4 and AC11 are updated to say so; approved 2026-12-05.
 - Copied text from a dev build can include `error.message` and `error.stack` on `APP_` records (D1). Production copies hold `error.name` only.
 - Clipboard e2e with real reads runs in Chromium only. The refused and absent paths are stubbed and run in every browser project.
 - `catalog.json` and the plugin bundle: PR A (new code) and PR B (`docs` rewrite) each rebuild and merge alone, one at a time with E3a.
+- Acceptance text edited after approval, each to match what was built: AC9 `rel` became `noopener noreferrer` (2026-12-06, PR A build); AC11 and AC16 were reworded for the merged help frame (2026-12-06, Slice 4 plan re-review); AC19 dropped "the built JS has no `installDevAccess`" (2026-12-12, PR B review, user-approved 2026-12-12: the minifier renames the function, so that check could not fail; the `window.aie` undefined check in `e2e/pages.spec.js` is the guard).
+- AC23 evidence (2026-12-12): N14 had not merged, so both names are in N14's spec on `feat/goatcounter-spec`, commits `a83939a` and `24b4bb1`, approved by the user 2026-12-12.
 - PR A code review (user decisions, 2026-12-12): each Copy press writes at once inside the click, so two quick successful copies may settle out of order (accepted trade-off). Download shows and announces "Download started: N diagnostics". The count does not refresh while the page is open (spec decision; live refresh is a follow-up issue).
 
 ## Plan Review Summary
@@ -714,6 +747,7 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 - Strategic: 3 warnings, all applied: lazy guide loading; Step 0.1 is a hard gate that re-runs review if N17 seams differ; two PRs recommended (A = Slices 1–3, B = Slices 4–7), with the `docs` rewrite moved into Slice 4.
 - Parallelization: approve. Wave 5 slices now state they add no CSS.
 - `plan_waves.py`: no collisions, no scope mismatches. `plan_falsifiers.py`: none missing.
+- Re-review of Slice 4 after N17 merged (2026-12-06; design, acceptance, UX): all findings folded in. Route carries `code`, `HelpView` owns the heading, guides load eagerly, Slice 6 registers `devtools` in the order and spec slugs. `plan_falsifiers.py`: none missing. User gate 2026-12-06: approved the "What happened" heading, "<CODE>: <title>" index links, the "All problems" link and Problems `aria-current` "true" on code pages; chose eager guide loading, so the loading status, load-failure alert and Reload were removed.
 
 ## Build Progress
 
@@ -743,24 +777,24 @@ Plan tier: complex (6 waves, 8 slices, one complex step). Reviewers: Acceptance,
 
 #### Wave 4
 
-- [ ] Slice 4: Problem pages
-  - [ ] Step 4.1: problemHash and the docs rewrite
-  - [ ] Step 4.2: Guide parser
-  - [ ] Step 4.3: Problem routes and grouping
-  - [ ] Step 4.4: Index and problem pages, lazy
-  - [ ] Step 4.5: llms.txt link
+- [x] Slice 4: Problem pages
+  - [x] Step 4.1: problemHash and the docs rewrite
+  - [x] Step 4.2: Guide parser
+  - [x] Step 4.3: Problem routes and grouping
+  - [x] Step 4.4: Index and problem pages
+  - [x] Step 4.5: llms.txt link
 
 #### Wave 5
 
-- [ ] Slice 5: Help links on listed problems
-  - [ ] Step 5.1: Items carry docs
-  - [ ] Step 5.2: Panel renders the link
-- [ ] Slice 6: DevTools access
-  - [ ] Step 6.1: installDevAccess
-  - [ ] Step 6.2: DevTools help page
+- [x] Slice 5: Help links on listed problems
+  - [x] Step 5.1: Items carry docs
+  - [x] Step 5.2: Panel renders the link
+- [x] Slice 6: DevTools access
+  - [x] Step 6.1: installDevAccess
+  - [x] Step 6.2: DevTools help page
 
 #### Wave 6
 
-- [ ] Slice 7: Usage and changelog
-  - [ ] Step 7.1: Usage per N14 state
-  - [ ] Step 7.2: Changelog
+- [x] Slice 7: Usage and changelog
+  - [x] Step 7.1: Usage per N14 state
+  - [x] Step 7.2: Changelog

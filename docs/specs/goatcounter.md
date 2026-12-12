@@ -4,7 +4,7 @@
 
 **Format:** dev-team specs 15.1.0, validate mode, regenerated 2026-12-06, updated 2026-12-12 (problem events; D3 PR A on main).
 
-**Status:** specs gate approved by the user 2026-12-12, with both recommendations: nothing is queued while counting is off (AC20), and the Privacy page links to `#/help/report-a-problem` until D3 PR B merges (AC15).
+**Status:** specs gate approved by the user 2026-12-12, with both recommendations: nothing is queued while counting is off (AC20), and the Privacy page links to `#/help/report-a-problem` until D3 PR B merges (AC15). D3 PR B (#74) merged first, so N14 wires the problem paths and links `#/help/problems` (approved 2026-12-12).
 
 ## Intent Description
 
@@ -18,7 +18,7 @@ The change adds a usage module and its sender, page views for every route that e
 
 - `[I §<field>]`: [issue #26](https://github.com/bailejl/ai-enabler/issues/26) (Why, Scope, Open questions), the same text as `docs/product/ai-enabler-plan.md` §N14.
 - `[C]`: the row 11 card in `plans/mvp-cards.md`. Its decisions were accepted on 2026-11-22.
-- `[D3]`: D3's spec `docs/specs/access-export-docs.md` (component 10, AC23) and plan `plans/access-export-docs.md` Slice 7. D3 ships in two PRs: PR A (#71, merged to `main`) added `#/help/report-a-problem` with "Copy diagnostics" and "Download diagnostics"; PR B (problem pages `#/help/problems` and `#/help/problems/<CODE>`, the usage wiring) is not merged.
+- `[D3]`: D3's spec `docs/specs/access-export-docs.md` (component 10, AC23) and plan `plans/access-export-docs.md` Slice 7. D3 ships in two PRs: PR A (#71, merged to `main`) added `#/help/report-a-problem` with "Copy diagnostics" and "Download diagnostics"; PR B (#74, problem pages `#/help/problems` and `#/help/problems/<CODE>`) merged to `main` before N14, so N14 wires their usage.
 - `[S<n>]`: a stakeholder decision in the Ambiguity Log.
 - `[Inferred I<n>]`: an inference in the Ambiguity Log.
 
@@ -57,7 +57,7 @@ The change adds a usage module and its sender, page views for every route that e
 - **AC2:** A non-canonical hash that `useRoute` rewrites counts once, as the canonical route. A hash change that a route guard holds (`useLeaveGuard`) counts nothing [Inferred I9, I13]. Pass: unit test.
 - **AC3:** The path never contains the real project ID, in any encoding. Pass: unit test with an ID that looks like a path, a name, and an encoded string [I §Scope].
 - **AC4:** A help path holds only a slug from `HELP_PAGES`; any other help hash counts as the index it rewrites to [S7, Inferred I9]. Pass: unit test over every registry slug.
-- **AC5:** D3's pages count with their real paths: `/help/report-a-problem` (PR A, on `main`) like any help page under AC1, and PR B's `/help/problems` (the index) and `/help/problems/<CODE>` with the real catalog code. "Copy diagnostics" sends `diagnostics-copied` once per `'copied'` result; a refused copy sends nothing; "Download diagnostics" sends nothing [D3 AC23, S7]. N14 wires `diagnostics-copied` in `useReportProblem.js`. If PR B has not merged when N14 builds, `problemCountPath(code, catalog)` and `PROBLEMS_INDEX_COUNT_PATH` have tests for the problem paths (`toCountPath` has no problems route yet) and PR B's merge wires the route; if PR B merged first, N14 wires it [Inferred I15].
+- **AC5:** D3's pages count with their real paths: `/help/report-a-problem` (PR A, on `main`) like any help page under AC1, and PR B's `/help/problems` (the index) and `/help/problems/<CODE>` with the real catalog code. "Copy diagnostics" sends `diagnostics-copied` once per `'copied'` result; a refused copy sends nothing; "Download diagnostics" sends nothing [D3 AC23, S7]. N14 wires `diagnostics-copied` in `useReportProblem.js`. PR B merged first, so N14 wires it: `toCountPath(route, catalog)` maps a problem route through `problemCountPath(code, catalog)`, and `groupProblems` gains a `USAGE` group ("Usage") for `USAGE_SEND_FAILED` [Inferred I15].
 
 ### Events
 

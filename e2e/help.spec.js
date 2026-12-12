@@ -67,7 +67,6 @@ forEachHelpPage('a help page loads directly and survives a reload', async (page,
 
 for (const hash of [
   '#/help/nope',
-  '#/help/problems/X',
   '#/help/a/b',
   '#/help/Glossary',
   '#/help/glossary//',
@@ -211,6 +210,22 @@ test('help after a failed save asks first, and Stay keeps the change', async ({
   await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
   await expect(confirmDialog(page)).toHaveCount(0)
   await expect(helpHeading(page, 'Help')).toHaveCount(0)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
+})
+
+test("the Storage problem's Help link asks first after a failed save, and Stay keeps the change", async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await deleteStepWithWritesRefused(page)
+  const hash = new URL(page.url()).hash
+  await page.getByRole('link', { name: 'Help for STORE_WRITE_FAILED' }).click()
+  await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
+  await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(confirmDialog(page)).toHaveCount(0)
+  expect(new URL(page.url()).hash).toBe(hash)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
   await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
 })

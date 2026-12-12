@@ -417,6 +417,16 @@ test('a bad help hash rewritten to the help index already shown counts again', a
   await expectPageViews(counts, ['/help', '/help'])
 })
 
+test('problem pages count the index and the catalog code, never other text', async ({ page }) => {
+  const counts = await captureCounts(page, { force: true })
+  await page.goto(`/#/help/${HELP_SLUG.PROBLEMS}`)
+  await expectPageViews(counts, ['/help/problems'])
+  await page.goto(`/#/help/${HELP_SLUG.PROBLEMS}/CONN_LOOP`)
+  await expectPageViews(counts, ['/help/problems', '/help/problems/CONN_LOOP'])
+  await page.goto(`/#/help/${HELP_SLUG.PROBLEMS}/Acme%20Corp%20map`)
+  await expectPageViews(counts, ['/help/problems', '/help/problems/CONN_LOOP', '/help/problems'])
+})
+
 test('a route change the leave guard holds counts nothing', async ({ page, diagnostics }) => {
   diagnostics.expect(['STORE_WRITE_FAILED'])
   await page.addInitScript(abortFileWrites, FILES_STORE)

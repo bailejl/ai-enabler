@@ -2,7 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import { HELP_BODIES } from './bodies.jsx'
-import { HELP_PAGES } from './pages.js'
+import { CATALOG_CODES } from '../../flow/diagnostics/problem.js'
+import { HELP_PAGES, HELP_SLUG } from './pages.js'
 
 describe('the help bodies', () => {
   test('every registry slug has a body', () => {
@@ -17,8 +18,9 @@ describe('the help bodies', () => {
   test.each(HELP_PAGES)('$slug links only to registry pages and shows no h1', ({ slug }) => {
     const markup = renderToStaticMarkup(createElement(HELP_BODIES[slug], { announce: () => {} }))
     const slugs = HELP_PAGES.map((entry) => entry.slug)
+    const codePages = CATALOG_CODES.map((code) => `${HELP_SLUG.PROBLEMS}/${code}`)
     const linked = [...markup.matchAll(/href="#\/help\/([^"]*)"/g)].map(([, target]) => target)
-    linked.forEach((target) => expect(slugs).toContain(target))
+    linked.forEach((target) => expect([...slugs, ...codePages]).toContain(target))
     expect(markup).not.toContain('<h1')
   })
 })

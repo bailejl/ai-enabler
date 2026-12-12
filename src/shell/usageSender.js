@@ -90,7 +90,7 @@ export const createUsageSender = ({
   }
 
   const countPage = (route) => {
-    attemptCount(() => buildCount({ path: toCountPath(route) }))
+    attemptCount(() => buildCount({ path: toCountPath(route, catalog) }))
   }
 
   const countEvent = (name) => {

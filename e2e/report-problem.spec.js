@@ -4,14 +4,9 @@ import { COPY_LABEL, DOWNLOAD_LABEL } from '../src/flow/diagnostics/copyDiagnost
 import { MAX_RECORDS_PER_WINDOW, RATE_WINDOW_MS } from '../src/flow/diagnostics/rateLimit.js'
 import { parseRecord } from '../src/flow/diagnostics/record.js'
 import { HELP_SLUG } from '../src/shell/help/pages.js'
-import { scan } from './axe.js'
 import { flushConsole, recordsIn, waitForRecords } from './console.js'
 import { openHelp } from './help.js'
-import {
-  expectEveryLinkAndButtonInPageOrder,
-  expectNoHorizontalScroll,
-  recordOutsideRequests,
-} from './shellChecks.js'
+import { expectShellChecks, NARROW_VIEWPORT, recordOutsideRequests } from './shellChecks.js'
 import {
   asUpload,
   chooseFile,
@@ -31,7 +26,6 @@ const NEW_ISSUE_URL = 'https://github.com/bailejl/ai-enabler/issues/new'
 const MARKER = 'ZZMARKERZZ'
 const BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
 const KEPT_RECORD_COUNT = 200
-const NARROW_VIEWPORT = { width: 320, height: 640 }
 
 // The sink writes at most MAX_RECORDS_PER_WINDOW records of a code per window, so the 201-problem
 // test imports files that write that many records of each of three codes, with the clock a window
@@ -326,13 +320,6 @@ test('a reload starts with no records', async ({ page, diagnostics }) => {
   await expect(countLine(page)).toHaveText(EMPTY_TEXT)
   await expect(copyButton(page)).toBeDisabled()
 })
-
-const expectShellChecks = async (page, outsideRequests) => {
-  expect(await scan(page)).toEqual([])
-  await expectEveryLinkAndButtonInPageOrder(page)
-  await expectNoHorizontalScroll(page)
-  expect(outsideRequests).toEqual([])
-}
 
 test.describe('the page meets the shell checks at 320 px', () => {
   test.use({ viewport: NARROW_VIEWPORT })

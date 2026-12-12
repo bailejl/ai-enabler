@@ -48,8 +48,8 @@ describe('PrivacyPage', () => {
     )
   })
 
-  test('links Report a problem for the list of codes', () => {
-    expect(markup).toContain('<a href="#/help/report-a-problem">Report a problem</a>')
+  test('links the Problems page for the list of codes', () => {
+    expect(markup).toContain('<a href="#/help/problems">Problems</a>')
   })
 
   test('has one native checkbox, labelled, checked while counting is on', () => {

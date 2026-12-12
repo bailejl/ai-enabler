@@ -45,8 +45,8 @@ export default function PrivacyPage({ announce, preference = BROWSER_PREFERENCE 
         <h2>What is counted</h2>
         <p>
           Pages, features and problem codes are counted through GoatCounter. A problem&apos;s code
-          counts once per page load.{' '}
-          <HelpLink slug={HELP_SLUG.REPORT_A_PROBLEM}>Report a problem</HelpLink> lists the codes.
+          counts once per page load. <HelpLink slug={HELP_SLUG.PROBLEMS}>Problems</HelpLink> lists
+          the codes.
         </p>
       </section>
       <section>
