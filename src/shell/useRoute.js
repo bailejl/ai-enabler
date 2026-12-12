@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolveHash } from './routes.js'
-import { createRouteSync } from './routeSync.js'
+import { countOncePerHref, createRouteFollow, createRouteSync } from './routeSync.js'
 import { countPage } from './usageSender.js'
 
 // Hash changes a page may hold before the route follows them (see useLeaveGuard). A guard gets
@@ -22,21 +22,21 @@ const runRouteGuards = (event) => [...routeGuards].some((guard) => guard(event))
 export const useRoute = () => {
   const [route, setRoute] = useState(() => resolveHash(window.location.hash).route)
 
+  // Kept in state so StrictMode's second mount effect shares it and does not recount the load.
+  const [countOnce] = useState(() => countOncePerHref(window.location, countPage))
+
   useEffect(() => {
-    // `countPage` is a module singleton, so it stays out of the deps and never recounts.
     const sync = createRouteSync({
       location: window.location,
       history: window.history,
       setRoute,
-      countPage,
+      countPage: countOnce,
     })
-    const follow = (event) => {
-      if (!runRouteGuards(event)) sync()
-    }
+    const follow = createRouteFollow({ runGuards: runRouteGuards, sync })
     sync()
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
-  }, [])
+  }, [countOnce])
 
   return route
 }

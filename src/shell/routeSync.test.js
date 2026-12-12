@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRouteSync } from './routeSync.js'
+import { countOncePerHref, createRouteFollow, createRouteSync } from './routeSync.js'
 
 // Fakes for the browser pieces; `calls` records the order of effects.
 const setup = (hash) => {
@@ -60,5 +60,57 @@ describe('createRouteSync', () => {
     sync()
     expect(calls.map(([name]) => name)).toEqual(['replaceState', 'setRoute', 'countPage'])
     expect(calls[1][1]).toEqual({ name: 'help' })
+  })
+})
+
+describe('createRouteFollow', () => {
+  const setupFollow = (runGuards) => {
+    const seen = []
+    const sync = createRouteSync({
+      location: { hash: '#/help', href: 'http://x/#/help' },
+      history: { state: null, replaceState: () => {} },
+      setRoute: () => seen.push('setRoute'),
+      countPage: () => seen.push('countPage'),
+    })
+    return { seen, follow: createRouteFollow({ runGuards, sync }) }
+  }
+
+  it('syncs and counts nothing while a guard holds the change', () => {
+    const event = { type: 'hashchange' }
+    const { seen, follow } = setupFollow((e) => e === event)
+    follow(event)
+    expect(seen).toEqual([])
+  })
+
+  it('syncs once, and counts once, when no guard holds', () => {
+    const { seen, follow } = setupFollow(() => false)
+    follow({ type: 'hashchange' })
+    expect(seen).toEqual(['setRoute', 'countPage'])
+  })
+})
+
+describe('countOncePerHref', () => {
+  const setupCounter = () => {
+    const location = { href: 'http://x/#/' }
+    const counted = []
+    const count = countOncePerHref(location, (route) => counted.push(route))
+    return { location, counted, count }
+  }
+
+  it('counts two syncs at the same href once', () => {
+    const { counted, count } = setupCounter()
+    count('home')
+    count('home')
+    expect(counted).toEqual(['home'])
+  })
+
+  it('counts again after the href changes, including A, B, A', () => {
+    const { location, counted, count } = setupCounter()
+    count('a')
+    location.href = 'http://x/#/b'
+    count('b')
+    location.href = 'http://x/#/'
+    count('a')
+    expect(counted).toEqual(['a', 'b', 'a'])
   })
 })

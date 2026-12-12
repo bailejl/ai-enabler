@@ -13,3 +13,22 @@ export const createRouteSync =
     setRoute(route)
     countPage(route)
   }
+
+// A hashchange the guards hold syncs nothing, so it counts nothing; otherwise the route follows.
+export const createRouteFollow =
+  ({ runGuards, sync }) =>
+  (event) => {
+    if (!runGuards(event)) sync()
+  }
+
+// Wraps `countPage` so one `location.href` is never counted twice in a row, as when React
+// StrictMode runs the mount effect twice. A real hash change always changes the href, so it
+// still counts, and A, B, A counts three times. Keep the wrapper where a re-run keeps it.
+export const countOncePerHref = (location, countPage) => {
+  let last
+  return (route) => {
+    if (location.href === last) return
+    last = location.href
+    countPage(route)
+  }
+}
