@@ -594,7 +594,7 @@ Feature: Feature events
 **IMPLEMENT**: `countEvent` calls on the success lines in `useHomepage` (create, importNew, exportProject), `useImportFlow` (kept replacement) and `useProject` (exportProject).
 **TEST**: The project scenarios in `e2e/usage-events.spec.js`, grouped into as few tests as can share one session, with the failed create forced by `abortFileWrites` and declared with `diagnostics.expect`, and the cancel through the confirmation dialog (AC6). The rejected import's `problem-FILE_NOT_JSON` count is asserted in Slice 8, after Slice 4's wiring.
 **REFACTOR**: Keep each call beside the existing success announce or dispatch.
-**Files**: `src/shell/useHomepage.js`, `src/shell/useImportFlow.js`, `src/shell/useProject.js`, `e2e/usage-events.spec.js`
+**Files**: `src/shell/useHomepage.js`, `src/shell/useImportFlow.js`, `src/shell/useProject.js`, `e2e/usage-events.spec.js`, `e2e/home.js` (shared create and import helpers)
 **Covers**: AC6
 **Commit**: `feat: count project create, import and export`
 
@@ -670,7 +670,7 @@ Feature: Privacy page
 **IMPLEMENT**: `privacy` in `HELP_SLUG`, `PLANNED_SLUG_ORDER` (after `report-a-problem`) and `HELP_PAGES` (About); `HelpMenu` link after Report a problem; `.menu__links` wraps on narrow screens and the `ul` has `role="list"`.
 **TEST**: Registry and menu tests updated (AC15).
 **REFACTOR**: None.
-**Files**: `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/HelpMenu.jsx`, `src/shell/HelpMenu.test.jsx`, `src/index.css`
+**Files**: `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/HelpMenu.jsx`, `src/shell/HelpMenu.test.jsx`, `src/index.css`, `e2e/views.js` (`HELP_MENU_LINKS` gains Privacy), `e2e/shell.spec.js` (the menu has seven links)
 **Covers**: AC15
 **Commit**: `feat: add the Privacy help page to the registry`
 
@@ -752,7 +752,7 @@ Feature: Nothing private leaves the browser
 **IMPLEMENT**: `e2e/usage.spec.js` with the six scenarios, using `captureCounts`; GPC via an init script; `FILE_NOT_JSON` declared with `diagnostics.expect`. Share one session where the scenarios allow, to hold down e2e time.
 **TEST**: Each scenario is one named test that asserts captured request count and parameters, including one page view per followed navigation and one for a rewritten hash (AC1, AC2, wiring of `useRoute`). For AC10 the test compares the full set of `localStorage` keys and cookies with a counting-off control run of the same session, so any key this change adds is caught (AC9, AC10, AC12, AC13, AC14, AC18, AC19, AC22); `forEachHelpPage` a11y and per-page checks pick up `privacy` (AC15, AC16).
 **REFACTOR**: Share the session steps between tests.
-**Files**: `e2e/usage.spec.js`
+**Files**: `e2e/usage.spec.js`, `e2e/usage.js` (`captureCounts`), `e2e/pages.spec.js` (the production build ignores the e2e force flag and sends no count, AC14)
 **Covers**: AC1, AC2, AC9, AC10, AC12, AC13, AC14, AC16, AC18, AC19, AC22
 **Commit**: `test: e2e usage privacy checks`
 

@@ -71,9 +71,25 @@ describe('counting a page', () => {
     expect(countPage(helpGlossary)).toBeUndefined()
   })
 
-  test.each([[undefined], [null]])('a missing route does not throw: %s', (route) => {
-    const { countPage } = senderWith({ readPreference: alwaysOn })
-    expect(() => countPage(route)).not.toThrow()
+  test.each([[undefined], [null]])(
+    'a missing route sends nothing and leaves one hint record: %s',
+    (route) => {
+      const { countPage, send, record } = senderWith({ readPreference: alwaysOn })
+      expect(() => countPage(route)).not.toThrow()
+      expect(send).not.toHaveBeenCalled()
+      expect(record).toHaveBeenCalledExactlyOnceWith({ code: USAGE_SEND_FAILED })
+    },
+  )
+
+  test('a preference read that throws sends nothing and leaves one hint record', () => {
+    const { countPage, send, record } = senderWith({
+      readPreference: () => {
+        throw new Error('unreadable')
+      },
+    })
+    expect(() => countPage(helpGlossary)).not.toThrow()
+    expect(send).not.toHaveBeenCalled()
+    expect(record).toHaveBeenCalledExactlyOnceWith({ code: USAGE_SEND_FAILED })
   })
 })
 

@@ -231,17 +231,17 @@ test('the dev server without the force flag sends nothing', async ({ page, diagn
   const urls = collectCountUrls(page)
 
   await runSession(page)
-  expect(counts).toEqual([])
-  expect(urls).toEqual([])
 
-  // The same page counts once the flag is on, so the silence above was the missing flag, not a
-  // route that cannot see a request.
+  // The same page counts once the flag is on, so the silence before it was the missing flag, not
+  // a route that cannot see a request. The later view is the sentinel: a count still in flight
+  // from the session would arrive before it, so the exact lists prove none was sent.
   await page.evaluate((name) => {
     globalThis[name] = true
   }, FORCE_SITE_GLOBAL)
   await page.goto(`/#/help/${HELP_SLUG.GLOSSARY}`)
   await expectPageViews(counts, [`/help/${HELP_SLUG.GLOSSARY}`])
   expect(allEvents(counts)).toEqual([])
+  expect(urls).toHaveLength(1)
 })
 
 // Records the text of the page's live region after every change, so a clear and a set both count.
@@ -395,15 +395,17 @@ test('Global Privacy Control blocks every count and disables the choice', async 
   await expect(privacyCheckbox(page)).toBeDisabled()
   await expect(privacyCheckbox(page)).not.toBeChecked()
   await expect(privacyStatus(page)).toContainText('Global Privacy Control')
-  expect(counts).toEqual([])
-  expect(urls).toEqual([])
 
-  // With the signal off, the same page counts, so the silence above was the signal.
+  // With the signal off, the same page counts, so the silence before it was the signal. The later
+  // view is the sentinel: a count still in flight would arrive before it, so the exact lists
+  // prove none was sent.
   await page.evaluate(() => {
     window.gpcOn = false
   })
   await page.goto(`/#/help/${HELP_SLUG.GLOSSARY}`)
   await expectPageViews(counts, [`/help/${HELP_SLUG.GLOSSARY}`])
+  expect(allEvents(counts)).toEqual([])
+  expect(urls).toHaveLength(1)
 })
 
 test('a bad help hash rewritten to the help index already shown counts again', async ({ page }) => {
