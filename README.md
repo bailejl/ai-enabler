@@ -59,7 +59,8 @@ gate self-test fixtures, `scripts/**/*-cli.js`, `mcp/server.js`, `src/main.jsx`,
 `mcp/server.js` is a thin stdio shell over the tested tools. `plugin/server/` is a generated
 bundle and is excluded. On pull requests, the CI `mutation` job runs Stryker on just the changed
 files those globs select and puts the score in the job summary. It is report-only and never fails
-the PR.
+the PR. Stryker is stopped after 24 minutes, so a PR that changes many source files may get a
+"stopped early" note instead of a score.
 
 `npm test` and `npm run test:e2e` run through `scripts/test-run-cli.js`, so parallel git worktrees
 don't overload the machine:
@@ -70,6 +71,8 @@ don't overload the machine:
 - Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores. A
   run that never starts its command (lock timeout, interrupt while waiting, or a command that
   cannot start) prints none.
+- SIGTERM and SIGHUP are passed on to the tests. A single SIGINT is not, because Ctrl-C in a
+  terminal already reaches them; a second SIGINT is. To stop a run from a script, send SIGTERM.
 
 | Variable                  | Default         | Effect                                                                 |
 | ------------------------- | --------------- | ---------------------------------------------------------------------- |

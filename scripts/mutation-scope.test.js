@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'vitest'
 import strykerConfig from '../stryker.config.mjs'
 import { mutateTargets, parseFileList, scopeFiles } from './mutation-scope.js'
 
@@ -69,22 +69,25 @@ describe('parseFileList', () => {
 const CLI_PATH = fileURLToPath(new URL('./mutation-scope-cli.js', import.meta.url))
 
 describe('mutation-scope CLI', () => {
-  const fixture = { dir: '' }
+  // One temp dir for the block, refilled before each test and emptied after it.
+  const dir = mkdtempSync(join(tmpdir(), 'aie-mutation-scope-'))
   beforeEach(() => {
-    fixture.dir = mkdtempSync(join(tmpdir(), 'aie-mutation-scope-'))
-    mkdirSync(join(fixture.dir, 'scripts'))
-    writeFileSync(join(fixture.dir, 'scripts', 'kept.js'), '')
-    writeFileSync(join(fixture.dir, 'scripts', 'other.js'), '')
+    mkdirSync(join(dir, 'scripts'))
+    writeFileSync(join(dir, 'scripts', 'kept.js'), '')
+    writeFileSync(join(dir, 'scripts', 'other.js'), '')
   })
   afterEach(() => {
-    rmSync(fixture.dir, { recursive: true, force: true })
+    readdirSync(dir).forEach((name) => rmSync(join(dir, name), { recursive: true, force: true }))
+  })
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true })
   })
 
   const runCli = (args, input) =>
-    spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8', input, cwd: fixture.dir })
+    spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8', input, cwd: dir })
 
   const writeReport = (content) => {
-    writeFileSync(join(fixture.dir, 'mutation.json'), content)
+    writeFileSync(join(dir, 'mutation.json'), content)
     return 'mutation.json'
   }
 

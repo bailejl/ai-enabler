@@ -1,9 +1,17 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, describe, expect, onTestFinished, test } from 'vitest'
 import {
   COMMAND_NOT_FOUND,
   DEFAULT_RUN_TIMEOUTS_MS,
@@ -408,26 +416,33 @@ const CLI_PATH = fileURLToPath(new URL('./test-run-cli.js', import.meta.url))
 const CPU_LINE = /^cpu: load peak \d+\.\d\d, avg \d+\.\d\d over (\d+) samples?, \d+ cores$/m
 
 const SPAWN_TEST_TIMEOUT_MS = 20_000
+// A synchronous spawn blocks the test timeout, so it carries its own, shorter one.
+const SPAWN_SYNC_TIMEOUT_MS = 15_000
 
 describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
-  const root = { path: '' }
-  const spawned = []
+  // One temp dir for the block, emptied after each test.
+  const root = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
 
-  const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root.path, ...extra })
-  const e2eLock = () => join(root.path, `aie-e2e-${process.getuid()}.lock`)
+  const cliEnv = (extra = {}) => ({ PATH: process.env.PATH, AIE_LOCK_DIR: root, ...extra })
+  const e2eLock = () => join(root, `aie-e2e-${process.getuid()}.lock`)
   const holdLock = (pid = process.pid) => {
     mkdirSync(e2eLock())
     writeFileSync(join(e2eLock(), 'pid'), `${pid}\n`)
   }
-  const marker = (name) => join(root.path, name)
+  const marker = (name) => join(root, name)
   const nodeArgs = (script) => [process.execPath, '-e', script]
 
   const runSync = (argv, env) =>
-    spawnSync(process.execPath, [CLI_PATH, ...argv], { encoding: 'utf8', env: cliEnv(env) })
+    spawnSync(process.execPath, [CLI_PATH, ...argv], {
+      encoding: 'utf8',
+      env: cliEnv(env),
+      timeout: SPAWN_SYNC_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+    })
 
   const runAsync = (argv, env) => {
     const child = spawn(process.execPath, [CLI_PATH, ...argv], { env: cliEnv(env) })
-    spawned.push(child)
+    onTestFinished(() => child.kill('SIGKILL'))
     const output = { stdout: '', stderr: '' }
     child.stdout.on('data', (chunk) => {
       output.stdout += chunk
@@ -449,12 +464,11 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
     }
   }
 
-  beforeEach(() => {
-    root.path = mkdtempSync(join(tmpdir(), 'aie-run-test-'))
-  })
   afterEach(() => {
-    spawned.splice(0).forEach((child) => child.kill('SIGKILL'))
-    rmSync(root.path, { recursive: true, force: true })
+    readdirSync(root).forEach((name) => rmSync(join(root, name), { recursive: true, force: true }))
+  })
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true })
   })
 
   test('prints one cpu line on stderr and keeps the exit code', () => {
@@ -478,14 +492,14 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
   })
 
   test('a missing command exits 127 and releases the lock', () => {
-    const result = runSync(['--lock', 'e2e', '--', join(root.path, 'no-such-command')])
+    const result = runSync(['--lock', 'e2e', '--', join(root, 'no-such-command')])
     expect(result.status).toBe(127)
-    expect(result.stderr).toContain(`cannot run ${join(root.path, 'no-such-command')}`)
+    expect(result.stderr).toContain(`cannot run ${join(root, 'no-such-command')}`)
     expect(existsSync(e2eLock())).toBe(false)
   })
 
   test('stops a hung run at its cap, exits 124 and frees the lock', () => {
-    const result = runSync(['--lock', 'e2e', '--', ...nodeArgs('setInterval(() => {}, 1000)')], {
+    const result = runSync(['--lock', 'e2e', '--', ...nodeArgs('setTimeout(() => {}, 15000)')], {
       AIE_E2E_RUN_TIMEOUT_MS: '300',
     })
     expect(result.status).toBe(124)

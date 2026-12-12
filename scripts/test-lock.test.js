@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -10,7 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 import {
   DEFAULT_LOCK_TIMEOUT_MS,
   GUARD_STALE_MS,
@@ -142,14 +143,17 @@ describe('abortableSleep', () => {
 })
 
 describe('with a lock directory', () => {
-  const baseRoot = { path: '' }
-  beforeEach(() => {
-    baseRoot.path = mkdtempSync(join(tmpdir(), 'aie-lock-test-'))
-  })
+  // One temp dir for the block, emptied after each test.
+  const baseRoot = mkdtempSync(join(tmpdir(), 'aie-lock-test-'))
   afterEach(() => {
-    rmSync(baseRoot.path, { recursive: true, force: true })
+    readdirSync(baseRoot).forEach((name) =>
+      rmSync(join(baseRoot, name), { recursive: true, force: true }),
+    )
   })
-  const dirFor = () => join(baseRoot.path, 'aie-e2e.lock')
+  afterAll(() => {
+    rmSync(baseRoot, { recursive: true, force: true })
+  })
+  const dirFor = () => join(baseRoot, 'aie-e2e.lock')
 
   const acquire = (overrides) => {
     const { now, sleep } = fakeClock()
@@ -313,7 +317,7 @@ describe('with a lock directory', () => {
     })
 
     test('never removes files through a lock path that is a symlink', async () => {
-      const target = join(baseRoot.path, 'elsewhere')
+      const target = join(baseRoot, 'elsewhere')
       writeLock(target, DEAD)
       symlinkSync(target, dirFor())
       const result = await acquire({ timeoutMs: 0 })
@@ -331,7 +335,7 @@ describe('with a lock directory', () => {
     })
 
     test('rethrows errors other than an existing lock', async () => {
-      const missingParent = join(baseRoot.path, 'missing', 'x.lock')
+      const missingParent = join(baseRoot, 'missing', 'x.lock')
       await expect(acquire({ dir: missingParent })).rejects.toMatchObject({ code: 'ENOENT' })
     })
 
