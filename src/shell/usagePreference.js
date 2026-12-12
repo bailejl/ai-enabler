@@ -2,7 +2,7 @@
 // The one stored key is the opt-out. Storage is read on every call, so a choice made in one tab
 // stops counts in every tab at once. The Privacy page imports this module, not the sender.
 
-import { countingStatus } from './usage.js'
+import { USAGE_ENABLED, countingStatus } from './usage.js'
 
 export const OPT_OUT_KEY = 'aie.usage.optOut'
 const OPTED_OUT_VALUE = '1'
@@ -61,12 +61,14 @@ export const createUsagePreference = ({
   /**
    * Whether counting is on, as `{ state, saved }`: the state from `countingStatus`, and whether
    * the choice is in storage. `forceSite` is the raw force flag; it only counts in a dev build.
+   * `enabled` is the kill switch.
    */
   const readUsageStatus = ({
     location = globalThis.location,
     navigator = globalThis.navigator,
     storage = browserStorage(),
     forceSite = globals[FORCE_SITE_GLOBAL],
+    enabled = USAGE_ENABLED,
   } = {}) => {
     const { optedOut, saved } = readStored(storage)
     const state = countingStatus({
@@ -76,6 +78,7 @@ export const createUsagePreference = ({
       dnt: navigator.doNotTrack,
       optedOut,
       forceSite: isDev && forceSite === true,
+      enabled,
     })
     return { state, saved }
   }

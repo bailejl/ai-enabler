@@ -58,6 +58,11 @@ describe('counting a page', () => {
     const { countPage } = senderWith({ readStatus: alwaysOn })
     expect(countPage(helpGlossary)).toBeUndefined()
   })
+
+  test.each([[undefined], [null]])('a missing route does not throw: %s', (route) => {
+    const { countPage } = senderWith({ readStatus: alwaysOn })
+    expect(() => countPage(route)).not.toThrow()
+  })
 })
 
 describe('counting an event', () => {
@@ -110,6 +115,19 @@ describe('when counting is off', () => {
     countPage(helpGlossary)
     countEvent(EVENTS.PROJECT_CREATED)
     expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  test('an opt-out made through one preference stops a sender whose status is read afresh', () => {
+    // A reload or another tab: a new preference over the same storage holds no memory of the write.
+    const storage = memoryStorage()
+    createUsagePreference({ isDev: false }).writeOptOut(storage, true)
+    const reloaded = createUsagePreference({ isDev: false })
+    const readStatus = () =>
+      reloaded.readUsageStatus({ location: PRODUCTION, navigator: {}, storage })
+    const { countPage, countEvent, send } = senderWith({ readStatus })
+    countPage(helpGlossary)
+    countEvent(EVENTS.PROJECT_CREATED)
+    expect(send).not.toHaveBeenCalled()
   })
 
   test('counting resumes when turned back on', () => {
@@ -224,11 +242,15 @@ describe('createFetchSend', () => {
 
   test('the default signal aborts after SEND_TIMEOUT_MS', () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout')
-    const fetchFn = vi.fn(() => Promise.resolve())
-    createFetchSend({ fetch: fetchFn })('https://example.test/count')
-    expect(SEND_TIMEOUT_MS).toBe(10_000)
-    expect(timeout).toHaveBeenCalledWith(10_000)
-    expect(fetchFn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+    try {
+      const fetchFn = vi.fn(() => Promise.resolve())
+      createFetchSend({ fetch: fetchFn })('https://example.test/count')
+      expect(SEND_TIMEOUT_MS).toBe(10_000)
+      expect(timeout).toHaveBeenCalledWith(10_000)
+      expect(fetchFn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+    } finally {
+      timeout.mockRestore()
+    }
   })
 
   test('the default fetch is the global one, looked up when the count is sent', async () => {
@@ -301,6 +323,33 @@ describe('counting a problem', () => {
     await settle()
     expect(send).toHaveBeenCalledTimes(1)
     expect(record).toHaveBeenCalledTimes(1)
+  })
+
+  test('a send that throws at once still spends the code, so it is not retried', () => {
+    const send = vi.fn(() => {
+      throw new TypeError('no fetch')
+    })
+    const { countProblem, record } = senderWith({ send, readStatus: alwaysOn })
+    countProblem('CONN_LOOP')
+    countProblem('CONN_LOOP')
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+  })
+
+  test('a kill switch that is off sends nothing, even on the production site', () => {
+    const preference = createUsagePreference({ isDev: false })
+    const readStatus = () =>
+      preference.readUsageStatus({
+        location: PRODUCTION,
+        navigator: {},
+        storage: memoryStorage(),
+        enabled: false,
+      })
+    const { countPage, countEvent, countProblem, send } = senderWith({ readStatus })
+    countPage(helpGlossary)
+    countEvent(EVENTS.PROJECT_CREATED)
+    countProblem('CONN_LOOP')
+    expect(send).not.toHaveBeenCalled()
   })
 
   test('the failed-send record, fed back as a problem, sends nothing more', async () => {

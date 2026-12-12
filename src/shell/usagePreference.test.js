@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { COUNTING_STATE } from './usage.js'
 import {
@@ -164,8 +165,33 @@ describe('readUsageStatus', () => {
   })
 })
 
+describe('the kill switch', () => {
+  test('a disabled switch is site-off on the production origin', () => {
+    expect(statusOf(createUsagePreference(), { enabled: false })).toEqual({
+      state: COUNTING_STATE.SITE_OFF,
+      saved: true,
+    })
+  })
+
+  test('the switch outranks the e2e force flag', () => {
+    const preference = createUsagePreference({
+      isDev: true,
+      globals: { [FORCE_SITE_GLOBAL]: true },
+    })
+    expect(statusOf(preference, { location: LOCALHOST, enabled: false }).state).toBe(
+      COUNTING_STATE.SITE_OFF,
+    )
+  })
+})
+
 describe('the e2e force flag', () => {
   const forced = { [FORCE_SITE_GLOBAL]: true }
+
+  test('e2e/usage.js writes out the same global name', () => {
+    // e2e/usage.js cannot import it: the module reads import.meta.env, which Node lacks.
+    const e2eHelper = readFileSync(new URL('../../e2e/usage.js', import.meta.url), 'utf8')
+    expect(e2eHelper).toContain(`'${FORCE_SITE_GLOBAL}'`)
+  })
 
   test('turns the site check on in a dev build', () => {
     const preference = createUsagePreference({ isDev: true, globals: forced })

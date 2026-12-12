@@ -43,8 +43,8 @@ export const createFetchSend =
  * Creates a sender. `send(url)` starts the request and answers a promise; `report(problem)` is the
  * diagnostics sink; `readStatus()` answers `{ state }` for the browser right now. `countPage`,
  * `countEvent` and `countProblem` answer nothing and never throw. `countProblem(code)` counts a
- * catalog code once per sender (one page load), and only a count that was started spends the code,
- * so a problem recorded while counting is off is not queued.
+ * catalog code once per sender (one page load). An attempted send spends the code, even one that
+ * throws or fails; a problem recorded while counting is off is not queued.
  */
 export const createUsageSender = ({
   send,
@@ -55,30 +55,34 @@ export const createUsageSender = ({
   const tracker = createProblemTracker()
   const fail = () => record({ code: USAGE_SEND_FAILED })
 
-  // The one path every count takes. Answers whether a request was started.
-  const dispatch = (count) => {
+  // The one path every count takes. `makeCount` builds the count inside the guard, so a bad input
+  // cannot throw out of a `count*` function. Answers whether a request was attempted: a send that
+  // throws or later rejects was still attempted.
+  const dispatch = (makeCount) => {
+    let attempted = false
     try {
+      const count = makeCount()
       if (count === null || readStatus().state !== COUNTING_STATE.ON) return false
+      attempted = true
       Promise.resolve(send(countUrl(count))).catch(fail)
-      return true
     } catch {
       fail()
-      return false
     }
+    return attempted
   }
 
   const countPage = (route) => {
-    dispatch(buildCount({ path: toCountPath(route) }))
+    dispatch(() => buildCount({ path: toCountPath(route) }))
   }
 
   const countEvent = (name) => {
-    dispatch(buildCount({ event: name }))
+    dispatch(() => buildCount({ event: name }))
   }
 
   const countProblem = (code) => {
     const event = problemEvent(code, catalog)
     if (event === null || !tracker.shouldSend(code)) return
-    if (dispatch(buildCount({ event }, catalog))) tracker.markSent(code)
+    if (dispatch(() => buildCount({ event }, catalog))) tracker.markSent(code)
   }
 
   return { countPage, countEvent, countProblem }
