@@ -1,4 +1,5 @@
 import {
+  lstatSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -78,8 +79,12 @@ const safeAge = (ageOf, dir) => {
 }
 
 // A lock dir only ever holds the pid file and its temp name. Removing those by name, then the empty
-// dir, means a dir someone else filled is never walked; it just fails to remove.
+// dir, means a dir someone else filled is never walked; it just fails to remove. A symlink in the
+// lock's place is refused, so files are never removed through it.
 const removeDir = (dir) => {
+  if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw Object.assign(new Error(`lock path is a symlink: ${dir}`), { code: 'ELOOP' })
+  }
   rmSync(join(dir, PID_FILE), { force: true })
   rmSync(join(dir, `${PID_FILE}.tmp`), { force: true })
   try {

@@ -116,11 +116,10 @@ const startRunCap = ({ runCap, setTimer, killChild, write }) => {
   }
 }
 
-// A child that exits 0 just as the cap fires passed; anything else after the cap is a timeout.
-const capExitCode = (cap, outcome) => {
-  const code = exitCodeOf(outcome)
-  return cap.timedOut() && code !== 0 ? RUN_TIMED_OUT : code
-}
+// Once the cap fires the run is a timeout, even if the child then exits 0: a suite that handles
+// SIGTERM may exit 0 without finishing. A child that ends in the same instant as a 15-30 min cap
+// is also reported as timed out; that window is accepted.
+const capExitCode = (cap, outcome) => (cap.timedOut() ? RUN_TIMED_OUT : exitCodeOf(outcome))
 
 const runCapped = async ({ runCap, setTimer, killChild, write, spawnChild, command, args }) => {
   const cap = startRunCap({ runCap, setTimer, killChild, write })

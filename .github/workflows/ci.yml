@@ -83,8 +83,9 @@ jobs:
         if: steps.scope.outputs.files != ''
         env:
           MUTATE_FILES: ${{ steps.scope.outputs.files }}
-        # Bounded below the 30-min job timeout so the summary step still runs.
-        run: timeout 25m npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text
+        # Bounded below the 30-min job timeout so the summary step still runs. -k sends SIGKILL
+        # 30 s after SIGTERM if Stryker does not stop.
+        run: timeout -k 30s 24m npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text
       - if: always()
         shell: bash
         run: >-
@@ -94,5 +95,5 @@ jobs:
       - if: always() && steps.stryker.outcome == 'failure'
         shell: bash
         run: >-
-          echo "Stryker stopped early: it failed or hit the 25 min cap. See the job log."
+          echo "Stryker stopped early: it failed or hit the 24 min cap. See the job log."
           >> "$GITHUB_STEP_SUMMARY"

@@ -80,6 +80,13 @@ describe('loadReport', () => {
   ])('treats %s as no report', (_label, path, exists) => {
     expect(loadReport({ path, exists, read })).toBeNull()
   })
+
+  test('treats a report it cannot read as no report', () => {
+    const unreadable = () => {
+      throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+    }
+    expect(loadReport({ path: 'r.json', exists: () => true, read: unreadable })).toBeNull()
+  })
 })
 
 describe('parseReport', () => {

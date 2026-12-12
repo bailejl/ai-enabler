@@ -28,9 +28,15 @@ export const mutationSummary = ({ files, report }) => {
   return `${heading}\n\nScore: **${scoreText}** (${detected} of ${total} mutants detected)\n\n${fileList}\n`
 }
 
-// A missing report path or file counts as no report, like an unreadable one.
-export const loadReport = ({ path, exists, read }) =>
-  path && exists(path) ? parseReport(read(path)) : null
+// A missing, unreadable or malformed report counts as no report.
+export const loadReport = ({ path, exists, read }) => {
+  if (!path || !exists(path)) return null
+  try {
+    return parseReport(read(path))
+  } catch {
+    return null
+  }
+}
 
 // A missing or unreadable report counts as no report, so the summary step never crashes.
 export const parseReport = (text) => {

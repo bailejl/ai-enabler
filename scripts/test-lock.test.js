@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
@@ -309,6 +310,15 @@ describe('with a lock directory', () => {
       const result = await acquire({ ageOf: vanishing, now, sleep, timeoutMs: 3000, pollMs: 1000 })
       expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: null })
       expect(clock.time).toBe(3000)
+    })
+
+    test('never removes files through a lock path that is a symlink', async () => {
+      const target = join(baseRoot.path, 'elsewhere')
+      writeLock(target, DEAD)
+      symlinkSync(target, dirFor())
+      const result = await acquire({ timeoutMs: 0 })
+      expect(result).toMatchObject({ acquired: false, reason: LOCK_FAILURE.TIMEOUT })
+      expect(pidIn(target)).toBe(`${DEAD}\n`)
     })
 
     test('leaves a stale lock it cannot empty and times out instead of throwing', async () => {

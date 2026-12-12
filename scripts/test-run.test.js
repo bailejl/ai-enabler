@@ -274,10 +274,13 @@ describe('runTimeout', () => {
     },
   )
 
-  test('accepts the longest delay a timer can hold and refuses anything longer', () => {
+  test('accepts the longest delay a timer can hold', () => {
     expect(runTimeout({ AIE_UNIT_RUN_TIMEOUT_MS: String(MAX_TIMER_MS) }, 'unit')).toBe(MAX_TIMER_MS)
+  })
+
+  test('falls back to the default for a delay a timer cannot hold', () => {
     expect(runTimeout({ AIE_UNIT_RUN_TIMEOUT_MS: String(MAX_TIMER_MS + 1) }, 'unit')).toBe(
-      15 * 60_000,
+      DEFAULT_RUN_TIMEOUTS_MS.unit,
     )
   })
 
@@ -359,13 +362,16 @@ describe('runTests run cap', () => {
     expect(timers.size).toBe(0)
   })
 
-  test('a child that exits 0 as the cap fires keeps its passing exit code', async () => {
-    const { deps, child, fire } = setup({ exitsOn: [] })
+  test('a child that exits 0 after the cap fires still reports the timeout', async () => {
+    const { deps, events, timers, child, fire } = setup({ exitsOn: [] })
     const run = runTests(deps)
     await settle()
     fire(500)
+    expect(events).toContain('kill SIGTERM')
     child.exit({ code: 0, signal: null })
-    expect(await run).toBe(0)
+    expect(await run).toBe(RUN_TIMED_OUT)
+    expect(timers.size).toBe(0)
+    expect(events.at(-1)).toBe('release')
   })
 
   test('a child that exits non-zero after the cap fires reports the timeout', async () => {

@@ -81,7 +81,7 @@ describe('mutation job', () => {
 
   test('stops Stryker before the job timeout, so the summary still runs', () => {
     const stryker = stepWhere((step) => /stryker run/.test(step.run ?? ''), 'stryker step')
-    const [, capMinutes] = stryker.run.match(/^timeout (\d+)m /) ?? []
+    const [, capMinutes] = stryker.run.match(/^timeout -k \d+s (\d+)m /) ?? []
     expect(Number(capMinutes)).toBeGreaterThan(0)
     expect(Number(capMinutes)).toBeLessThan(job()['timeout-minutes'])
   })
@@ -89,7 +89,9 @@ describe('mutation job', () => {
   test('says in the summary when Stryker stopped early', () => {
     const stryker = stepWhere((step) => /stryker run/.test(step.run ?? ''), 'stryker step')
     const note = stepWhere((step) => /stopped early/.test(step.run ?? ''), 'stopped-early step')
+    const [, capMinutes] = stryker.run.match(/ (\d+)m npx stryker/) ?? []
     expect(note.if).toBe(`always() && steps.${stryker.id}.outcome == 'failure'`)
+    expect(note.run).toContain(`${capMinutes} min cap`)
     expect(note.run).toMatch(/GITHUB_STEP_SUMMARY/)
   })
 
