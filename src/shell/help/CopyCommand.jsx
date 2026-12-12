@@ -19,10 +19,12 @@ const selectContents = (node) => {
 /**
  * A command in a `code` element with a button that copies it. The outcome shows beside the button
  * for a few seconds and is announced; a failed copy also selects the command.
- * @param {{ command: string, label: string, announce: (text: string) => void }} props
- *   `label` is the button's name; `announce` speaks the outcome.
+ * @param {{
+ *   command: string, label: string, announce: (text: string) => void, onCopied?: () => void,
+ * }} props `label` is the button's name; `announce` speaks the outcome; `onCopied` is called on
+ *   every press whose copy worked, even one a later press overtook.
  */
-export default function CopyCommand({ command, label, announce }) {
+export default function CopyCommand({ command, label, announce, onCopied }) {
   const codeRef = useRef(null)
   // Counts presses, so a slow answer to an earlier press never replaces a later press's outcome.
   const pressRef = useRef(0)
@@ -37,6 +39,7 @@ export default function CopyCommand({ command, label, announce }) {
     pressRef.current += 1
     const press = pressRef.current
     const isCopied = (await copyToClipboard(navigator.clipboard, command)) === COPIED
+    if (isCopied) onCopied?.()
     // The page may have closed, or the button been pressed again, while the clipboard answered.
     if (!codeRef.current || press !== pressRef.current) return
     const text = isCopied ? COPIED_TEXT : FAILED_TEXT

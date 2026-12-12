@@ -1,4 +1,6 @@
 import { COPY_LABEL, DOWNLOAD_LABEL } from '../../flow/diagnostics/copyDiagnostics.js'
+import { EVENTS } from '../usage.js'
+import { countEvent } from '../usageSender.js'
 import { diagnosticRecords, diagnosticSession, report } from '../diagnostics.js'
 import { downloadTextFile } from '../download.js'
 import { copyToClipboard } from './copyOutcome.js'
@@ -13,6 +15,7 @@ const REPORT_DEPS = Object.freeze({
   copyText: (text) => copyToClipboard(navigator.clipboard, text),
   downloadFile: downloadTextFile,
   report,
+  onCopied: () => countEvent(EVENTS.DIAGNOSTICS_COPIED),
 })
 
 /**

@@ -17,6 +17,7 @@ const setup = ({ lines = [], copyResults = ['copied'] } = {}) => {
   const written = []
   const reported = []
   const downloads = []
+  const copied = []
   const results = [...copyResults]
   const deps = {
     records: () => [...kept],
@@ -30,9 +31,10 @@ const setup = ({ lines = [], copyResults = ['copied'] } = {}) => {
       reported.push(problem)
       kept.push(BLOCKED_LINE)
     },
+    onCopied: () => copied.push('copied'),
   }
   const actions = createReportActions(deps)
-  return { actions, written, reported, downloads, deps }
+  return { actions, written, reported, downloads, copied, deps }
 }
 
 const renderHookState = (deps) => {
@@ -179,6 +181,45 @@ describe('nextView', () => {
   test('is a new object each time, so the page re-reads the records', () => {
     const previous = { status: SHOWN }
     expect(nextView(previous, undefined)).not.toBe(previous)
+  })
+})
+
+describe('createReportActions onCopied', () => {
+  test('a successful copy calls it once', async () => {
+    const { actions, copied } = setup({ lines: [LINE_A] })
+    await actions.copy()
+    expect(copied).toHaveLength(1)
+  })
+
+  test('a refused copy and a rejected write call nothing', async () => {
+    const refused = setup({ lines: [LINE_A], copyResults: ['failed'] })
+    await refused.actions.copy()
+    const rejected = setup({ lines: [LINE_A] })
+    rejected.deps.copyText = async () => {
+      throw new Error('denied')
+    }
+    await createReportActions(rejected.deps).copy()
+    expect(refused.copied).toEqual([])
+    expect(rejected.copied).toEqual([])
+  })
+
+  test('a download calls nothing', () => {
+    const { actions, copied } = setup({ lines: [LINE_A] })
+    actions.download()
+    expect(copied).toEqual([])
+  })
+
+  test('a copy that a later press overtook is still called, once for each success', async () => {
+    const { actions, copied } = setup({ lines: [LINE_A], copyResults: ['copied', 'copied'] })
+    await Promise.all([actions.copy(), actions.copy()])
+    expect(copied).toHaveLength(2)
+  })
+
+  test('is optional: a copy without it still answers', async () => {
+    const { deps } = setup({ lines: [LINE_A] })
+    const { onCopied: omitted, ...withoutIt } = deps
+    expect(omitted).toBeTypeOf('function')
+    expect(await createReportActions(withoutIt).copy()).toEqual({ text: 'Copied 1 diagnostic' })
   })
 })
 

@@ -1,8 +1,12 @@
+import { EVENTS } from '../usage.js'
+import { countEvent } from '../usageSender.js'
 import { LOCAL_SERVER_COMMAND, MARKETPLACE_COMMAND, PLUGIN_INSTALL_COMMAND } from './commands.js'
 import CopyCommand from './CopyCommand.jsx'
 import HelpLink from './HelpLink.jsx'
 import { HELP_SLUG } from './pages.js'
 import { SKILLS } from './skills.js'
+
+const countInstallCopy = () => countEvent(EVENTS.SKILL_INSTALL_CLICKED)
 
 /**
  * The AI tools and skills help page: installing the `aie` plugin, the local server, where project
@@ -34,6 +38,7 @@ export default function AiToolsPage({ announce }) {
               command={PLUGIN_INSTALL_COMMAND}
               label="Copy plugin install command"
               announce={announce}
+              onCopied={countInstallCopy}
             />
           </li>
         </ol>
