@@ -2,8 +2,17 @@
 // anything. A send that fails or never answers leaves one `USAGE_SEND_FAILED` hint record.
 // Whether counting is on is read on every call, so an opt-out stops the next count at once.
 
+import defaultCatalog from '../flow/diagnostics/catalog.json' with { type: 'json' }
 import { report } from './diagnostics.js'
-import { COUNTING_STATE, USAGE_SEND_FAILED, buildCount, countUrl, toCountPath } from './usage.js'
+import {
+  COUNTING_STATE,
+  USAGE_SEND_FAILED,
+  buildCount,
+  countUrl,
+  createProblemTracker,
+  problemEvent,
+  toCountPath,
+} from './usage.js'
 import { readUsageStatus } from './usagePreference.js'
 
 /** How long a send may go unanswered before it counts as failed. */
@@ -32,10 +41,18 @@ export const createFetchSend =
 
 /**
  * Creates a sender. `send(url)` starts the request and answers a promise; `report(problem)` is the
- * diagnostics sink; `readStatus()` answers `{ state }` for the browser right now. `countPage` and
- * `countEvent` answer nothing and never throw.
+ * diagnostics sink; `readStatus()` answers `{ state }` for the browser right now. `countPage`,
+ * `countEvent` and `countProblem` answer nothing and never throw. `countProblem(code)` counts a
+ * catalog code once per sender (one page load), and only a count that was started spends the code,
+ * so a problem recorded while counting is off is not queued.
  */
-export const createUsageSender = ({ send, report: record, readStatus }) => {
+export const createUsageSender = ({
+  send,
+  report: record,
+  readStatus,
+  catalog = defaultCatalog,
+}) => {
+  const tracker = createProblemTracker()
   const fail = () => record({ code: USAGE_SEND_FAILED })
 
   // The one path every count takes. Answers whether a request was started.
@@ -58,7 +75,13 @@ export const createUsageSender = ({ send, report: record, readStatus }) => {
     dispatch(buildCount({ event: name }))
   }
 
-  return { countPage, countEvent }
+  const countProblem = (code) => {
+    const event = problemEvent(code, catalog)
+    if (event === null || !tracker.shouldSend(code)) return
+    if (dispatch(buildCount({ event }, catalog))) tracker.markSent(code)
+  }
+
+  return { countPage, countEvent, countProblem }
 }
 
 const sender = createUsageSender({
@@ -69,3 +92,4 @@ const sender = createUsageSender({
 
 export const countPage = sender.countPage
 export const countEvent = sender.countEvent
+export const countProblem = sender.countProblem

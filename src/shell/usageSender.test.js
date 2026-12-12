@@ -242,3 +242,102 @@ describe('createFetchSend', () => {
     }
   })
 })
+
+describe('counting a problem', () => {
+  const countedEvents = (send) => send.mock.calls.map(([url]) => new URL(url).searchParams.get('p'))
+
+  test('sends the code as a problem event, with the event flag', () => {
+    const { countProblem, send } = senderWith({ readStatus: alwaysOn })
+    countProblem('CONN_LOOP')
+    expect([...new URL(send.mock.calls[0][0]).searchParams]).toEqual([
+      ['p', 'problem-CONN_LOOP'],
+      ['t', 'problem-CONN_LOOP'],
+      ['e', 'true'],
+    ])
+  })
+
+  test('counts each code once per sender, and a second code still counts', () => {
+    const { countProblem, send } = senderWith({ readStatus: alwaysOn })
+    countProblem('CONN_LOOP')
+    countProblem('CONN_LOOP')
+    countProblem('FILE_NOT_JSON')
+    countProblem('CONN_LOOP')
+    expect(countedEvents(send)).toEqual(['problem-CONN_LOOP', 'problem-FILE_NOT_JSON'])
+  })
+
+  test('a new sender, as after a reload, counts the code again', () => {
+    const first = senderWith({ readStatus: alwaysOn })
+    first.countProblem('CONN_LOOP')
+    const second = senderWith({ readStatus: alwaysOn })
+    second.countProblem('CONN_LOOP')
+    expect(first.send).toHaveBeenCalledTimes(1)
+    expect(second.send).toHaveBeenCalledTimes(1)
+  })
+
+  test('a problem recorded while off is not queued, and counts when recorded again after on', () => {
+    const { readStatus, setOptOut } = browser()
+    const { countProblem, send } = senderWith({ readStatus })
+    setOptOut(true)
+    countProblem('CONN_LOOP')
+    setOptOut(false)
+    expect(send).not.toHaveBeenCalled()
+    countProblem('CONN_LOOP')
+    expect(countedEvents(send)).toEqual(['problem-CONN_LOOP'])
+  })
+
+  test('USAGE_SEND_FAILED sends nothing, so a failed send cannot trigger another', async () => {
+    const send = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    const { countProblem, record } = senderWith({ send, readStatus: alwaysOn })
+    countProblem(USAGE_SEND_FAILED)
+    await settle()
+    expect(send).not.toHaveBeenCalled()
+    expect(record).not.toHaveBeenCalled()
+  })
+
+  test('a blocked problem count writes one record and attempts exactly one request', async () => {
+    const send = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    const { countProblem, record } = senderWith({ send, readStatus: alwaysOn })
+    expect(() => countProblem('CONN_LOOP')).not.toThrow()
+    await settle()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+  })
+
+  test('the failed-send record, fed back as a problem, sends nothing more', async () => {
+    // The sink hands every written code to countProblem (Slice 4); the loop must end there.
+    const send = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    const sender = senderWith({
+      send,
+      readStatus: alwaysOn,
+      record: vi.fn((problem) => sender.countProblem(problem.code)),
+    })
+    sender.countProblem('CONN_LOOP')
+    await settle()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(sender.record).toHaveBeenCalledTimes(1)
+  })
+
+  test.each([
+    [
+      'the site is not production',
+      { location: { origin: 'http://localhost:3000', pathname: '/' } },
+      false,
+    ],
+    ['Global Privacy Control is on', { navigator: { globalPrivacyControl: true } }, false],
+    ['Do Not Track is on', { navigator: { doNotTrack: '1' } }, false],
+    ['the person opted out', {}, true],
+  ])('is blocked when %s', (_reason, options, optedOut) => {
+    const { readStatus, setOptOut } = browser(options)
+    if (optedOut) setOptOut(true)
+    const { countProblem, send } = senderWith({ readStatus })
+    countProblem('CONN_LOOP')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  test('a code outside the catalog sends nothing', () => {
+    const { countProblem, send } = senderWith({ readStatus: alwaysOn })
+    countProblem('NOT_A_CODE')
+    countProblem(undefined)
+    expect(send).not.toHaveBeenCalled()
+  })
+})
