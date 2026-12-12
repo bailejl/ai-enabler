@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-12
 **Branch**: feat/goatcounter-spec
-**Status**: in-progress; approved (2026-12-12, by the user: all five recommendations accepted — feature events tested end to end; user checks GoatCounter dashboard counts after the first deploy; keep the ad-blocker USAGE_SEND_FAILED record; no first-visit notice; problem events may move to a follow-up PR)
+**Status**: implemented; approved (2026-12-12, by the user: all five recommendations accepted — feature events tested end to end; user checks GoatCounter dashboard counts after the first deploy; keep the ad-blocker USAGE_SEND_FAILED record; no first-visit notice; problem events may move to a follow-up PR)
 **Examination**: not-applicable
 **Examination reason**: standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR
 **Gherkin persistence**: plan-file-only
@@ -807,11 +807,11 @@ graph TD
 
 ## Pre-PR Quality Gate
 
-- [ ] All tests pass (`npm test`, `npm run test:e2e`)
-- [ ] Linter passes (`npm run lint`, `npm run lint:deep`)
-- [ ] `npm run check:plugin` passes
+- [x] All tests pass (`npm test`, `npm run test:e2e`)
+- [x] Linter passes (`npm run lint`, `npm run lint:deep`)
+- [x] `npm run check:plugin` passes
 - [ ] `/code-review` passes
-- [ ] Documentation updated (`CHANGELOG.md`)
+- [x] Documentation updated (`CHANGELOG.md`)
 - [ ] PR merges alone (plugin bundle rebuilt)
 - [ ] Before deploy: the user has created the GoatCounter site `ai-enabler`. After the first deploy: one page view and one event are seen on the GoatCounter dashboard (owner: the user)
 
