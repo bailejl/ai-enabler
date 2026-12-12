@@ -25,14 +25,14 @@ Count page views and a fixed set of feature and problem events with GoatCounter,
 - **Pure core.** `src/shell/usage.js` holds `toCountPath(route)`, `problemCountPath(code)`, `EVENTS`, `buildCount`, `countUrl`, `problemEvent(code, catalog)`, `countingStatus(...)` and `createProblemTracker()`. No React, no `window`, no network.
 - **Kill switch.** `USAGE_ENABLED = true` in `usage.js`; when false, `countingStatus` is `site-off` everywhere. A one-line disable if a privacy defect ships.
 - **Preference module.** `src/shell/usagePreference.js`: `readOptOut(storage)`, `writeOptOut(storage, value)` (answers `{ saved: boolean }`) and `readUsageStatus({ location, navigator, storage, forceSite })` (answers `{ state, saved }`). Key `aie.usage.optOut`, value `'1'` for off; absent means on. Storage is read on every call, so an opt-out in one tab stops counts in every tab at once. A storage that throws reads as on with `saved: false`; a failed write keeps an in-memory value for the page load and answers `saved: false`, which the Privacy page shows (UX review blocker). The Privacy page imports this module, not the sender.
-- **Sender.** `src/shell/usageSender.js` follows `diagnostics.js`: `createUsageSender({ send, report, readStatus })` for tests and module exports `countPage`, `countEvent`, `countProblem` from one instance. Transport is one injected function, `send(url)`, defaulting to `fetch(url, { mode: 'no-cors', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer', cache: 'no-store' })`: a GET to `https://ai-enabler.goatcounter.com/count` with `p`, `t` and (events) `e=true` only. `no-cors` avoids CORS failures but makes the response opaque, so **only a rejected send (blocked or network error) writes `USAGE_SEND_FAILED`**; an HTTP error status cannot be seen. Callers never await it.
+- **Sender.** `src/shell/usageSender.js` follows `diagnostics.js`: `createUsageSender({ send, report, readStatus })` for tests and module exports `countPage`, `countEvent`, `countProblem` from one instance. Transport is one injected function, `send(url)`, defaulting to `fetch(url, { mode: 'no-cors', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer', cache: 'no-store' })`: a GET to `https://ai-enabler.goatcounter.com/count` with `p`, `t` and (events) `e=true` only. `no-cors` avoids CORS failures but makes the response opaque, so **a rejected send (blocked, network error, or no answer within `SEND_TIMEOUT_MS = 10_000`, via `AbortSignal.timeout`) writes `USAGE_SEND_FAILED`** (spec AC17: "fails or never answers"); an HTTP error status cannot be seen. Callers never await it.
 - **Production check and the e2e force flag.** `countingStatus` is `site-off` unless the origin is `https://bailejl.github.io` and the path starts with `/ai-enabler/`. In dev builds only (`import.meta.env.DEV`), `globalThis.__AIE_USAGE_FORCE_SITE__ === true` forces the site check on, so e2e can capture payloads (spec I16). It is a window global set by `page.addInitScript`, not storage, so the AC10 storage check needs no exemption. Vite drops the branch from production.
 - **Problem events, no cycle.** The sink gains `onRecord(listener)` (returns an unsubscribe). After a record is written it calls each listener with the code only, each inside `try/catch`. `main.jsx` calls `onRecord(countProblem)` as its first statement, before `installGlobalHandlers`. `diagnostics.js` never imports the sender.
 - **Once per code.** `createProblemTracker()` marks a code only when its event was handed to `send` with counting on (spec AC20: nothing is queued while off).
 - **Route counting.** `useRoute`'s `sync` moves into `createRouteSync({ location, history, setRoute, countPage })` in `src/shell/routeSync.js`, a plain function tested with fakes (the repo has no DOM renderer for hooks). `useRoute` calls it with the module's `countPage`, kept out of the effect's deps, so a changed function never recounts.
 - **Feature call sites.** `project-created`: `useHomepage.create` after `created.ok`. `project-imported`: `useHomepage.importNew` after `imported.ok`, and `useImportFlow` when `onReplace` keeps the replacement (`kept !== false`), which covers the open project's import and a card's "Replace from file". `project-exported`: `useHomepage.exportProject` and `useProject.exportProject`, each after `downloadTextFile`. `skill-install-clicked`: `CopyCommand` gains an optional `onCopied`, called on each `'copied'` result before the stale-press check; only the `/plugin install aie@ai-enabler` instance passes it. `diagnostics-copied`: `createReportActions` gains an optional `onCopied` dep, called when the outcome is `COPIED`.
 - **How call sites are tested.** The repo has no DOM renderer for hooks or clicks (tests use plain functions and `renderToStaticMarkup`), so the hook and component call sites are proved by an e2e per entry point against the routed endpoint, including a cancelled import and a failed create (`abortFileWrites`). `createReportActions` gets unit tests. This meets spec AC6's "unit or hook test" in substance through e2e; see Risks.
-- **Privacy page.** Slug `privacy`, title "Privacy", summary "What AI Enabler counts, and how to turn it off.", group About, after `report-a-problem` and before `whats-new` in `PLANNED_SLUG_ORDER`; `HelpMenu` adds it after Report a problem. Body `src/shell/help/PrivacyPage.jsx`, in `h2` sections of one or two sentences each: "What is counted" (pages, features and problem codes, through GoatCounter; a problem's code once per page load; link to Report a problem for the codes), "What is never sent" (map contents, names, IDs, problem messages), "What GoatCounter sees" (IP address and browser type, as with any web request; link to GoatCounter's privacy page, new tab, marked; counts already recorded hold no name or ID, so they cannot be traced to you or removed), then "Your choice": a native checkbox "Count the pages, features and problem codes I use", with the status paragraph right after it and linked by `aria-describedby`. The checkbox stays mounted across status changes, so focus stays on it; a toggle announces only the new status text once. The page re-reads the status on the `storage` event, so another tab's change shows. Until D3 PR B merges, the problem-codes link is a `HelpLink` to `report-a-problem` (user-approved).
+- **Privacy page.** Slug `privacy`, title "Privacy", summary "What AI Enabler counts, and how to turn it off.", group About, after `report-a-problem` and before `whats-new` in `PLANNED_SLUG_ORDER`; `HelpMenu` adds it after Report a problem. Body `src/shell/help/PrivacyPage.jsx`, in `h2` sections of one or two sentences each: "What is counted" (pages, features and problem codes, through GoatCounter; a problem's code once per page load; link to Report a problem for the codes), "What is never sent" (map contents, names, IDs, problem messages), "What GoatCounter sees" (IP address and browser type, as with any web request; link to GoatCounter's privacy page `https://www.goatcounter.com/help/privacy`, new tab, marked; counts already recorded hold no name or ID, so they cannot be traced to you or removed), then "Your choice": a native checkbox "Count the pages, features and problem codes I use", with the status paragraph right after it and linked by `aria-describedby`. The checkbox stays mounted across status changes, so focus stays on it; a toggle announces only the new status text once. The page re-reads the status on the `storage` event, so another tab's change shows. Until D3 PR B merges, the problem-codes link is a `HelpLink` to `report-a-problem` (user-approved).
 - **Privacy view per status** (`privacyView({ state, saved })`, `src/shell/help/privacyView.js`, unit tested). Precedence: site, then browser, then opt-out.
 
   | State               | Checked           | Disabled | Status text                                                                                                                                 |
@@ -209,7 +209,7 @@ Feature: What a count holds
 
 **Complexity**: standard
 **IMPLEMENT**: `toCountPath(route)` for home, project, help index and help page; `problemCountPath(code)` and the problems-index path, isolated for D3 PR B.
-**TEST**: Table test per route kind; project IDs that look like a path, a name and an encoded string (AC3); every `HELP_PAGES` slug (AC4); problem paths with a comment that PR B owns the route (AC5).
+**TEST**: Table test per route kind; project IDs that look like a path, a name and an encoded string (AC3); every `HELP_PAGES` slug (AC4); problem paths through `problemCountPath`, which `toCountPath` will call for PR B's route, with a comment that PR B owns the route object (AC5; the spec's "`toCountPath` has a test for the problem paths" is met by this function until PR B's route exists).
 **REFACTOR**: One path constant per prefix; no string building outside these functions.
 **Files**: `src/shell/usage.js`, `src/shell/usage.test.js`
 **Covers**: AC1, AC3, AC4, AC5
@@ -219,7 +219,7 @@ Feature: What a count holds
 
 **Complexity**: standard
 **IMPLEMENT**: Frozen `EVENTS` (shipped and reserved names), `buildCount({ path } | { event })` returning `{ p, t, e? }` or `null`, `countUrl(count)`, and `problemEvent(code, catalog)`.
-**TEST**: Every `EVENTS` name builds; reserved names present, `help-opened` absent (AC7); unknown names give `null` (AC8); URL query keys are exactly `p`, `t`, `e` (AC9); `problemEvent` over every real catalog key except `USAGE_SEND_FAILED` (Slice 2 adds it in the same wave), an unknown code, and `USAGE_SEND_FAILED` in an injected fixture catalog (AC19, AC21).
+**TEST**: Every `EVENTS` name builds; reserved names present, `help-opened` absent (AC7); a source scan of `src/` finds no `countEvent(` call with a reserved name (AC7 "uncalled"); unknown names give `null` (AC8); URL query keys are exactly `p`, `t`, `e` (AC9); `problemEvent` over every real catalog key except `USAGE_SEND_FAILED` (Slice 2 adds it in the same wave), an unknown code, and `USAGE_SEND_FAILED` in an injected fixture catalog (AC19, AC21).
 **REFACTOR**: Derive the title from the same value as the path or name, never a second argument.
 **Files**: `src/shell/usage.js`, `src/shell/usage.test.js`
 **Covers**: AC7, AC8, AC9, AC19, AC21
@@ -324,7 +324,7 @@ Feature: Sending counts
     When a page is counted
     Then the count call returns at once
     And one request was started
-    And no "USAGE_SEND_FAILED" record is written while it hangs
+    And when the send times out one "USAGE_SEND_FAILED" record is written
 
   Scenario: A choice the browser will not save is reported
     # Still passes if: the in-memory choice is kept under another name
@@ -358,7 +358,7 @@ Feature: Sending counts
 
 **Complexity**: standard
 **IMPLEMENT**: `createUsageSender({ send, report, readStatus })` with `countPage(route)` and `countEvent(name)`: status read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`.
-**TEST**: URL for a page and an event; unknown name sends nothing (AC8); any off status sends nothing, including right after opting out (AC12, AC13, AC14); a rejecting `send` writes one record and does not throw, and a never-settling `send` does not block (AC17, with `expectDiagnostics`).
+**TEST**: URL for a page and an event; unknown name sends nothing (AC8); any off status sends nothing, including right after opting out (AC12, AC13, AC14); a rejecting `send` writes one record and does not throw; a never-answering request does not block and writes one record when the timeout fires (fake timers) (AC17, with `expectDiagnostics`).
 **REFACTOR**: One `dispatch(count)` path shared by pages, events and problems.
 **Files**: `src/shell/usageSender.js`, `src/shell/usageSender.test.js`
 **Covers**: AC8, AC12, AC13, AC14, AC17
@@ -707,11 +707,12 @@ Feature: Nothing private leaves the browser
 
   Scenario: No cookie and only the opt-out in storage
     # Still passes if: the session also opens the Help menu
-    Given the full session above ran with counting on
+    Given the storage keys and cookies were noted before the session
+    And the full session above ran with counting on
     Then the browser holds no cookie
-    And no storage key starting "aie.usage." exists
+    And no storage key was added except the project store's own keys present in a run with counting off
     When the person turns counting off on the Privacy page
-    Then "aie.usage.optOut" is the only storage key starting "aie.usage."
+    Then "aie.usage.optOut" is the only storage key added
 
   Scenario: The dev server sends nothing
     # Still passes if: requests to another analytics host were made
@@ -749,10 +750,10 @@ Feature: Nothing private leaves the browser
 
 **Complexity**: standard
 **IMPLEMENT**: `e2e/usage.spec.js` with the six scenarios, using `captureCounts`; GPC via an init script; `FILE_NOT_JSON` declared with `diagnostics.expect`. Share one session where the scenarios allow, to hold down e2e time.
-**TEST**: Each scenario is one named test that asserts captured request count and parameters (AC9, AC10, AC12, AC13, AC14, AC18, AC19, AC22); `forEachHelpPage` a11y and per-page checks pick up `privacy` (AC15, AC16).
+**TEST**: Each scenario is one named test that asserts captured request count and parameters, including one page view per followed navigation and one for a rewritten hash (AC1, AC2, wiring of `useRoute`). For AC10 the test compares the full set of `localStorage` keys and cookies with a counting-off control run of the same session, so any key this change adds is caught (AC9, AC10, AC12, AC13, AC14, AC18, AC19, AC22); `forEachHelpPage` a11y and per-page checks pick up `privacy` (AC15, AC16).
 **REFACTOR**: Share the session steps between tests.
 **Files**: `e2e/usage.spec.js`
-**Covers**: AC9, AC10, AC12, AC13, AC14, AC16, AC18, AC19, AC22
+**Covers**: AC1, AC2, AC9, AC10, AC12, AC13, AC14, AC16, AC18, AC19, AC22
 **Commit**: `test: e2e usage privacy checks`
 
 #### Step 8.2: Changelog
