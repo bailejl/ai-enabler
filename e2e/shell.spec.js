@@ -82,7 +82,7 @@ const REQUIRED_TERMS = [
 
 const helpNav = (page) => page.getByRole('navigation', { name: 'Help' })
 
-test('the help menu has exactly six links and no collapsible sections', async ({ page }) => {
+test('the help menu has exactly seven links and no collapsible sections', async ({ page }) => {
   await openStarterProject(page)
   const nav = helpNav(page)
   await expect(nav.getByRole('link')).toHaveText(HELP_MENU_LINKS.map(({ link }) => link))
