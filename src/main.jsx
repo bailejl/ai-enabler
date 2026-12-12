@@ -4,9 +4,14 @@ import App from './App.jsx'
 import DevCrashTrigger from './shell/DevCrashTrigger.jsx'
 import ErrorBoundary from './shell/ErrorBoundary.jsx'
 import { APP_RENDER_FAILED, APP_UNCAUGHT_ERROR } from './shell/crashCodes.js'
-import { reportError } from './shell/diagnostics.js'
+import { onRecord, reportError } from './shell/diagnostics.js'
 import { installGlobalHandlers } from './shell/globalHandlers.js'
+import { countProblem } from './shell/usageSender.js'
+import { wireProblemCounts } from './shell/usageWiring.js'
 import './index.css'
+
+// First, so a problem recorded by anything below, including the global handlers, is counted.
+wireProblemCounts({ onRecord, countProblem })
 
 installGlobalHandlers(window, reportError)
 
