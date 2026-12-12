@@ -329,6 +329,52 @@ test('a change in another tab shows on an open Privacy page', async ({
   expect(await other.evaluate(() => window.sameDocument)).toBe(true)
 })
 
+// Refuses this page's writes of the opt-out key, and counts the `storage` events it hears. The
+// app keeps nothing in sessionStorage, so every write is a localStorage write.
+const refuseOptOutWrites = (key) => {
+  const { setItem, removeItem } = Storage.prototype
+  const refuse =
+    (original) =>
+    (name, ...rest) => {
+      if (name === key) throw new DOMException('refused', 'QuotaExceededError')
+      return original.call(localStorage, name, ...rest)
+    }
+  Storage.prototype.setItem = refuse(setItem)
+  Storage.prototype.removeItem = refuse(removeItem)
+  window.storageEvents = 0
+  window.addEventListener('storage', () => {
+    window.storageEvents += 1
+  })
+}
+
+test('a choice another tab saves replaces an unsaved one, Privacy page closed', async ({
+  page,
+  context,
+  diagnostics,
+}) => {
+  diagnostics.expect([])
+  await page.addInitScript(refuseOptOutWrites, OPT_OUT_KEY)
+  const counts = await captureCounts(page, { force: true })
+  const other = await context.newPage()
+  await captureCounts(other, { force: true })
+  await page.goto(PRIVACY_HASH)
+  await privacyCheckbox(page).uncheck()
+  await expect(privacyStatus(page)).toContainText('resets when you reload')
+  await page.goto('/#/')
+  await expect(projectsRegion(page)).toBeVisible()
+  await expectPageViews(counts, [PRIVACY_PATH])
+
+  // The other tab saves an opt-out, then counting back on; the latest saved choice wins here.
+  await other.goto('/#/')
+  await other.evaluate((key) => {
+    localStorage.setItem(key, '1')
+    localStorage.removeItem(key)
+  }, OPT_OUT_KEY)
+  await expect.poll(() => page.evaluate(() => window.storageEvents)).toBe(2)
+  await page.goto(`/#/help/${HELP_SLUG.GLOSSARY}`)
+  await expectPageViews(counts, [PRIVACY_PATH, `/help/${HELP_SLUG.GLOSSARY}`])
+})
+
 test('Global Privacy Control blocks every count and disables the choice', async ({
   page,
   diagnostics,

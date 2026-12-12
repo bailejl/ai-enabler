@@ -3,11 +3,15 @@ import { describe, expect, test } from 'vitest'
 import { COUNTING_STATE } from '../usage.js'
 import PrivacyPage, { GOATCOUNTER_PRIVACY_URL } from './PrivacyPage.jsx'
 
-const render = (status) =>
+const render = (current) =>
   renderToStaticMarkup(
     <PrivacyPage
       announce={() => {}}
-      preference={{ read: () => status, write: () => ({ saved: true }) }}
+      preference={{
+        read: () => current,
+        write: () => ({ saved: true }),
+        subscribe: () => () => {},
+      }}
     />,
   )
 const ON = { state: COUNTING_STATE.ON, saved: true, optedOut: false }
@@ -99,8 +103,8 @@ describe('PrivacyPage', () => {
       false,
       'it resets when you reload.',
     ],
-  ])('%s: checked %s, disabled %s, says "%s"', (_name, status, checked, disabled, text) => {
-    const page = render(status)
+  ])('%s: checked %s, disabled %s, says "%s"', (_name, current, checked, disabled, text) => {
+    const page = render(current)
     expect(/<input[^>]*checked=""/.test(page)).toBe(checked)
     expect(/<input[^>]*disabled=""/.test(page)).toBe(disabled)
     expect(page).toContain(escaped(text))

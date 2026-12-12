@@ -1,4 +1,4 @@
-// What the Privacy page shows for a counting status: the checkbox and the sentence after it. Pure.
+// What the Privacy page shows for a counting state: the checkbox and the sentence after it. Pure.
 
 import { COUNTING_STATE } from '../usage.js'
 
@@ -16,7 +16,7 @@ const STATUS_TEXT = Object.freeze({
 })
 
 /**
- * The checkbox and status line for a counting status. `optedOut` is the stored choice; only a
+ * The checkbox and status line for a counting state. `optedOut` is the stored choice; only a
  * site-off page shows it, because every other state already says whether counting is on.
  * `announce` is what the page's announcer says after a toggle: the status line itself.
  * @param {{ state: string, saved: boolean, optedOut?: boolean }} preference

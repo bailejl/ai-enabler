@@ -23,10 +23,10 @@ export const useRoute = () => {
   const [route, setRoute] = useState(() => resolveHash(window.location.hash).route)
 
   // Kept in state so StrictMode's second mount effect shares it and does not recount the load.
-  const [countOnce] = useState(() => countOncePerHref(window.location, countPage))
+  const [countMountOnce] = useState(() => countOncePerHref(window.location, countPage))
 
   useEffect(() => {
-    const syncCounting = (count) =>
+    const syncWith = (count) =>
       createRouteSync({
         location: window.location,
         history: window.history,
@@ -35,11 +35,11 @@ export const useRoute = () => {
       })
     // Only the mount sync is deduped; every followed hash change counts, even one rewritten back
     // to the href already shown.
-    syncCounting(countOnce)()
-    const follow = createRouteFollow({ runGuards: runRouteGuards, sync: syncCounting(countPage) })
+    syncWith(countMountOnce)()
+    const follow = createRouteFollow({ runGuards: runRouteGuards, sync: syncWith(countPage) })
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
-  }, [countOnce])
+  }, [countMountOnce])
 
   return route
 }

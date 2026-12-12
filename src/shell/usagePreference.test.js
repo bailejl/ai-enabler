@@ -61,7 +61,7 @@ const eventWindow = () => {
 const followingPreference = () => {
   const globals = eventWindow()
   const preference = createUsagePreference({ globals })
-  preference.subscribe()
+  preference.followOtherTabs()
   return { globals, preference }
 }
 
@@ -172,6 +172,15 @@ describe('the opt-out', () => {
     })
   })
 
+  test('a held opt-out gives way when another tab saves counting back on', () => {
+    const { globals, preference } = followingPreference()
+    const storage = memoryStorage({ failWrites: true })
+    preference.writeOptOut(storage, true)
+    // The latest saved choice wins: the other tab removed the opt-out key.
+    globals.otherTabChanged(OPT_OUT_KEY)
+    expect(preference.readOptOut(storage)).toBe(false)
+  })
+
   test.each([
     ['clears all storage', null],
     ['changes some other key', 'aie.something.else'],
@@ -209,6 +218,18 @@ describe('subscribe', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 
+  test('the listener reads the new choice, not the held one', () => {
+    const globals = eventWindow()
+    const preference = createUsagePreference({ globals })
+    const storage = memoryStorage({ failWrites: true })
+    preference.writeOptOut(storage, false)
+    storage.getItem = () => '1'
+    const seen = []
+    preference.subscribe(() => seen.push(preference.readOptOut(storage)))
+    globals.otherTabChanged(OPT_OUT_KEY)
+    expect(seen).toEqual([true])
+  })
+
   test('stops calling the listener once unsubscribed', () => {
     const globals = eventWindow()
     const listener = vi.fn()
@@ -216,6 +237,15 @@ describe('subscribe', () => {
     unsubscribe()
     globals.otherTabChanged(OPT_OUT_KEY)
     expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('followOtherTabs adds one storage listener', () => {
+    const globals = { addEventListener: vi.fn() }
+    createUsagePreference({ globals }).followOtherTabs()
+    expect(globals.addEventListener).toHaveBeenCalledExactlyOnceWith(
+      'storage',
+      expect.any(Function),
+    )
   })
 
   test('creating a preference adds no listener until something subscribes', () => {

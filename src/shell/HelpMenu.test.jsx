@@ -25,8 +25,8 @@ describe('HelpMenu', () => {
     ])
   })
 
-  test('keeps its links an explicit list, so list semantics survive the wrapping style', () => {
-    expect(markup).toContain('<ul class="menu__links" role="list">')
+  test('the links list carries role=list', () => {
+    expect(markup).toMatch(/<ul[^>]*class="menu__links"[^>]*role="list"/)
   })
 
   test('has no collapsible sections', () => {

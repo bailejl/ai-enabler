@@ -64,10 +64,10 @@ export const createUsagePreference = ({
 
   /**
    * Follows another tab's change to the stored choice: a save of the opt-out key replaces a held
-   * choice, then `listener` runs for any change that may touch the choice. Returns the function
-   * that stops following.
+   * choice first, then `listener` runs for any change that may touch the choice, so it reads the
+   * new choice. Returns the function that stops following.
    */
-  const subscribe = (listener = () => {}) => {
+  const subscribe = (listener) => {
     const onStorage = (event) => {
       if (event.key === OPT_OUT_KEY) unsavedOptOut = null
       if (isOptOutChange(event)) listener()
@@ -75,6 +75,12 @@ export const createUsagePreference = ({
     globals.addEventListener?.('storage', onStorage)
     return () => globals.removeEventListener?.('storage', onStorage)
   }
+
+  /**
+   * Follows other tabs for the page load with nothing to tell, so a choice another tab saves
+   * replaces one this tab could not save, Privacy page open or not. `main.jsx` starts it.
+   */
+  const followOtherTabs = () => subscribe(() => {})
 
   /**
    * Whether counting is on, as `{ state, saved, optedOut }`: the state from `countingState`,
@@ -102,12 +108,8 @@ export const createUsagePreference = ({
     return { state, saved, optedOut }
   }
 
-  return { readOptOut, writeOptOut, readCountingPreference, subscribe }
+  return { readOptOut, writeOptOut, readCountingPreference, subscribe, followOtherTabs }
 }
 
-const pagePreference = createUsagePreference()
-// The page load's one instance follows other tabs for as long as the page is open, so a choice
-// another tab saves replaces one this tab could not save, Privacy page open or not.
-pagePreference.subscribe()
-
-export const { writeOptOut, readCountingPreference, subscribe } = pagePreference
+export const { writeOptOut, readCountingPreference, subscribe, followOtherTabs } =
+  createUsagePreference()

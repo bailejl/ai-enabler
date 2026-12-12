@@ -26,8 +26,8 @@ const BROWSER_PREFERENCE = Object.freeze({
 
 /**
  * The Privacy help page: what is counted, what is never sent, what GoatCounter sees, and the
- * opt-out checkbox. The checkbox stays mounted across status changes, so focus stays on it, and a
- * toggle announces the new status once. Another tab's change shows, unannounced, through
+ * opt-out checkbox. The checkbox stays mounted across state changes, so focus stays on it, and a
+ * toggle announces the new status text once. Another tab's change shows, unannounced, through
  * `preference.subscribe`.
  * @param {{ announce: (text: string) => void,
  *   preference?: { read: () => object, write: (optedOut: boolean) => object,
