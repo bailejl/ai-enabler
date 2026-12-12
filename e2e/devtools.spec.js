@@ -107,16 +107,16 @@ test.describe('the DevTools help page', () => {
   })
 })
 
-test("the help index and the pages list show DevTools after Problems and before What's new", async ({
+test("the help index and the pages list show DevTools after Problems, then Privacy, then What's new", async ({
   page,
 }) => {
-  const order = ['Problems', 'DevTools access', "What's new"]
+  const order = ['Problems', 'DevTools access', 'Privacy', "What's new"]
   await openHelp(page)
   const index = page.getByRole('main').getByRole('link')
   expect((await index.allTextContents()).filter((title) => order.includes(title))).toEqual(order)
   await openHelp(page, HELP_SLUG.DEVTOOLS)
   const nav = await helpPagesNav(page).getByRole('link').allTextContents()
   const at = order.map((title) => nav.indexOf(title))
-  expect(at).toEqual([at[0], at[0] + 1, at[0] + 2])
+  expect(at).toEqual(order.map((_, offset) => at[0] + offset))
   expect(at[0]).toBeGreaterThan(-1)
 })
