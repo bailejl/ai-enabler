@@ -90,6 +90,12 @@ describe('the project type codes', () => {
   })
 })
 
+describe('the usage count code', () => {
+  it('has a USAGE_SEND_FAILED guide that says no action is needed', () => {
+    expect(GUIDES.USAGE_SEND_FAILED).toMatch(/no action is needed/i)
+  })
+})
+
 describe('the browser app', () => {
   it('has source files to check', () => {
     expect(nonTestSourceFiles()).toContain(join('flow', 'diagnostics', 'readGuides.js'))

@@ -131,6 +131,10 @@ describe('catalog', () => {
     expect(entriesWithUnknownSeverity(entries)).toEqual([])
   })
 
+  it('gives USAGE_SEND_FAILED hint severity, so it is never shown as an error', () => {
+    expect(catalog.USAGE_SEND_FAILED.severity).toBe('hint')
+  })
+
   it('accepts entries with warning and hint severity', () => {
     const accepted = SEVERITIES.map((severity) => [`FILE_${severity}`, { severity }])
     expect(entriesWithUnknownSeverity(accepted)).toEqual([])
