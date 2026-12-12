@@ -19,12 +19,15 @@ import {
   untypedProjectRecord,
   waitForStored,
 } from './store.js'
-import { openStarterProject, starterRecordAs, withoutHash } from './views.js'
+import { openStarterProject, revealHeader, starterRecordAs, withoutHash } from './views.js'
 
 const FIXED_TYPE_TEXT =
   'Fixed after creation. To switch later, duplicate the project as the other type.'
 const NARROW_VIEWPORT = { width: 320, height: 640 }
 const LONG_NAME_LENGTH = 200
+const TYPICAL_NAME = 'Customer onboarding'
+// The narrowest width where the header keeps the name on the brand's row.
+const WIDE_HEADER_WIDTH = 800
 
 const newProject = (page) => page.getByRole('button', { name: 'New project' })
 const createDialog = (page) => page.getByRole('dialog', { name: 'New project' })
@@ -32,6 +35,9 @@ const nameField = (page) => createDialog(page).getByLabel('Project name')
 const typeGroup = (page) => createDialog(page).getByRole('group', { name: 'Project type' })
 const typeRadio = (page, label) => typeGroup(page).getByRole('radio', { name: label, exact: true })
 const header = (page) => page.getByRole('banner')
+const projectName = (page) => header(page).locator('.header__project')
+const brandLink = (page) => header(page).getByRole('link', { name: 'AI Enabler' })
+const exportButton = (page) => header(page).getByRole('button', { name: 'Export project (JSON)' })
 // True when the element's text runs past its box, as with an ellipsis.
 const isClipped = (locator) =>
   locator.evaluate((element) => element.scrollWidth > element.clientWidth)
@@ -149,39 +155,47 @@ test.describe('the type badge', () => {
     await page.setViewportSize(NARROW_VIEWPORT)
     const longName = 'W'.repeat(LONG_NAME_LENGTH)
     await createProject(page, longName, 'Office')
-    // Opening the project focuses the map, which scrolls the tall header out of view.
-    await header(page).scrollIntoViewIfNeeded()
+    await revealHeader(page)
     await expect(typeBadge(page, 'Office')).toBeInViewport({ ratio: 1 })
-    await expect(
-      header(page).getByRole('button', { name: 'Export project (JSON)' }),
-    ).toBeInViewport({ ratio: 1 })
+    await expect(exportButton(page)).toBeInViewport({ ratio: 1 })
     // The name wraps onto its own lines rather than cutting to a stub.
-    const name = header(page).locator('.header__project')
-    await expect(name).toHaveText(longName)
-    await expect(name).toBeInViewport({ ratio: 1 })
-    expect(await isClipped(name)).toBe(false)
+    await expect(projectName(page)).toHaveText(longName)
+    await expect(projectName(page)).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => isClipped(projectName(page))).toBe(false)
   })
 
-  test('a typical name shows in full in the header on a 320-pixel screen', async ({ page }) => {
+  test('a typical name shows in full on its own header row on a 320-pixel screen', async ({
+    page,
+  }) => {
     await page.setViewportSize(NARROW_VIEWPORT)
-    await createProject(page, 'Customer onboarding')
-    await header(page).scrollIntoViewIfNeeded()
-    const name = header(page).locator('.header__project')
-    await expect(name).toHaveText('Customer onboarding')
-    await expect(name).toBeInViewport({ ratio: 1 })
-    expect(await isClipped(name)).toBe(false)
-    // The name and type label share a row of their own, below the brand. One snapshot of the
-    // layout, so a scroll cannot fall between the reads.
-    const tops = await header(page).evaluate((banner) => {
-      const rect = (selector) => banner.querySelector(selector).getBoundingClientRect()
-      return {
-        brandBottom: rect('.header__brand').bottom,
-        name: rect('.header__project').top,
-        badge: rect('.header__type').top,
-      }
-    })
-    expect(tops.name).toBeGreaterThanOrEqual(tops.brandBottom)
-    expect(tops.badge).toBeGreaterThanOrEqual(tops.brandBottom)
+    await createProject(page, TYPICAL_NAME)
+    await revealHeader(page)
+    await expect(projectName(page)).toHaveText(TYPICAL_NAME)
+    await expect(projectName(page)).toBeInViewport({ ratio: 1 })
+    await expect(typeBadge(page, 'Software')).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => isClipped(projectName(page))).toBe(false)
+    // The name and type label share a row between the brand and the actions.
+    const [brandBox, nameBox, badgeBox, exportBox] = await Promise.all([
+      brandLink(page).boundingBox(),
+      projectName(page).boundingBox(),
+      typeBadge(page, 'Software').boundingBox(),
+      exportButton(page).boundingBox(),
+    ])
+    expect(nameBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
+    expect(Math.abs(badgeBox.y - nameBox.y)).toBeLessThan(badgeBox.height)
+    expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(exportBox.y)
+  })
+
+  test('from 800 pixels a long name still cuts beside the brand on one row', async ({ page }) => {
+    await page.setViewportSize({ ...NARROW_VIEWPORT, width: WIDE_HEADER_WIDTH })
+    await createProject(page, 'W'.repeat(LONG_NAME_LENGTH))
+    await revealHeader(page)
+    const [brandBox, nameBox] = await Promise.all([
+      brandLink(page).boundingBox(),
+      projectName(page).boundingBox(),
+    ])
+    expect(Math.abs(nameBox.y - brandBox.y)).toBeLessThan(brandBox.height)
+    await expect.poll(() => isClipped(projectName(page))).toBe(true)
   })
 
   test.describe('a project saved before project types', () => {

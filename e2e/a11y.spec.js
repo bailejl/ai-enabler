@@ -25,6 +25,7 @@ import {
   openBadgesView,
   openStarterView,
   replaceQuestion,
+  revealHeader,
 } from './views.js'
 
 const MULTI_SELECT_KEY = 'ControlOrMeta'
@@ -426,8 +427,7 @@ test.describe('the page reflows at 320 pixels', () => {
   for (const name of [IMPORT_BUTTON_NAME, EXPORT_BUTTON_NAME]) {
     test(`${name} is fully inside the viewport`, async ({ page }) => {
       await openStarterView(page)
-      // Opening the project focuses the map, which scrolls the header away at this height.
-      await page.getByRole('banner').scrollIntoViewIfNeeded()
+      await revealHeader(page)
       await expect(namedButton(page, name)).toBeInViewport({ ratio: 1 })
     })
   }

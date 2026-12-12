@@ -85,6 +85,15 @@ export const openStarterProject = async (page, { base = '/', id = STARTER_ID } =
   await page.goto(`${base}#/projects/${encodeURIComponent(id)}`)
 }
 
+// Opening a project focuses the map's heading, which scrolls the header out of view when the
+// header is tall or the screen is short. Waits for that focus, then brings the header back.
+export const revealHeader = async (page) => {
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'ai-enabler value stream map' }),
+  ).toBeFocused()
+  await page.getByRole('banner').scrollIntoViewIfNeeded()
+}
+
 export const openStarterView = async (page) => {
   await openStarterProject(page)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)

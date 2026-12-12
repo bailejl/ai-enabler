@@ -329,7 +329,8 @@ body,
    means the actions move to a second row only when they no longer fit beside that stub, and its
    max-content cap keeps the type label right after the name. The type label never shrinks, and the
    actions wrap their own items, so a wide fallback font grows the header's height and never pushes
-   the label, Import or Export out of view. */
+   the label, Import or Export out of view. Below 800px the name wraps on a row of its own instead;
+   see the media query near the end of this file. */
 .header__brand {
   flex: 0 1 auto;
   min-width: 0;
@@ -624,7 +625,6 @@ body,
   .header__project {
     flex: 1 1 0;
     min-width: 0;
-    max-width: none;
     white-space: normal;
     overflow-wrap: anywhere;
   }
