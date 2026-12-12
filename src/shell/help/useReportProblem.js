@@ -27,7 +27,9 @@ export const createReportActions = ({ records, session, copyText, downloadFile, 
     const lines = records()
     // The write starts at once, inside the press: browsers that need a user gesture to write to
     // the clipboard would refuse a write deferred behind an earlier one. A rejection counts as a
-    // failed copy.
+    // failed copy. Accepted trade-off (user decision, 2026-12-12): two quick successful presses may
+    // settle out of order, so the clipboard can hold the earlier press's shorter text while the
+    // status shows the later count. Queuing or rewriting would leave the gesture, so do not add one.
     const outcome = await copyText(toJsonl(lines)).catch(() => FAILED)
     // The block is a fact about this press even when a later press has taken over the status.
     if (outcome !== COPIED) report({ code: CLIPBOARD_BLOCKED_CODE })
