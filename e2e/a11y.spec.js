@@ -439,7 +439,7 @@ test.describe('the page reflows at 320 pixels', () => {
     expect(menu.y + menu.height).toBeLessThanOrEqual(canvas.y)
   })
 
-  // The project header and its chips are checked at 320, 640 and 800 pixels in works-with.spec.js.
+  // The project header and its chips are checked at 320, 640, 800 and 1024 pixels in works-with.spec.js.
   test('the help index has no horizontal scroll', async ({ page }) => {
     await openHelp(page)
     await expectNoHorizontalScroll(page)

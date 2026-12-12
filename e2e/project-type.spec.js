@@ -32,6 +32,9 @@ const nameField = (page) => createDialog(page).getByLabel('Project name')
 const typeGroup = (page) => createDialog(page).getByRole('group', { name: 'Project type' })
 const typeRadio = (page, label) => typeGroup(page).getByRole('radio', { name: label, exact: true })
 const header = (page) => page.getByRole('banner')
+// True when the element's text runs past its box, as with an ellipsis.
+const isClipped = (locator) =>
+  locator.evaluate((element) => element.scrollWidth > element.clientWidth)
 const typeBadge = (page, label) => header(page).getByText(label, { exact: true })
 const menuItems = (page, name) => cardFor(page, name).getByRole('listitem')
 const menuItem = (page, name, label) =>
@@ -144,37 +147,41 @@ test.describe('the type badge', () => {
     page,
   }) => {
     await page.setViewportSize(NARROW_VIEWPORT)
-    await createProject(page, 'W'.repeat(LONG_NAME_LENGTH), 'Office')
+    const longName = 'W'.repeat(LONG_NAME_LENGTH)
+    await createProject(page, longName, 'Office')
     // Opening the project focuses the map, which scrolls the tall header out of view.
     await header(page).scrollIntoViewIfNeeded()
-    const badge = typeBadge(page, 'Office')
-    await expect(badge).toBeInViewport({ ratio: 1 })
-    const isCut = await badge.evaluate((element) => element.scrollWidth > element.clientWidth)
-    expect(isCut).toBe(false)
+    await expect(typeBadge(page, 'Office')).toBeInViewport({ ratio: 1 })
     await expect(
       header(page).getByRole('button', { name: 'Export project (JSON)' }),
     ).toBeInViewport({ ratio: 1 })
     // The name wraps onto its own lines rather than cutting to a stub.
     const name = header(page).locator('.header__project')
+    await expect(name).toHaveText(longName)
     await expect(name).toBeInViewport({ ratio: 1 })
-    const nameIsCut = await name.evaluate((element) => element.scrollWidth > element.clientWidth)
-    expect(nameIsCut).toBe(false)
+    expect(await isClipped(name)).toBe(false)
   })
 
   test('a typical name shows in full in the header on a 320-pixel screen', async ({ page }) => {
     await page.setViewportSize(NARROW_VIEWPORT)
     await createProject(page, 'Customer onboarding')
+    await header(page).scrollIntoViewIfNeeded()
     const name = header(page).locator('.header__project')
     await expect(name).toHaveText('Customer onboarding')
     await expect(name).toBeInViewport({ ratio: 1 })
-    const nameIsCut = await name.evaluate((element) => element.scrollWidth > element.clientWidth)
-    expect(nameIsCut).toBe(false)
-    // The name and type label share a row of their own, below the brand.
-    const brandBox = await header(page).getByRole('link', { name: 'AI Enabler' }).boundingBox()
-    const nameBox = await name.boundingBox()
-    const badgeBox = await typeBadge(page, 'Software').boundingBox()
-    expect(nameBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
-    expect(badgeBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
+    expect(await isClipped(name)).toBe(false)
+    // The name and type label share a row of their own, below the brand. One snapshot of the
+    // layout, so a scroll cannot fall between the reads.
+    const tops = await header(page).evaluate((banner) => {
+      const rect = (selector) => banner.querySelector(selector).getBoundingClientRect()
+      return {
+        brandBottom: rect('.header__brand').bottom,
+        name: rect('.header__project').top,
+        badge: rect('.header__type').top,
+      }
+    })
+    expect(tops.name).toBeGreaterThanOrEqual(tops.brandBottom)
+    expect(tops.badge).toBeGreaterThanOrEqual(tops.brandBottom)
   })
 
   test.describe('a project saved before project types', () => {
