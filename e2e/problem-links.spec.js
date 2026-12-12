@@ -87,8 +87,8 @@ test('the panel with its help links has no axe violations', async ({ page, diagn
 })
 
 // The list scrolls, so it clips anything drawn outside its padding box. Each Help link's focus
-// ring (its box grown by the ring width plus offset) must fit inside the list's visible area, at
-// the top of the list and when it is scrolled to the end.
+// ring (its box grown by the ring width plus offset) must fit inside the list's visible area, for
+// the first and the last link. This fixture's two items do not overflow, so the scroll is a no-op.
 const ringOverflow = (list, which) =>
   list.evaluate((element, at) => {
     const root = getComputedStyle(document.documentElement)

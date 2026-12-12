@@ -214,6 +214,22 @@ test('help after a failed save asks first, and Stay keeps the change', async ({
   await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
 })
 
+test("the Storage problem's Help link asks first after a failed save, and Stay keeps the change", async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await deleteStepWithWritesRefused(page)
+  const hash = new URL(page.url()).hash
+  await page.getByRole('link', { name: 'Help for STORE_WRITE_FAILED' }).click()
+  await expect(confirmDialog(page)).toHaveAccessibleName('Leave without saving?')
+  await confirmDialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(confirmDialog(page)).toHaveCount(0)
+  expect(new URL(page.url()).hash).toBe(hash)
+  await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT - 1)
+  await expect(cardByTitle(page, 'Idea')).toHaveCount(0)
+})
+
 test('Leave after a failed save opens help and discards the change', async ({
   page,
   diagnostics,
