@@ -62,7 +62,7 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - [ ] AC20 New pages, with no records and after a rejected import, report zero axe violations for the `e2e/axe.js` WCAG 2.0/2.1 A and AA tags; Tab reaches every control and each focused control shows a solid outline of at least 2 px (the `e2e/a11y.spec.js` check); at 320 CSS px the document's `scrollWidth` does not exceed its `clientWidth`; each copy outcome is text in a `role="status"` element.
 - [ ] AC21 New pages make no request to another origin, other than a navigation the user starts from the new-issue link.
 - [ ] AC22 `CHANGELOG.md` has Unreleased "Added" entries for D3: PR A adds a line naming "Report a problem" and copying or downloading diagnostics; PR B adds problem pages and DevTools access.
-- [ ] AC23 Usage: wired into N14's lists if N14 had merged at Step 0.1; otherwise `docs/specs/goatcounter.md` names `/help/problems/:code` and `diagnostics-copied`.
+- [ ] AC23 Usage: if N14 had merged at Step 0.1, N14 already wires `diagnostics-copied` and adds `USAGE_SEND_FAILED`, so PR B only maps its problem routes to `problemCountPath` (`src/shell/usage.js`, takes `(code, catalog)`) and adds a `USAGE` group ("Usage") to `groupProblems`; otherwise `docs/specs/goatcounter.md` names `/help/problems/:code` and `diagnostics-copied`.
 
 ## Slices
 
@@ -599,8 +599,10 @@ Feature: D3 is counted and recorded
 
   Scenario: Usage is counted (N14 merged at Step 0.1)
     # Still passes if: a refused copy then a successful copy counted once in total
-    Then "/help/problems/:code" is a route template and "diagnostics-copied" is an event
-    And a successful copy sends "diagnostics-copied" once and a refused copy sends nothing
+    # N14 already wires "diagnostics-copied" (its createReportActions onCopied) and adds USAGE_SEND_FAILED; PR B does not wire the copy again.
+    Then a problem route counts as "/help/problems/<code>" through problemCountPath(code, catalog)
+    And the problems index counts as "/help/problems"
+    And groupProblems puts USAGE_SEND_FAILED in a "Usage" group and does not throw
 
   Scenario: Usage is handed to N14 (N14 not merged at Step 0.1)
     # Still passes if: the two names sat in different sections of the spec
@@ -616,8 +618,8 @@ Feature: D3 is counted and recorded
 #### Step 7.1: Usage per N14 state
 
 **Complexity**: standard
-**IMPLEMENT**: The branch Step 0.1 recorded. Merged: add the template and event to N14's lists and call the sender from `useReportProblem` after a `'copied'` result. Not merged: add both names to `docs/specs/goatcounter.md`.
-**TEST**: Merged: unit tests on N14's lists and the hook's send count. Not merged: the scenario is checked by reading the spec diff at code review.
+**IMPLEMENT**: The branch Step 0.1 recorded. Merged: N14 already wires `diagnostics-copied` and adds `USAGE_SEND_FAILED`, so do not call the sender from `useReportProblem`. Map PR B's problem routes to `problemCountPath` in `toCountPath` (`src/shell/usage.js`; it takes `(code, catalog)`), and add a `USAGE` group ("Usage") to `groupProblems`, which throws on an unknown prefix. Not merged: add both names to `docs/specs/goatcounter.md`.
+**TEST**: Merged: unit tests on `toCountPath` for a problem route and the problems index, and `groupProblems` placing `USAGE_SEND_FAILED` in "Usage". Not merged: the scenario is checked by reading the spec diff at code review.
 **REFACTOR**: None needed.
 **Files**: `src/shell/usage.js`, `src/shell/usage.test.js`, `src/shell/help/useReportProblem.js`, `src/shell/help/useReportProblem.test.jsx`, `docs/specs/goatcounter.md`
 **Covers**: AC23
