@@ -72,16 +72,16 @@ describe('counting a page', () => {
   })
 
   test.each([[undefined], [null]])(
-    'a missing route sends nothing and leaves one hint record: %s',
+    'a missing route sends nothing and records nothing: %s',
     (route) => {
       const { countPage, send, record } = senderWith({ readPreference: alwaysOn })
       expect(() => countPage(route)).not.toThrow()
       expect(send).not.toHaveBeenCalled()
-      expect(record).toHaveBeenCalledExactlyOnceWith({ code: USAGE_SEND_FAILED })
+      expect(record).not.toHaveBeenCalled()
     },
   )
 
-  test('a preference read that throws sends nothing and leaves one hint record', () => {
+  test('a preference read that throws sends nothing and records nothing', () => {
     const { countPage, send, record } = senderWith({
       readPreference: () => {
         throw new Error('unreadable')
@@ -89,7 +89,7 @@ describe('counting a page', () => {
     })
     expect(() => countPage(helpGlossary)).not.toThrow()
     expect(send).not.toHaveBeenCalled()
-    expect(record).toHaveBeenCalledExactlyOnceWith({ code: USAGE_SEND_FAILED })
+    expect(record).not.toHaveBeenCalled()
   })
 })
 

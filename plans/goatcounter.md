@@ -357,8 +357,8 @@ Feature: Sending counts
 #### Step 3.2: Send a count
 
 **Complexity**: standard
-**IMPLEMENT**: `createUsageSender({ send, report, readPreference })` with `countPage(route)` and `countEvent(name)`: preference read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`. A count that cannot be built (a missing route) or a preference read that throws writes the same hint and sends nothing: the guard keeps every `count*` call from throwing, and the hint is the one record the sender writes.
-**TEST**: URL for a page and an event; unknown name sends nothing (AC8); any off state sends nothing, including right after opting out (AC12, AC13, AC14); a rejecting `send` writes one record and does not throw; a never-answering request does not block and writes one record when the timeout fires (fake timers) (AC17, with `expectDiagnostics`).
+**IMPLEMENT**: `createUsageSender({ send, report, readPreference })` with `countPage(route)` and `countEvent(name)`: preference read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`. A count that cannot be built (a missing route) or a preference read that throws sends nothing and records nothing: it is not a failed send (AC17), and the guard keeps every `count*` call from throwing.
+**TEST**: URL for a page and an event; unknown name sends nothing (AC8); any off state sends nothing, including right after opting out (AC12, AC13, AC14); a rejecting `send` writes one record and does not throw; a missing route or a throwing preference read sends nothing, records nothing and does not throw; a never-answering request does not block and writes one record when the timeout fires (fake timers) (AC17, with `expectDiagnostics`).
 **REFACTOR**: One `dispatch(count)` path shared by pages, events and problems.
 **Files**: `src/shell/usageSender.js`, `src/shell/usageSender.test.js`
 **Covers**: AC8, AC12, AC13, AC14, AC17

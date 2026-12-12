@@ -63,20 +63,30 @@ export const createUsageSender = ({
     }
   }
 
-  // The one path every count takes. `makeCount` builds the count inside the guard, so a bad input
-  // cannot throw out of a `count*` function. Answers whether a request was attempted: a send that
-  // throws or later rejects was still attempted.
-  const attemptCount = (makeCount) => {
-    let attempted = false
+  // The URL to send, or null when nothing is sent: counting is off, the count is not allowed, or
+  // building it or reading the preference throws. None of these is a failed send, so none records
+  // anything; a `count*` function still never throws.
+  const urlToSend = (makeCount) => {
     try {
       const count = makeCount()
-      if (count === null || readPreference().state !== COUNTING_STATE.ON) return false
-      attempted = true
-      Promise.resolve(send(countUrl(count))).catch(recordSendFailure)
+      if (count === null || readPreference().state !== COUNTING_STATE.ON) return null
+      return countUrl(count)
+    } catch {
+      return null
+    }
+  }
+
+  // The one path every count takes. Answers whether a request was attempted: a send that throws
+  // or later rejects was still attempted, and records `USAGE_SEND_FAILED`.
+  const attemptCount = (makeCount) => {
+    const url = urlToSend(makeCount)
+    if (url === null) return false
+    try {
+      Promise.resolve(send(url)).catch(recordSendFailure)
     } catch {
       recordSendFailure()
     }
-    return attempted
+    return true
   }
 
   const countPage = (route) => {
