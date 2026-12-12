@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { availableParallelism, loadavg, tmpdir } from 'node:os'
-import { createSampler } from './cpu-summary.js'
+import { createStartSampler } from './cpu-summary.js'
 import { acquireLock, lockDir, lockTimeout, releaseLock } from './test-lock.js'
 import {
   USAGE,
@@ -48,9 +48,8 @@ const lockFor = (name) => {
     name,
     dir,
     timeoutMs,
-    runTimeoutMs: runTimeout(process.env, name),
     acquire: (onWait) =>
-      acquireLock({ dir, pid: process.pid, timeoutMs, onWait, signal: controller.signal }),
+      acquireLock({ dir, pid: process.pid, timeoutMs, onWait, abortSignal: controller.signal }),
     release: () => releaseLock({ dir, pid: process.pid }),
   }
 }
@@ -60,24 +59,31 @@ if (parsed.error) {
   process.exitCode = USAGE_ERROR
 } else {
   SIGNALS.forEach((signal) => process.on(signal, onSignal))
-  process.exitCode = await runTests({
-    command: parsed.command,
-    args: parsed.args,
-    lock: parsed.lock ? lockFor(parsed.lock) : null,
-    startSampler: createSampler({
-      readLoad: () => loadavg()[0],
-      setInterval,
-      clearInterval,
-    }),
-    spawnChild,
-    cores: availableParallelism(),
-    write: writeStderr,
-    interruptedBy: () => state.signal,
-    setTimer: (ms, fn) => {
-      const timer = setTimeout(fn, ms)
-      return () => clearTimeout(timer)
-    },
-    killChild: (signal) => state.child?.kill(signal),
-  })
-  SIGNALS.forEach((signal) => process.off(signal, onSignal))
+  try {
+    process.exitCode = await runTests({
+      command: parsed.command,
+      args: parsed.args,
+      lock: parsed.lock ? lockFor(parsed.lock) : null,
+      // Every locked run is capped, so a hung suite can't hold the lock forever.
+      runCap: parsed.lock
+        ? { name: parsed.lock, runTimeoutMs: runTimeout(process.env, parsed.lock) }
+        : null,
+      startSampler: createStartSampler({
+        readLoad: () => loadavg()[0],
+        setInterval,
+        clearInterval,
+      }),
+      spawnChild,
+      cores: availableParallelism(),
+      write: writeStderr,
+      interruptedBy: () => state.signal,
+      setTimer: (ms, fn) => {
+        const timer = setTimeout(fn, ms)
+        return () => clearTimeout(timer)
+      },
+      killChild: (signal) => state.child?.kill(signal),
+    })
+  } finally {
+    SIGNALS.forEach((signal) => process.off(signal, onSignal))
+  }
 }

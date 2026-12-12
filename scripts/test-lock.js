@@ -1,13 +1,22 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
+import { MS_PER_MINUTE } from './duration.js'
 import { parsePositiveInteger, positiveIntegerOr } from './positive-integer.js'
 
 // A machine-wide lock so only one full suite of each kind (unit, e2e) runs at a time across
 // git worktrees. The lock is a directory: mkdir is atomic, so exactly one run creates it. It holds
 // a `pid` file naming the holder, so a lock left by a dead process can be taken over.
 
-export const MS_PER_MINUTE = 60_000
-export const DEFAULT_TIMEOUT_MS = 30 * MS_PER_MINUTE
+// Longer than the longest default run cap plus its kill grace, so a waiter outlasts a hung holder.
+export const DEFAULT_LOCK_TIMEOUT_MS = 35 * MS_PER_MINUTE
 export const POLL_MS = 1000
 // A fresh lock has no pid file for a moment after mkdir; it is not stale until this old.
 export const PID_WRITE_GRACE_MS = 5000
@@ -27,7 +36,8 @@ export const lockDir = ({ env, tmpdir, name, uid }) =>
   )
 
 export const LOCK_TIMEOUT_ENV = 'AIE_LOCK_TIMEOUT_MS'
-export const lockTimeout = (env) => positiveIntegerOr(env[LOCK_TIMEOUT_ENV], DEFAULT_TIMEOUT_MS)
+export const lockTimeout = (env) =>
+  positiveIntegerOr(env[LOCK_TIMEOUT_ENV], DEFAULT_LOCK_TIMEOUT_MS)
 
 // Signal 0 checks for a process without touching it. EPERM means it exists but is not ours.
 export const isPidAlive = (pid, kill = process.kill) => {
@@ -67,7 +77,17 @@ const safeAge = (ageOf, dir) => {
   }
 }
 
-const removeDir = (dir) => rmSync(dir, { recursive: true, force: true })
+// A lock dir only ever holds the pid file and its temp name. Removing those by name, then the empty
+// dir, means a dir someone else filled is never walked; it just fails to remove.
+const removeDir = (dir) => {
+  rmSync(join(dir, PID_FILE), { force: true })
+  rmSync(join(dir, `${PID_FILE}.tmp`), { force: true })
+  try {
+    rmdirSync(dir)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+}
 
 // Another user's lock on a shared /tmp can't be removed; leave it and keep waiting.
 const tryRemoveDir = (dir) => {
@@ -85,7 +105,7 @@ const writePid = (dir, pid) => {
     writeFileSync(join(dir, `${PID_FILE}.tmp`), `${pid}\n`)
     renameSync(join(dir, `${PID_FILE}.tmp`), join(dir, PID_FILE))
   } catch (error) {
-    removeDir(dir)
+    tryRemoveDir(dir)
     throw error
   }
 }
@@ -135,11 +155,11 @@ const takeOver = ({ dir, pid, isAlive, ageOf, graceMs, beforeTakeover }) => {
   }
 }
 
-// Resolves after ms, or at once when the signal aborts. The abort listener is removed when the
+// Resolves after ms, or at once when abortSignal aborts. The abort listener is removed when the
 // timer fires, so a long poll loop on one signal doesn't pile up listeners.
-export const abortableSleep = (ms, signal) =>
+export const abortableSleep = (ms, abortSignal) =>
   new Promise((resolve) => {
-    if (signal?.aborted) {
+    if (abortSignal?.aborted) {
       resolve()
       return
     }
@@ -148,10 +168,10 @@ export const abortableSleep = (ms, signal) =>
       resolve()
     }
     const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort)
+      abortSignal?.removeEventListener('abort', onAbort)
       resolve()
     }, ms)
-    signal?.addEventListener('abort', onAbort, { once: true })
+    abortSignal?.addEventListener('abort', onAbort, { once: true })
   })
 
 // pid is this run's own PID. Resolves { acquired: true }, or
@@ -168,13 +188,13 @@ export const acquireLock = async ({
   now = Date.now,
   sleep = abortableSleep,
   onWait = () => {},
-  signal,
+  abortSignal,
   beforeTakeover = () => {},
 }) => {
-  const start = now()
-  let waiting = false
+  const startedAt = now()
+  let hasReportedWait = false
   for (;;) {
-    if (signal?.aborted) {
+    if (abortSignal?.aborted) {
       return { acquired: false, reason: LOCK_FAILURE.ABORTED, holderPid: readPid(dir) }
     }
     if (tryCreate(dir, pid)) return { acquired: true }
@@ -186,15 +206,15 @@ export const acquireLock = async ({
     } else if (holder.state === HOLDER.STALE) {
       takeOver({ dir, pid, isAlive, ageOf, graceMs, beforeTakeover })
       if (tryCreate(dir, pid)) return { acquired: true }
-    } else if (!waiting) {
+    } else if (!hasReportedWait) {
       // A lost takeover race is not reported: the next poll names the winner instead.
       onWait(holder.holderPid)
-      waiting = true
+      hasReportedWait = true
     }
-    if (now() - start >= timeoutMs) {
+    if (now() - startedAt >= timeoutMs) {
       return { acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: holder.holderPid }
     }
-    await sleep(pollMs, signal)
+    await sleep(pollMs, abortSignal)
   }
 }
 

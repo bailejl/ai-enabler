@@ -25,7 +25,7 @@ both npm scripts, so that subtle code exists once. No `src/` imports. README and
 - [ ] AC1: A commit from a checkout whose root is under `.claude/worktrees/` skips `repowise update`; the main checkout still runs it; any non-empty `SKIP_REPOWISE` still skips it anywhere (unchanged semantics).
 - [ ] AC2: Vitest `maxWorkers` is 4 by default; a positive integer in `AIE_TEST_WORKERS` overrides it; any other value falls back to 4.
 - [ ] AC3: Playwright `workers` is 2 by default; a positive integer in `AIE_E2E_WORKERS` overrides it; any other value falls back to 2.
-- [ ] AC4: Full runs take a machine-wide lock: `npm test` and `test:gate` the unit lock; `npm run test:e2e` and every `test:e2e:gate*` script the e2e lock (both cover the pre-push hook). Unit and e2e locks are separate, so one of each may overlap. Targeted `npx vitest run <file>` stays unlocked. A second run of a kind prints `waiting for the <name> test lock held by PID <n>` once and runs after release; a lock whose PID is dead is taken over; after the timeout (`AIE_LOCK_TIMEOUT_MS`, default 1800000, invalid values use the default) it prints `gave up waiting for the <name> test lock held by PID <n> after <ms> ms` and exits 1 without running the command.
+- [ ] AC4: Full runs take a machine-wide lock: `npm test` and `test:gate` the unit lock; `npm run test:e2e` and every `test:e2e:gate*` script the e2e lock (both cover the pre-push hook). Unit and e2e locks are separate, so one of each may overlap. Targeted `npx vitest run <file>` stays unlocked. A second run of a kind prints `waiting for the <name> test lock held by PID <n>` once and runs after release; a lock whose PID is dead is taken over; after the timeout (`AIE_LOCK_TIMEOUT_MS`, default 2100000 since review, was 1800000, invalid values use the default) it prints `gave up waiting for the <name> test lock held by PID <n> after <ms> ms` and exits 1 without running the command.
 - [ ] AC5: `npm test` and `npm run test:e2e` end with one stderr line `cpu: load peak <x>, avg <y> over <n> samples, <c> cores`; lock wait is not sampled; the runner exits with the child's code, or 128+N when the child is killed by signal N.
 - [ ] AC6: `corrections/` and `.ruff_cache/` are git-ignored (user-approved scope addition).
 - [ ] AC7: On pull requests, CI runs Stryker on the changed source files only, puts the score in the job summary, skips when none changed, and never fails the PR.
@@ -81,7 +81,7 @@ Feature: Repowise refresh only in the main checkout
 #### Step 1.1: Pure skip decision plus hook wiring
 
 **Complexity**: standard
-**IMPLEMENT**: `skipRepowise({ env, root })` is true when `env.SKIP_REPOWISE` is non-empty or `root` (normalized, trailing slash tolerated) has a `/.claude/worktrees/` segment. The CLI exits 0 to skip, 1 to run. Pre-commit runs `node scripts/repowise-skip-cli.js "$(git rev-parse --show-toplevel)"` to decide. Path rule kept over a linked-worktree check because the user asked for it and the main checkout may itself be a linked worktree elsewhere.
+**IMPLEMENT**: `repowiseSkipReason({ env, root })` returns why to skip (or null) when `env.SKIP_REPOWISE` is non-empty or `root` (normalized, trailing slash tolerated) has a `/.claude/worktrees/` segment. The CLI exits 0 to skip, 1 to run. Pre-commit runs `node scripts/repowise-skip-cli.js "$(git rev-parse --show-toplevel)"` to decide. Path rule kept over a linked-worktree check because the user asked for it and the main checkout may itself be a linked worktree elsewhere.
 **TEST**: Unit cases for every scenario row; spawn test for CLI exit codes; a test that reads `.husky/pre-commit` and asserts it calls the CLI before `repowise update` (same style as `proto-push-guard.test.js` reading pre-push). `npx vitest run scripts/repowise-skip.test.js`
 **REFACTOR**: Hook comment names both skip reasons.
 **Files**: `scripts/repowise-skip.js`, `scripts/repowise-skip-cli.js`, `scripts/repowise-skip.test.js`, `.husky/pre-commit`
@@ -130,7 +130,7 @@ Feature: Test worker caps
 #### Step 2.1: Pure worker cap wired into both configs
 
 **Complexity**: standard
-**IMPLEMENT**: `workerCap(value, fallback)` returns the number when `value` matches `/^[1-9]\d*$/`, else `fallback` (so "0x4", "1e1", " 2 " fall back). `testWorkers(env)` and `e2eWorkers(env)` apply defaults 4 and 2. `vitest.config.js` sets `test.maxWorkers`, `playwright.config.js` sets `workers`. README config list names both env vars.
+**IMPLEMENT**: `positiveIntegerOr(value, fallback)` returns the number when `value` matches `/^[1-9]\d*$/`, else `fallback` (so "0x4", "1e1", " 2 " fall back). `testWorkers(env)` and `e2eWorkers(env)` apply defaults 4 and 2. `vitest.config.js` sets `test.maxWorkers`, `playwright.config.js` sets `workers`. README config list names both env vars.
 **TEST**: Unit cases for every scenario row on both helpers; tests that import each config with `vi.stubEnv` and fresh module import and assert the resolved values (default and override). `npx vitest run scripts/worker-cap.test.js`
 **REFACTOR**: One comment per config naming its env var.
 **Files**: `scripts/worker-cap.js`, `scripts/worker-cap.test.js`, `vitest.config.js`, `playwright.config.js`, `README.md`
@@ -201,7 +201,7 @@ Feature: One suite of each kind at a time on the machine
     # Still passes if: a timeout of 1 ms were accepted
     Given AIE_LOCK_TIMEOUT_MS is <value>
     When the timeout is read
-    Then it is 1800000 ms
+    Then it is 2100000 ms
 
     Examples:
       | value |
@@ -326,11 +326,10 @@ Feature: Test runs report CPU and respect the test locks
     Then it prints an error naming the command, releases any lock, and exits 127
 
   Scenario: npm scripts go through the runner
-    # Still passes if: test:coverage bypassed the runner (intended)
     Given package.json
     Then "test" and "test:gate" run vitest through the runner with the unit lock
     And "test:e2e" and every "test:e2e:gate*" script runs playwright through the runner with the e2e lock
-    And "test:coverage" and the targeted "test:gate:*" scripts stay unlocked
+    And "test:coverage" takes the unit lock, and the targeted "test:gate:*" scripts stay unlocked
     And extra arguments after the runner's "--" reach the command
 ```
 
@@ -349,7 +348,7 @@ Feature: Test runs report CPU and respect the test locks
 #### Step 5.2: Runner CLI and npm wiring
 
 **Complexity**: complex
-**IMPLEMENT**: `test-run-cli.js` wires real `child_process`, `os`, `process` and the lock into `runTests` (lock dir from `AIE_LOCK_DIR`); samples `os.loadavg()[0]` at start, every 2 s and at end; spawns with `shell: false` and inherited stdio; forwards SIGTERM and SIGHUP; SIGINT is forwarded only when repeated, because a terminal Ctrl-C already reaches the child through the process group and a forwarded copy would force-quit it (a process cannot tell where a SIGINT came from). The forwarding rule is the pure `shouldForward` in `test-run.js`. `package.json`: `test`, `test:gate` and `test:coverage` = `node scripts/test-run-cli.js --lock unit -- vitest run ...`; `test:e2e` and `test:e2e:gate*` = `node scripts/test-run-cli.js --lock e2e -- playwright test ...`. README names the env vars and locks (the `.claude/CLAUDE.md` lines are deferred; see Risks). README names the lock env vars.
+**IMPLEMENT**: `test-run-cli.js` wires real `child_process`, `os`, `process` and the lock into `runTests` (lock dir from `AIE_LOCK_DIR`); samples `os.loadavg()[0]` at start, every 2 s and at end; spawns with `shell: false` and inherited stdio; forwards SIGTERM and SIGHUP; SIGINT is forwarded only when repeated, because a terminal Ctrl-C already reaches the child through the process group and a forwarded copy would force-quit it (a process cannot tell where a SIGINT came from). The forwarding rule is the pure `shouldForward` in `test-run.js`. `package.json`: `test`, `test:gate` and `test:coverage` = `node scripts/test-run-cli.js --lock unit -- vitest run ...`; `test:e2e` and `test:e2e:gate*` = `node scripts/test-run-cli.js --lock e2e -- playwright test ...`. README and `.claude/CLAUDE.md` name the env vars and locks.
 **TEST**: Spawn tests in `test-run.test.js` for each scenario, using a temp `AIE_LOCK_DIR`, short timeout, and `node -e` children; a package.json test for the wiring. `npx vitest run scripts/test-run.test.js scripts/ci-workflow.test.js scripts/proto-push-guard.test.js`
 **REFACTOR**: Keep the CLI to wiring; any logic found in it moves to `test-run.js`.
 **Files**: `scripts/test-run-cli.js`, `scripts/test-run.test.js`, `scripts/ci-workflow.test.js`, `package.json`, `README.md`, `.claude/CLAUDE.md`
@@ -421,7 +420,7 @@ Feature: Mutation score for a PR's changed source files
 #### Step 7.1: Scope, score and CI job
 
 **Complexity**: standard
-**IMPLEMENT**: `mutateTargets(files, globs)` filters changed files by `stryker.config.mjs` globs (`!` excludes); `mutationScore`/`mutationSummary` format the JSON report. CI `mutation` job (pull_request only, `continue-on-error: true`) diffs `origin/main...HEAD`, runs `npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text` only when files exist, and always writes the summary.
+**IMPLEMENT**: `mutateTargets(files, globs)` filters changed files by `stryker.config.mjs` globs (`!` excludes); `mutationStats`/`mutationSummary` (in `scripts/mutation-summary.js`) format the JSON report. CI `mutation` job (pull_request only, `continue-on-error: true`) diffs `origin/main...HEAD`, runs `npx stryker run --mutate "$MUTATE_FILES" --reporters json,clear-text` only when files exist, and always writes the summary.
 **TEST**: Unit and CLI tests; `ci-workflow.test.js` pins the job. `npx vitest run scripts/mutation-scope.test.js scripts/ci-workflow.test.js`
 **REFACTOR**: File list passed via env, not an inline expression, to avoid script injection.
 **Files**: `scripts/mutation-scope.js`, `scripts/mutation-scope-cli.js`, `scripts/mutation-scope.test.js`, `.github/workflows/ci.yml`, `scripts/ci-workflow.test.js`, `README.md`
@@ -464,7 +463,7 @@ Steps 3.1 and 5.2 are `complex` (concurrency, signals); the rest are `standard`.
 - No spec artifacts; the approved task list is the spec.
 - `os.tmpdir()` on macOS is per user, not per machine. All worktrees run as one user, so it covers the case. `AIE_LOCK_DIR` overrides it.
 - `os.loadavg()` is a 1-minute moving average that includes other worktrees' load; short runs read low. Kept because the user asked for load average; a busy-percent from `os.cpus()` ticks could be added later.
-- A hung run is capped (added after review, user-approved): a locked run gets SIGTERM after `AIE_UNIT_RUN_TIMEOUT_MS` (default 15 min) or `AIE_E2E_RUN_TIMEOUT_MS` (default 30 min), SIGKILL 10 s later if it is still running, then prints the CPU line, frees the lock and exits 124. Grandchildren that ignore their parent's exit (a Playwright web server) are not tracked.
+- A hung run is capped (added after review, user-approved): a locked run gets SIGTERM after `AIE_UNIT_RUN_TIMEOUT_MS` (default 15 min) or `AIE_E2E_RUN_TIMEOUT_MS` (default 30 min), SIGKILL 10 s later if it is still running, then prints the CPU line, frees the lock and exits 124. The lock wait default was raised from 30 to 35 min so a waiter outlasts a hung e2e holder's cap plus grace. Grandchildren that ignore their parent's exit (a Playwright web server) are not tracked.
 - Follow-ups filed after review: CLI-held signal state, test-lock.js bundling several jobs, and `lock` naming a string in parseRunArgs but a handle in runTests.
 - SIGKILL of the runner leaves the lock and may orphan Playwright; stale-PID takeover then lets a second suite start while the orphan runs. Accepted.
 - CI runs the lock uncontended; no CI bypass.
@@ -473,7 +472,7 @@ Steps 3.1 and 5.2 are `complex` (concurrency, signals); the rest are `standard`.
 - Stryker calls vitest directly: it gets the worker cap but no lock or summary. Intended. `test:coverage` goes through the runner with the unit lock.
 - Clearing an abandoned takeover guard is check-then-remove. Two waiters that see the same crashed guard can let two runs overlap once. Needs a crash mid-takeover plus near-simultaneous waiters; the cost is one doubled run. Accepted and noted in `scripts/test-lock.js`.
 - Windows: `os.loadavg()` returns zeros; dev machines are macOS, CI is Linux.
-- `.claude/CLAUDE.md` hook/test lines and `.claude/settings.json` `MUTATION_GATE_SKIP`: the authorization reached the builder only as a relayed agent message, which cannot authorize CLAUDE.md or Claude config changes. Not edited; left for the user to make or approve directly.
+- `.claude/CLAUDE.md` hook/test lines and `.claude/settings.json` `MUTATION_GATE_SKIP`: the builder did not make these, because the approval reached it only as a relayed agent message. The user approved them directly and the coordinator committed them (6ef38d4).
 - Built differently from Step 7.1: the job-summary functions live in `scripts/mutation-summary.js` (with its own test), not `scripts/mutation-scope.js`, so scoping and reporting stay separate.
 
 ## Approval

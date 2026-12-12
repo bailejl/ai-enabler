@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { mutationStats, mutationSummary, parseReport } from './mutation-summary.js'
+import { loadReport, mutationStats, mutationSummary, parseReport } from './mutation-summary.js'
 
 const reportOf = (statuses) => ({
   files: { 'scripts/x.js': { mutants: statuses.map((status) => ({ status })) } },
@@ -64,6 +64,21 @@ describe('mutationSummary', () => {
     expect(mutationSummary({ files: ['scripts/x.js'], report: null })).toContain(
       'No Stryker report was produced.',
     )
+  })
+})
+
+describe('loadReport', () => {
+  const read = () => '{"files":{}}'
+
+  test('reads and parses a report that exists', () => {
+    expect(loadReport({ path: 'r.json', exists: () => true, read })).toEqual({ files: {} })
+  })
+
+  test.each([
+    ['no path', undefined, () => true],
+    ['a missing file', 'r.json', () => false],
+  ])('treats %s as no report', (_label, path, exists) => {
+    expect(loadReport({ path, exists, read })).toBeNull()
   })
 })
 

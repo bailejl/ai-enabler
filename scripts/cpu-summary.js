@@ -2,14 +2,15 @@
 // the 1-minute load average, so short runs mostly show the load from just before they started.
 export const SAMPLE_INTERVAL_MS = 2000
 
-// Samples at start, every interval, and at stop. start() returns stop(), which returns the samples.
-export const createSampler =
-  ({ readLoad, setInterval: every, clearInterval: cancel, intervalMs = SAMPLE_INTERVAL_MS }) =>
+// Returns startSampler(). It samples at start, every interval, and at stop; startSampler() returns
+// stop(), which returns the samples.
+export const createStartSampler =
+  ({ readLoad, setInterval, clearInterval, intervalMs = SAMPLE_INTERVAL_MS }) =>
   () => {
     const samples = [readLoad()]
-    const timer = every(() => samples.push(readLoad()), intervalMs)
+    const timer = setInterval(() => samples.push(readLoad()), intervalMs)
     return () => {
-      cancel(timer)
+      clearInterval(timer)
       return [...samples, readLoad()]
     }
   }

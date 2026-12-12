@@ -12,6 +12,11 @@ export const mutateTargets = (changedFiles, mutateGlobs) => {
   )
 }
 
+// The changed files Stryker should mutate that still exist: a file the PR deletes has nothing to
+// mutate. text is `git diff --name-only` output; exists(path) checks the working tree.
+export const scopeFiles = ({ text, mutateGlobs, exists }) =>
+  mutateTargets(parseFileList(text), mutateGlobs).filter((file) => exists(file))
+
 // One path per line, as `git diff --name-only` prints them.
 export const parseFileList = (text) =>
   text

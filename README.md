@@ -65,8 +65,8 @@ the PR.
 don't overload the machine:
 
 - Each takes a machine-wide lock, one for unit runs (`npm test`, `test:gate`, `test:coverage`) and
-  one for e2e runs, so one of each can run at once. A second run prints that it is waiting and starts when the lock frees. Targeted runs such as
-  `npx vitest run <file>` take no lock.
+  one for e2e runs, so one of each can run at once. A second run prints that it is waiting and
+  starts when the lock frees. Targeted runs such as `npx vitest run <file>` take no lock.
 - Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores. A
   run that never starts its command (lock timeout, interrupt while waiting, or a command that
   cannot start) prints none.
@@ -75,7 +75,7 @@ don't overload the machine:
 | ------------------------- | --------------- | ---------------------------------------------------------------------- |
 | `AIE_TEST_WORKERS`        | `4`             | Vitest workers                                                         |
 | `AIE_E2E_WORKERS`         | `2`             | Playwright workers                                                     |
-| `AIE_LOCK_TIMEOUT_MS`     | `1800000`       | How long a run waits for a lock before it fails                        |
+| `AIE_LOCK_TIMEOUT_MS`     | `2100000`       | How long a run waits for a lock before it fails                        |
 | `AIE_UNIT_RUN_TIMEOUT_MS` | `900000`        | Longest a locked unit run may take; then it is stopped and exits 124   |
 | `AIE_E2E_RUN_TIMEOUT_MS`  | `1800000`       | Longest a locked e2e run may take; then it is stopped and exits 124    |
 | `AIE_LOCK_DIR`            | system temp dir | Where the per-user `aie-unit-<uid>.lock` and `aie-e2e-<uid>.lock` live |

@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   SAMPLE_INTERVAL_MS,
-  createSampler,
+  createStartSampler,
   formatCpuSummary,
   summarizeLoad,
 } from './cpu-summary.js'
 
-describe('createSampler', () => {
+describe('createStartSampler', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -18,7 +18,7 @@ describe('createSampler', () => {
 
   test('samples at start, on every interval, and at stop, then stops its timer', () => {
     vi.useFakeTimers()
-    const start = createSampler({ readLoad: loads(1, 7, 3, 2), setInterval, clearInterval })
+    const start = createStartSampler({ readLoad: loads(1, 7, 3, 2), setInterval, clearInterval })
     const stop = start()
     vi.advanceTimersByTime(SAMPLE_INTERVAL_MS * 2)
     expect(stop()).toEqual([1, 7, 3, 2])
@@ -27,7 +27,7 @@ describe('createSampler', () => {
 
   test('a run shorter than one interval still has the start and stop samples', () => {
     vi.useFakeTimers()
-    const stop = createSampler({ readLoad: loads(4, 5), setInterval, clearInterval })()
+    const stop = createStartSampler({ readLoad: loads(4, 5), setInterval, clearInterval })()
     vi.advanceTimersByTime(SAMPLE_INTERVAL_MS - 1)
     expect(stop()).toEqual([4, 5])
   })

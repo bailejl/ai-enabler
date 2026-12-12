@@ -79,7 +79,8 @@ jobs:
           git diff --name-only origin/main...HEAD > "$RUNNER_TEMP/changed-files.txt"
           files="$(node scripts/mutation-scope-cli.js scope < "$RUNNER_TEMP/changed-files.txt")"
           echo "files=$files" >> "$GITHUB_OUTPUT"
-      - if: steps.scope.outputs.files != ''
+      - id: stryker
+        if: steps.scope.outputs.files != ''
         env:
           MUTATE_FILES: ${{ steps.scope.outputs.files }}
         # Bounded below the 30-min job timeout so the summary step still runs.
@@ -89,3 +90,9 @@ jobs:
         run: >-
           node scripts/mutation-scope-cli.js summary reports/mutation/mutation.json
           < "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_STEP_SUMMARY"
+      # Says why a run has no score when Stryker failed or hit its cap.
+      - if: always() && steps.stryker.outcome == 'failure'
+        shell: bash
+        run: >-
+          echo "Stryker stopped early: it failed or hit the 25 min cap. See the job log."
+          >> "$GITHUB_STEP_SUMMARY"

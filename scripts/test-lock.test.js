@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
-  DEFAULT_TIMEOUT_MS,
+  DEFAULT_LOCK_TIMEOUT_MS,
   GUARD_STALE_MS,
   HOLDER,
   LOCK_FAILURE,
@@ -75,9 +75,9 @@ describe('lockDir', () => {
 })
 
 describe('lockTimeout', () => {
-  test('defaults to 30 minutes', () => {
-    expect(lockTimeout({})).toBe(1_800_000)
-    expect(DEFAULT_TIMEOUT_MS).toBe(1_800_000)
+  test('defaults to 35 minutes', () => {
+    expect(lockTimeout({})).toBe(2_100_000)
+    expect(DEFAULT_LOCK_TIMEOUT_MS).toBe(2_100_000)
   })
 
   test('reads AIE_LOCK_TIMEOUT_MS', () => {
@@ -87,7 +87,7 @@ describe('lockTimeout', () => {
   test.each([['0'], ['-5'], ['abc'], [''], ['1e3'], [' 5 ']])(
     'uses the default for %j',
     (value) => {
-      expect(lockTimeout({ AIE_LOCK_TIMEOUT_MS: value })).toBe(DEFAULT_TIMEOUT_MS)
+      expect(lockTimeout({ AIE_LOCK_TIMEOUT_MS: value })).toBe(DEFAULT_LOCK_TIMEOUT_MS)
     },
   )
 })
@@ -235,30 +235,30 @@ describe('with a lock directory', () => {
       expect(await acquire({ ageOf: () => PID_WRITE_GRACE_MS })).toEqual({ acquired: true })
     })
 
-    test('only one waiter takes over a stale lock', async () => {
+    // A rival waiter that also finds the lock stale while this run holds the takeover guard.
+    const takeOverWithRival = async () => {
       writeLock(dirFor(), DEAD)
-      // While this run holds the takeover guard, a second waiter also finds the lock stale.
-      const seen = { stateDuringTakeover: null, rival: null }
+      const rival = { result: null }
       const beforeTakeover = () => {
-        seen.stateDuringTakeover = holderState({
-          dir: dirFor(),
-          isAlive: aliveExcept(DEAD),
-          ageOf: () => 0,
-          graceMs: PID_WRITE_GRACE_MS,
-        })
-        seen.rival = acquire({ pid: OTHER, timeoutMs: 0 })
+        rival.result = acquire({ pid: OTHER, timeoutMs: 0 })
       }
       const result = await acquire({ beforeTakeover })
-      const rivalResult = await seen.rival
+      return { result, rivalResult: await rival.result }
+    }
+
+    test('the waiter holding the takeover guard ends up with the lock', async () => {
+      const { result } = await takeOverWithRival()
       expect(result).toEqual({ acquired: true })
-      expect(seen.stateDuringTakeover).toEqual({ state: HOLDER.STALE, holderPid: DEAD })
-      // The rival lost the guard, so it cleared nothing and timed out naming the dead holder.
+      expect(pidIn(dirFor())).toBe(`${ME}\n`)
+    })
+
+    test('a rival that finds the guard taken clears nothing and times out on the dead holder', async () => {
+      const { rivalResult } = await takeOverWithRival()
       expect(rivalResult).toEqual({
         acquired: false,
         reason: LOCK_FAILURE.TIMEOUT,
         holderPid: DEAD,
       })
-      expect(pidIn(dirFor())).toBe(`${ME}\n`)
     })
 
     test('the takeover re-check spares a lock created after the stale read', async () => {
@@ -305,20 +305,19 @@ describe('with a lock directory', () => {
       const vanishing = () => {
         throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
       }
-      const sleep = vi.fn(async () => {})
-      const { now, clock } = fakeClock()
-      const result = await acquire({
-        ageOf: vanishing,
-        now,
-        sleep: async (ms) => {
-          clock.time += ms
-          await sleep()
-        },
-        timeoutMs: 3000,
-        pollMs: 1000,
-      })
+      const { now, sleep, clock } = fakeClock()
+      const result = await acquire({ ageOf: vanishing, now, sleep, timeoutMs: 3000, pollMs: 1000 })
       expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.TIMEOUT, holderPid: null })
-      expect(sleep).toHaveBeenCalledTimes(3)
+      expect(clock.time).toBe(3000)
+    })
+
+    test('leaves a stale lock it cannot empty and times out instead of throwing', async () => {
+      // A lock dir only ever holds the pid file; anything else means it isn't ours to walk.
+      writeLock(dirFor(), DEAD)
+      writeFileSync(join(dirFor(), 'planted'), '')
+      const result = await acquire({ timeoutMs: 0 })
+      expect(result).toMatchObject({ acquired: false, reason: LOCK_FAILURE.TIMEOUT })
+      expect(existsSync(join(dirFor(), 'planted'))).toBe(true)
     })
 
     test('rethrows errors other than an existing lock', async () => {
@@ -339,7 +338,7 @@ describe('with a lock directory', () => {
       writeLock(dirFor(), OTHER)
       const controller = new AbortController()
       const sleep = async () => controller.abort()
-      const result = await acquire({ sleep, signal: controller.signal })
+      const result = await acquire({ sleep, abortSignal: controller.signal })
       expect(result).toEqual({ acquired: false, reason: LOCK_FAILURE.ABORTED, holderPid: OTHER })
       expect(pidIn(dirFor())).toBe(`${OTHER}\n`)
     })

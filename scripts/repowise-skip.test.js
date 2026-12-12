@@ -84,6 +84,7 @@ describe('.husky/pre-commit', () => {
     )
     const updateIndex = commands.findIndex((line) => line.startsWith('repowise update'))
     expect(checkIndex, 'skip check missing from .husky/pre-commit').toBeGreaterThanOrEqual(0)
+    expect(updateIndex, 'repowise update missing from .husky/pre-commit').toBeGreaterThanOrEqual(0)
     expect(checkIndex).toBeLessThan(updateIndex)
   })
 

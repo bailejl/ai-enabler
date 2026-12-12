@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import strykerConfig from '../stryker.config.mjs'
-import { mutateTargets, parseFileList } from './mutation-scope.js'
+import { mutateTargets, parseFileList, scopeFiles } from './mutation-scope.js'
 
 describe('mutateTargets', () => {
   test('keeps files an include glob matches unless an exclude glob also matches', () => {
@@ -47,6 +47,16 @@ describe('mutateTargets with the Stryker config', () => {
         'plugin/server/aie-mcp.js',
       ]),
     ).toEqual([])
+  })
+})
+
+describe('scopeFiles', () => {
+  test('keeps mutable changed files that still exist', () => {
+    const exists = (file) => file !== 'scripts/gone.js'
+    const text = 'scripts/kept.js\nscripts/kept.test.js\nscripts/gone.js\nREADME.md\n'
+    expect(scopeFiles({ text, mutateGlobs: ['scripts/**/*.js', '!**/*.test.js'], exists })).toEqual(
+      ['scripts/kept.js'],
+    )
   })
 })
 

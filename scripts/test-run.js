@@ -1,7 +1,8 @@
 import { constants } from 'node:os'
 import { formatCpuSummary, summarizeLoad } from './cpu-summary.js'
 import { positiveIntegerOr } from './positive-integer.js'
-import { LOCK_FAILURE, LOCK_TIMEOUT_ENV, MS_PER_MINUTE } from './test-lock.js'
+import { MS_PER_MINUTE, describeDuration } from './duration.js'
+import { LOCK_FAILURE, LOCK_TIMEOUT_ENV } from './test-lock.js'
 
 // Runs a test command, optionally under a machine-wide lock, and prints a CPU summary at the end.
 // The lifecycle lives here with injected effects; test-run-cli.js only wires in the real ones.
@@ -15,7 +16,9 @@ export const COMMAND_NOT_FOUND = 127
 export const RUN_TIMED_OUT = 124
 // After SIGTERM at the cap, the child gets this long to exit before SIGKILL.
 export const KILL_GRACE_MS = 10_000
-export const RUN_TIMEOUT_DEFAULTS_MS = { unit: 15 * MS_PER_MINUTE, e2e: 30 * MS_PER_MINUTE }
+export const DEFAULT_RUN_TIMEOUTS_MS = { unit: 15 * MS_PER_MINUTE, e2e: 30 * MS_PER_MINUTE }
+// setTimeout fires at once for delays above this (about 24.8 days), so longer caps are refused.
+export const MAX_TIMER_MS = 2 ** 31 - 1
 // A shell reports a child killed by signal N as exit 128+N.
 const SIGNAL_EXIT_OFFSET = 128
 
@@ -41,22 +44,22 @@ export const exitCodeOf = ({ code, signal }, signals = constants.signals) =>
 export const shouldForward = ({ signal, interrupts, hasChild }) =>
   hasChild && (signal !== 'SIGINT' || interrupts > 1)
 
-const describeTimeout = (ms) =>
-  ms >= MS_PER_MINUTE ? `${Math.round(ms / MS_PER_MINUTE)} min` : `${ms} ms`
-
 // A locked run is capped so a hung suite can't hold the lock forever.
 export const runTimeoutEnv = (name) => `AIE_${name.toUpperCase()}_RUN_TIMEOUT_MS`
-export const runTimeout = (env, name) =>
-  positiveIntegerOr(env[runTimeoutEnv(name)], RUN_TIMEOUT_DEFAULTS_MS[name])
+export const runTimeout = (env, name) => {
+  const fallback = DEFAULT_RUN_TIMEOUTS_MS[name]
+  const ms = positiveIntegerOr(env[runTimeoutEnv(name)], fallback)
+  return ms > MAX_TIMER_MS ? fallback : ms
+}
 
 export const runTimeoutMessage = ({ name, runTimeoutMs }) =>
-  `test-run: the ${name} run passed its ${describeTimeout(runTimeoutMs)} limit ` +
+  `test-run: the ${name} run passed its ${describeDuration(runTimeoutMs)} limit ` +
   `(${runTimeoutEnv(name)}); stopping it`
 
 const holderText = (holderPid) => `PID ${holderPid ?? 'unknown'}`
 
 export const waitMessage = ({ name, holderPid, timeoutMs, dir }) =>
-  `waiting for the ${name} test lock held by ${holderText(holderPid)}, up to ${describeTimeout(timeoutMs)} ` +
+  `waiting for the ${name} test lock held by ${holderText(holderPid)}, up to ${describeDuration(timeoutMs)} ` +
   `(${LOCK_TIMEOUT_ENV}); lock: ${dir}`
 
 export const giveUpMessage = ({ name, holderPid, timeoutMs, dir }) =>
@@ -92,35 +95,54 @@ const runChild = async (spawnChild, command, args) => {
 
 // SIGTERM at the cap, then SIGKILL if the child outlives the grace period. cancel() clears both.
 const NO_CAP = { cancel: () => {}, timedOut: () => false }
-const startRunCap = ({ lock, setTimer, killChild, write }) => {
-  if (!lock?.runTimeoutMs) return NO_CAP
-  const fired = { at: false }
-  const cancelKill = { run: () => {} }
-  const cancelTerm = setTimer(lock.runTimeoutMs, () => {
-    fired.at = true
-    write(`${runTimeoutMessage(lock)}\n`)
-    killChild('SIGTERM')
-    cancelKill.run = setTimer(KILL_GRACE_MS, () => killChild('SIGKILL'))
+const terminate = ({ setTimer, killChild }) => {
+  killChild('SIGTERM')
+  return setTimer(KILL_GRACE_MS, () => killChild('SIGKILL'))
+}
+const startRunCap = ({ runCap, setTimer, killChild, write }) => {
+  if (!runCap) return NO_CAP
+  const state = { timedOut: false, cancelKill: () => {} }
+  const cancelTerm = setTimer(runCap.runTimeoutMs, () => {
+    state.timedOut = true
+    write(`${runTimeoutMessage(runCap)}\n`)
+    state.cancelKill = terminate({ setTimer, killChild })
   })
   return {
     cancel: () => {
       cancelTerm()
-      cancelKill.run()
+      state.cancelKill()
     },
-    timedOut: () => fired.at,
+    timedOut: () => state.timedOut,
   }
 }
 
-// lock: null, or { name, dir, timeoutMs, runTimeoutMs?, acquire(onWait), release() }.
+// A child that exits 0 just as the cap fires passed; anything else after the cap is a timeout.
+const capExitCode = (cap, outcome) => {
+  const code = exitCodeOf(outcome)
+  return cap.timedOut() && code !== 0 ? RUN_TIMED_OUT : code
+}
+
+const runCapped = async ({ runCap, setTimer, killChild, write, spawnChild, command, args }) => {
+  const cap = startRunCap({ runCap, setTimer, killChild, write })
+  try {
+    return { cap, outcome: await runChild(spawnChild, command, args) }
+  } finally {
+    cap.cancel()
+  }
+}
+
+// lock: null, or { name, dir, timeoutMs, acquire(onWait), release() }.
+// runCap: null, or { name, runTimeoutMs } to stop a run that takes too long.
 // startSampler() starts load sampling and returns stop(), which returns the samples.
 // spawnChild(command, args) resolves { code, signal } or { error }.
 // interruptedBy() names the signal received so far, or null.
 // setTimer(ms, fn) returns cancel(); killChild(signal) signals the running child. Both are used
-// only when the lock has a runTimeoutMs.
+// only with a runCap.
 export const runTests = async ({
   command,
   args,
   lock,
+  runCap = null,
   startSampler,
   spawnChild,
   cores,
@@ -152,16 +174,22 @@ export const runTests = async ({
     const interrupted = interruptedBy()
     if (interrupted) return exitCodeOf({ signal: interrupted })
     const stop = startSampler()
-    const cap = startRunCap({ lock, setTimer, killChild, write })
-    const outcome = await runChild(spawnChild, command, args)
-    cap.cancel()
+    const { cap, outcome } = await runCapped({
+      runCap,
+      setTimer,
+      killChild,
+      write,
+      spawnChild,
+      command,
+      args,
+    })
     const samples = stop()
     if (outcome.error) {
       write(`test-run: cannot run ${command}: ${outcome.error.message}\n`)
       return COMMAND_NOT_FOUND
     }
     write(`${formatCpuSummary(summarizeLoad(samples, cores))}\n`)
-    return cap.timedOut() ? RUN_TIMED_OUT : exitCodeOf(outcome)
+    return capExitCode(cap, outcome)
   } finally {
     if (lock) releaseQuietly(lock, write)
   }
