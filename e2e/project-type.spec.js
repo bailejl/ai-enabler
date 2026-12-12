@@ -140,11 +140,13 @@ test.describe('the type badge', () => {
     await expect(cardFor(page, 'Invoices')).toContainText('Invoices, Office')
   })
 
-  test('a long name hides neither the header badge nor itself on a 320-pixel screen', async ({
+  test('a long name wraps without hiding the header badge on a 320-pixel screen', async ({
     page,
   }) => {
     await page.setViewportSize(NARROW_VIEWPORT)
     await createProject(page, 'W'.repeat(LONG_NAME_LENGTH), 'Office')
+    // Opening the project focuses the map, which scrolls the tall header out of view.
+    await header(page).scrollIntoViewIfNeeded()
     const badge = typeBadge(page, 'Office')
     await expect(badge).toBeInViewport({ ratio: 1 })
     const isCut = await badge.evaluate((element) => element.scrollWidth > element.clientWidth)
@@ -152,11 +154,27 @@ test.describe('the type badge', () => {
     await expect(
       header(page).getByRole('button', { name: 'Export project (JSON)' }),
     ).toBeInViewport({ ratio: 1 })
-    // A stub of the name stays visible beside the badge.
-    const nameWidth = await header(page)
-      .locator('.header__project')
-      .evaluate((element) => element.clientWidth)
-    expect(nameWidth).toBeGreaterThan(0)
+    // The name wraps onto its own lines rather than cutting to a stub.
+    const name = header(page).locator('.header__project')
+    await expect(name).toBeInViewport({ ratio: 1 })
+    const nameIsCut = await name.evaluate((element) => element.scrollWidth > element.clientWidth)
+    expect(nameIsCut).toBe(false)
+  })
+
+  test('a typical name shows in full in the header on a 320-pixel screen', async ({ page }) => {
+    await page.setViewportSize(NARROW_VIEWPORT)
+    await createProject(page, 'Customer onboarding')
+    const name = header(page).locator('.header__project')
+    await expect(name).toHaveText('Customer onboarding')
+    await expect(name).toBeInViewport({ ratio: 1 })
+    const nameIsCut = await name.evaluate((element) => element.scrollWidth > element.clientWidth)
+    expect(nameIsCut).toBe(false)
+    // The name and type label share a row of their own, below the brand.
+    const brandBox = await header(page).getByRole('link', { name: 'AI Enabler' }).boundingBox()
+    const nameBox = await name.boundingBox()
+    const badgeBox = await typeBadge(page, 'Software').boundingBox()
+    expect(nameBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
+    expect(badgeBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
   })
 
   test.describe('a project saved before project types', () => {

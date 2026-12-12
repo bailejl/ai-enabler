@@ -120,6 +120,8 @@ test('the project route with chips and footer has no axe violations', async ({ p
 const WIDER_TEXT = '0.15em'
 
 const expectHeaderInViewport = async (page) => {
+  // On a short screen opening the project focuses the map, which can scroll the header away.
+  await page.getByRole('banner').scrollIntoViewIfNeeded()
   for (const skill of helpPage(HELP_SLUG.MAP).skills) {
     await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
   }
