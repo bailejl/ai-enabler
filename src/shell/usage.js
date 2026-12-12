@@ -93,3 +93,41 @@ export const countUrl = ({ p, t, e }) => {
   if (e) params.set('e', 'true')
   return `${COUNT_ENDPOINT}?${params}`
 }
+
+// Kill switch: set to false and ship to turn counting off for everyone, whatever the browser says.
+export const USAGE_ENABLED = true
+
+const PRODUCTION_ORIGIN = 'https://bailejl.github.io'
+const PRODUCTION_PATH_PREFIX = '/ai-enabler/'
+
+/** Why counting is on or off. */
+export const COUNTING_STATE = Object.freeze({
+  ON: 'on',
+  OPTED_OUT: 'opted-out',
+  BROWSER_OFF: 'browser-off',
+  SITE_OFF: 'site-off',
+})
+
+// Only the production deploy counts: other repos on the same origin, forks, the dev server and
+// `vite preview` do not.
+const isProductionSite = (origin, pathname) =>
+  origin === PRODUCTION_ORIGIN && pathname.startsWith(PRODUCTION_PATH_PREFIX)
+
+/**
+ * Whether counting is on, and if not, the strongest reason: the site first, then the browser's
+ * privacy setting (Global Privacy Control or Do Not Track), then the person's opt-out.
+ * `forceSite` stands in for the production check in e2e runs. `enabled` is the kill switch.
+ */
+export const countingStatus = ({
+  origin,
+  pathname,
+  gpc,
+  dnt,
+  optedOut,
+  forceSite = false,
+  enabled = USAGE_ENABLED,
+}) => {
+  if (!enabled || !(forceSite || isProductionSite(origin, pathname))) return COUNTING_STATE.SITE_OFF
+  if (gpc === true || dnt === '1') return COUNTING_STATE.BROWSER_OFF
+  return optedOut ? COUNTING_STATE.OPTED_OUT : COUNTING_STATE.ON
+}
