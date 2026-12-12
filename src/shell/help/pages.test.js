@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import { toDocumentTitle } from '../documentTitle.js'
 import {
   HELP_GROUPS,
   HELP_PAGES,
@@ -86,6 +87,12 @@ describe('helpPage and helpTitle', () => {
   test('helpTitle names a problem code, whatever the page title is', () => {
     expect(helpTitle(helpPage('problems'), 'CONN_LOOP')).toBe('CONN_LOOP · Help')
     expect(helpTitle(helpPage('problems'))).toBe('Problems · Help')
+  })
+
+  test('a code page has the tab title "<CODE> · Help · AI Enabler"', () => {
+    expect(toDocumentTitle(helpTitle(helpPage('problems'), 'CONN_LOOP'))).toBe(
+      'CONN_LOOP · Help · AI Enabler',
+    )
   })
 
   test("What's new is registered under About", () => {

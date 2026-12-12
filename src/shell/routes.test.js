@@ -57,6 +57,8 @@ describe('resolveHash for help', () => {
     ['#/help/a/b', helpIndex, '#/help'],
     ['#/help/glossary/b', helpIndex, '#/help'],
     ['#/help/%E0', helpIndex, '#/help'],
+    // A code segment that cannot be decoded is not a page: it goes to the help index, by design.
+    ['#/help/problems/%E0', helpIndex, '#/help'],
     ['#/help/glossary%2Fb', helpIndex, '#/help'],
   ])('%j resolves to %j with hash %j', (hash, route, canonical) => {
     expect(resolveHash(hash)).toEqual({ route, hash: canonical })
@@ -123,6 +125,7 @@ describe('rewriteTarget', () => {
     ['#/help/problems/', '#/help/problems'],
     ['#/help/problems/CONN_LOOP/', '#/help/problems/CONN_LOOP'],
     ['#/help/map/CONN_LOOP', '#/help'],
+    ['#/help/problems/%E0', '#/help'],
     ['#/help/a/b', '#/help'],
     ['#/help/Glossary', '#/help'],
     ['#/help/glossary//', '#/help'],

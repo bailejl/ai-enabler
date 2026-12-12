@@ -1,7 +1,10 @@
 import { expect } from './fixtures.js'
+import { scan } from './axe.js'
 
 // Checks every page of the app meets: keyboard order and visible focus, reflow at 320 px, and no
 // request to another origin.
+
+export const NARROW_VIEWPORT = { width: 320, height: 640 }
 
 const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
 // The Problems index has about 76 tab stops, one link per catalog code, and E3a adds more codes.
@@ -98,4 +101,13 @@ export const recordOutsideRequests = async (page, baseURL) => {
     },
   )
   return outsideRequests
+}
+
+// The checks every new page meets (plan AC20, AC21): no axe violations, Tab order and focus,
+// no horizontal scroll, and no request to another origin.
+export const expectShellChecks = async (page, outsideRequests) => {
+  expect(await scan(page)).toEqual([])
+  await expectEveryLinkAndButtonInPageOrder(page)
+  await expectNoHorizontalScroll(page)
+  expect(outsideRequests).toEqual([])
 }

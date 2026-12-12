@@ -3,7 +3,7 @@ import { installDevAccess } from './devAccess.js'
 
 const install = (overrides = {}) => {
   const target = {}
-  installDevAccess(target, { version: '1.2.3', records: () => 'one\ntwo\n', ...overrides })
+  installDevAccess(target, { version: '1.2.3', diagnosticsText: () => 'one\ntwo\n', ...overrides })
   return target
 }
 
@@ -14,9 +14,9 @@ describe('installDevAccess', () => {
     expect(aie.diagnostics()).toBe('one\ntwo\n')
   })
 
-  test('diagnostics reads the records on every call', () => {
+  test('diagnostics reads the text on every call', () => {
     let text = ''
-    const { aie } = install({ records: () => text })
+    const { aie } = install({ diagnosticsText: () => text })
     text = 'later\n'
     expect(aie.diagnostics()).toBe('later\n')
   })

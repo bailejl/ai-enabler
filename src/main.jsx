@@ -13,7 +13,10 @@ import './index.css'
 
 installGlobalHandlers(window, reportError)
 if (import.meta.env.DEV) {
-  installDevAccess(window, { version: APP_VERSION, records: () => toJsonl(diagnosticRecords()) })
+  installDevAccess(window, {
+    version: APP_VERSION,
+    diagnosticsText: () => toJsonl(diagnosticRecords()),
+  })
 }
 
 // React writes no console output of its own: the boundary reports a caught render error;

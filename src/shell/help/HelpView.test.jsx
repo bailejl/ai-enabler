@@ -1,9 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import { CATALOG_CODES } from '../../flow/diagnostics/problem.js'
-import { toDocumentTitle } from '../documentTitle.js'
 import HelpView from './HelpView.jsx'
-import { HELP_SLUG, helpPage, helpTitle } from './pages.js'
+import { HELP_SLUG } from './pages.js'
 import { problemHeading } from './problems.js'
 import { escaped } from './testHelpers.js'
 
@@ -25,11 +24,6 @@ describe('HelpView on a problem code page', () => {
     const markup = render({ slug: HELP_SLUG.PROBLEMS, code })
     expect(markup.match(/<h1/g)).toHaveLength(1)
     expect(h1Of(markup)).toBe(escaped(problemHeading(code)))
-  })
-
-  test.each(CATALOG_CODES)('%s has the tab title "<CODE> · Help · AI Enabler"', (code) => {
-    const title = toDocumentTitle(helpTitle(helpPage(HELP_SLUG.PROBLEMS), code))
-    expect(title).toBe(`${code} · Help · AI Enabler`)
   })
 
   test('marks Problems in the nav as aria-current "true" and Skip to page points at the code', () => {

@@ -1,6 +1,6 @@
 // Pure parser from a repair guide's text to blocks a page can render as elements. Anything that is
 // not a numbered step or a backticked span stays text, so the renderer never needs HTML.
-import { BACKTICKED_SPAN, NUMBERED_ITEM, SECTION_HEADINGS } from './guideChecks.js'
+import { BACKTICKED_SPAN, NUMBERED_LINE, SECTION_HEADINGS } from './guideChecks.js'
 
 const HEADING_PREFIX = '## '
 
@@ -16,7 +16,7 @@ const inlineParts = (line) =>
 // Consecutive lines of one kind (numbered step or not) become one run.
 const runsOf = (lines) =>
   lines.reduce((runs, line) => {
-    const isStep = NUMBERED_ITEM.test(line)
+    const isStep = NUMBERED_LINE.test(line)
     const last = runs.at(-1)
     return last?.isStep === isStep
       ? [...runs.slice(0, -1), { isStep, lines: [...last.lines, line] }]
@@ -25,7 +25,7 @@ const runsOf = (lines) =>
 
 const blockOf = ({ isStep, lines }) =>
   isStep
-    ? { type: 'list', items: lines.map((line) => inlineParts(line.replace(NUMBERED_ITEM, ''))) }
+    ? { type: 'list', items: lines.map((line) => inlineParts(line.replace(NUMBERED_LINE, ''))) }
     : { type: 'paragraph', parts: inlineParts(lines.join(' ')) }
 
 // Lines between blank lines form a group; each group splits into runs of steps and plain lines.

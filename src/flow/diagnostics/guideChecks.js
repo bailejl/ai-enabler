@@ -36,7 +36,7 @@ const USER_ADDRESS = 'Tell the user'
 export const NUMBERED_STEP = '1. '
 
 /** A line that is a numbered step of any number, such as `2. Call the tool`. */
-export const NUMBERED_ITEM = /^\d+\. /
+export const NUMBERED_LINE = /^\d+\. /
 
 /** The tools that remove or drop work. A guide that calls one must not answer "None." under "Ask the user first". */
 export const DESTRUCTIVE_TOOLS = Object.freeze(['remove_step', 'disconnect', 'discard_changes'])

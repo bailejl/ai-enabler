@@ -85,3 +85,37 @@ test('the panel with its help links has no axe violations', async ({ page, diagn
 
   expect(await scan(page)).toEqual([])
 })
+
+// The list scrolls, so it clips anything drawn outside its padding box. Each Help link's focus
+// ring (its box grown by the ring width plus offset) must fit inside the list's visible area, at
+// the top of the list and when it is scrolled to the end.
+const ringOverflow = (list, which) =>
+  list.evaluate((element, at) => {
+    const root = getComputedStyle(document.documentElement)
+    const ring =
+      parseFloat(root.getPropertyValue('--focus-ring-width')) +
+      parseFloat(root.getPropertyValue('--focus-ring-offset'))
+    element.scrollTop = at === 'first' ? 0 : element.scrollHeight
+    const links = [...element.querySelectorAll('a')]
+    const link = (at === 'first' ? links[0] : links.at(-1)).getBoundingClientRect()
+    const box = element.getBoundingClientRect()
+    const top = box.top + element.clientTop
+    const left = box.left + element.clientLeft
+    return {
+      top: Math.max(0, top - (link.top - ring)),
+      right: Math.max(0, link.right + ring - (left + element.clientWidth)),
+      bottom: Math.max(0, link.bottom + ring - (top + element.clientHeight)),
+    }
+  }, which)
+
+test('the list leaves room for the Help links focus ring', async ({ page, diagnostics }) => {
+  diagnostics.expect(['CONN_SELF', 'CONN_DUPLICATE'])
+  await openStarterView(page)
+  await chooseFile(page, asUpload(selfAndDuplicateFile()))
+  const list = importStatus(page).getByRole('list')
+  await expect(list.getByRole('link')).toHaveCount(2)
+
+  const none = { top: 0, right: 0, bottom: 0 }
+  expect(await ringOverflow(list, 'first')).toEqual(none)
+  expect(await ringOverflow(list, 'last')).toEqual(none)
+})

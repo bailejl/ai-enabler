@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import catalog from './catalog.json' with { type: 'json' }
 import { CATALOG_CODES, catalogEntry, docsFor, isCatalogCode, problem } from './problem.js'
+import { problemHash } from './problemHash.js'
 
 describe('problem', () => {
   it('returns code, severity, message and fix from the catalog for a known code', () => {
@@ -136,6 +137,8 @@ describe('catalog', () => {
       expect(entry.summary).not.toMatch(/\n/)
       expect(entry.fix).not.toMatch(/\n/)
       expect(entry.docs).toBe(`#/help/problems/${code}`)
+      // The catalog and the router must name the same page.
+      expect(entry.docs).toBe(problemHash(code))
     },
   )
 

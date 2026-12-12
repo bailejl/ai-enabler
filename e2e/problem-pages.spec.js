@@ -2,18 +2,12 @@ import { test, expect } from './fixtures.js'
 import { CATALOG_CODES, catalogEntry } from '../src/flow/diagnostics/problem.js'
 import { HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
 import { groupProblems, problemHeading } from '../src/shell/help/problems.js'
-import { scan } from './axe.js'
 import { helpHeading, helpPagesNav, openHelp } from './help.js'
-import {
-  expectEveryLinkAndButtonInPageOrder,
-  expectNoHorizontalScroll,
-  recordOutsideRequests,
-} from './shellChecks.js'
+import { expectShellChecks, NARROW_VIEWPORT, recordOutsideRequests } from './shellChecks.js'
 import { expectHash } from './views.js'
 
 const PROBLEMS_TITLE = 'Problems'
 const PROBLEMS_HASH = '#/help/problems'
-const NARROW_VIEWPORT = { width: 320, height: 640 }
 const AI_HEADINGS = ['What it means', 'Repair with the tools', 'Ask the user first']
 const CODE_H2S = ['What happened', 'What to do', 'For AI tools']
 
@@ -147,18 +141,11 @@ test.describe('a problem page', () => {
   })
 })
 
+// One rewrite to the index and one to a code page prove the browser rewrites in place;
+// src/shell/routes.test.js covers every other unknown address.
 const UNKNOWN_HASHES = [
-  ['#/help/problems/X', PROBLEMS_HASH],
   ['#/help/problems/NOPE', PROBLEMS_HASH],
-  ['#/help/problems/conn_loop', PROBLEMS_HASH],
-  ['#/help/problems/__proto__', PROBLEMS_HASH],
-  ['#/help/problems/%20', PROBLEMS_HASH],
-  ['#/help/problems/CONN_LOOP/x', PROBLEMS_HASH],
-  ['#/help/problems/', PROBLEMS_HASH],
   ['#/help/problems/CONN_LOOP/', codeHash('CONN_LOOP')],
-  ['#/help/map/CONN_LOOP', '#/help'],
-  // A code segment that cannot be decoded is not a page: it goes to the help index, by design.
-  ['#/help/problems/%E0', '#/help'],
 ]
 
 test.describe('an unknown problem address', () => {
@@ -175,13 +162,6 @@ test.describe('an unknown problem address', () => {
     })
   }
 })
-
-const expectShellChecks = async (page, outsideRequests) => {
-  expect(await scan(page)).toEqual([])
-  await expectEveryLinkAndButtonInPageOrder(page)
-  await expectNoHorizontalScroll(page)
-  expect(outsideRequests).toEqual([])
-}
 
 test.describe('the problem pages meet the shell checks at 320 px', () => {
   test.use({ viewport: NARROW_VIEWPORT })
