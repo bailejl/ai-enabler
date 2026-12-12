@@ -19,7 +19,12 @@ import {
   untypedProjectRecord,
   waitForStored,
 } from './store.js'
-import { openStarterProject, revealHeader, starterRecordAs, withoutHash } from './views.js'
+import {
+  openStarterProject,
+  starterRecordAs,
+  waitForMapHeadingFocus,
+  withoutHash,
+} from './views.js'
 
 const FIXED_TYPE_TEXT =
   'Fixed after creation. To switch later, duplicate the project as the other type.'
@@ -155,7 +160,7 @@ test.describe('the type badge', () => {
     await page.setViewportSize(NARROW_VIEWPORT)
     const longName = 'W'.repeat(LONG_NAME_LENGTH)
     await createProject(page, longName, 'Office')
-    await revealHeader(page)
+    await waitForMapHeadingFocus(page)
     await expect(typeBadge(page, 'Office')).toBeInViewport({ ratio: 1 })
     await expect(exportButton(page)).toBeInViewport({ ratio: 1 })
     // The name wraps onto its own lines rather than cutting to a stub.
@@ -177,7 +182,7 @@ test.describe('the type badge', () => {
     }) => {
       await page.setViewportSize({ ...NARROW_VIEWPORT, width })
       await createProject(page, TYPICAL_NAME)
-      await revealHeader(page)
+      await waitForMapHeadingFocus(page)
       await expect(projectName(page)).toHaveText(TYPICAL_NAME)
       await expect(projectName(page)).toBeInViewport({ ratio: 1 })
       await expect(typeBadge(page, 'Software')).toBeInViewport({ ratio: 1 })
@@ -198,7 +203,7 @@ test.describe('the type badge', () => {
   test('from 800 pixels a long name still cuts beside the brand on one row', async ({ page }) => {
     await page.setViewportSize({ ...NARROW_VIEWPORT, width: WIDE_HEADER_WIDTH })
     await createProject(page, 'W'.repeat(LONG_NAME_LENGTH))
-    await revealHeader(page)
+    await waitForMapHeadingFocus(page)
     await expect(projectName(page)).toBeVisible()
     const [brandBox, nameBox] = await Promise.all([
       brandLink(page).boundingBox(),

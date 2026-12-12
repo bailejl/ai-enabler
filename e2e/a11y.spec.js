@@ -25,7 +25,7 @@ import {
   openBadgesView,
   openStarterView,
   replaceQuestion,
-  revealHeader,
+  waitForMapHeadingFocus,
 } from './views.js'
 
 const MULTI_SELECT_KEY = 'ControlOrMeta'
@@ -427,10 +427,17 @@ test.describe('the page reflows at 320 pixels', () => {
   for (const name of [IMPORT_BUTTON_NAME, EXPORT_BUTTON_NAME]) {
     test(`${name} is fully inside the viewport`, async ({ page }) => {
       await openStarterView(page)
-      await revealHeader(page)
+      await waitForMapHeadingFocus(page)
       await expect(namedButton(page, name)).toBeInViewport({ ratio: 1 })
     })
   }
+
+  test('opening a project leaves the page at its top with the header in view', async ({ page }) => {
+    await openStarterView(page)
+    await waitForMapHeadingFocus(page)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 })
+  })
 
   test('the help menu stacks above the canvas', async ({ page }) => {
     await openStarterView(page)
@@ -475,7 +482,7 @@ test.describe('the page reflows at 320 pixels', () => {
     page,
   }) => {
     await openStarterView(page)
-    await revealHeader(page)
+    await waitForMapHeadingFocus(page)
     await importAndConfirm(
       page,
       fixturePath('long-name.json'),
