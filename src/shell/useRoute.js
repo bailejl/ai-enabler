@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { resolveHash, rewriteTarget } from './routes.js'
+import { resolveHash } from './routes.js'
+import { createRouteSync } from './routeSync.js'
+import { countPage } from './usageSender.js'
 
 // Hash changes a page may hold before the route follows them (see useLeaveGuard). A guard gets
 // the hashchange event and returns true to keep the current route.
@@ -21,12 +23,13 @@ export const useRoute = () => {
   const [route, setRoute] = useState(() => resolveHash(window.location.hash).route)
 
   useEffect(() => {
-    const sync = () => {
-      const { hash } = window.location
-      const target = rewriteTarget(hash)
-      if (target !== null) window.history.replaceState(window.history.state, '', target)
-      setRoute(resolveHash(hash).route)
-    }
+    // `countPage` is a module singleton, so it stays out of the deps and never recounts.
+    const sync = createRouteSync({
+      location: window.location,
+      history: window.history,
+      setRoute,
+      countPage,
+    })
     const follow = (event) => {
       if (!runRouteGuards(event)) sync()
     }
