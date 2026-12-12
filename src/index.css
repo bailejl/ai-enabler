@@ -494,6 +494,9 @@ body,
 .problems-panel__list {
   margin: 0;
   padding-left: 1.25rem;
+  /* The scroll clips at the padding box, so leave room for a Help link's focus ring. */
+  padding-block: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+  padding-right: calc(var(--focus-ring-width) + var(--focus-ring-offset));
   overflow-wrap: anywhere;
   /* Its own scroll, so two shown panels leave the canvas controls on screen. */
   max-height: var(--problems-list-max-height);

@@ -107,14 +107,16 @@ function Shell({ routeName, initial }) {
         state={importState}
         describe={describeImportStatus}
         onDismiss={dismissImportError}
+        onLinkClick={leaveGuard.guardLink}
       />
-      <StoreProblems problems={storeProblems} />
+      <StoreProblems problems={storeProblems} onLinkClick={leaveGuard.guardLink} />
       {editRejection && (
         <ProblemsPanel
           ref={editPanelRef}
           view={editRejection}
           label={EDIT_PROBLEMS_LABEL}
           onDismiss={dismissEditProblems}
+          onLinkClick={leaveGuard.guardLink}
           className="edit-status"
         />
       )}
@@ -247,7 +249,7 @@ function RouteView({ route }) {
   if (route.name === ROUTE.HELP)
     return (
       <PageFrame>
-        <HelpView slug={route.slug} />
+        <HelpView slug={route.slug} code={route.code} />
       </PageFrame>
     )
   return <HomeRoute />

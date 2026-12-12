@@ -109,8 +109,8 @@ const DIFFERENT_CASE_QUESTION = 'Replace Untitled Project with untitled project?
 const CANCELLED_ANNOUNCEMENT = 'Import cancelled'
 // Expected wording comes from the diagnostics catalog, so a reworded message is one edit there.
 const messageFor = (code, params) => problem(code, { params }).message
-// A listed problem reads as its message, then its "Fix:" line.
-const listedText = (code, message) => `${message} Fix: ${problem(code).fix}`
+// A listed problem reads as its message, its "Fix:" line, then its "Help" link.
+const listedText = (code, message) => `${message} Fix: ${problem(code).fix} Help`
 const NOT_JSON_MESSAGE = messageFor('FILE_NOT_JSON')
 const NOT_A_PROJECT_MESSAGE = messageFor('FILE_NOT_A_PROJECT')
 const LISTED_PROBLEM_LIMIT = 10

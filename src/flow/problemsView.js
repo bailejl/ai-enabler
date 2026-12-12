@@ -1,4 +1,4 @@
-import { DETAIL_KEYS } from './diagnostics/problem.js'
+import { DETAIL_KEYS, docsFor } from './diagnostics/problem.js'
 import { formatCount } from './text.js'
 
 // The list shows this many problems; the rest are counted in one trailing "and N more" line.
@@ -7,10 +7,11 @@ export const MAX_LISTED_PROBLEMS = 10
 // What an item keeps beyond its code, message and fix. `untrusted` text never reaches the view.
 const OPTIONAL_KEYS = DETAIL_KEYS.filter((key) => key !== 'untrusted')
 
-const toItem = (problem) => ({
+const toItem = (problem, docsOf) => ({
   code: problem.code,
   message: problem.message,
   fix: problem.fix,
+  docs: docsOf(problem.code),
   ...Object.fromEntries(
     OPTIONAL_KEYS.filter((key) => problem[key] !== undefined).map((key) => [key, problem[key]]),
   ),
@@ -22,14 +23,17 @@ const describeMore = (count) =>
 /**
  * What the shared problems panel shows: a heading, up to MAX_LISTED_PROBLEMS items, and "and N
  * more" in `more` (null when every problem is listed). Each item keeps the problem's code,
- * message and fix, plus its stepId, edgeId and field when it has them.
+ * message and fix, plus the `docs` link to its help page and its stepId, edgeId and field when
+ * it has them.
  * @param {string} heading
  * @param {{ code: string, message: string, fix: string }[]} problems
+ * @param {(code: string) => string} [docsOf] Where a code's help link comes from; the catalog by
+ *   default.
  * @returns {{ heading: string, items: object[], more: string | null }}
  */
-export const toProblemsView = (heading, problems) => ({
+export const toProblemsView = (heading, problems, docsOf = docsFor) => ({
   heading,
-  items: problems.slice(0, MAX_LISTED_PROBLEMS).map(toItem),
+  items: problems.slice(0, MAX_LISTED_PROBLEMS).map((problem) => toItem(problem, docsOf)),
   more: describeMore(problems.length),
 })
 
