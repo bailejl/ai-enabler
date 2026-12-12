@@ -64,13 +64,13 @@ export default function PrivacyPage({ announce, preference = BROWSER_PREFERENCE 
       </section>
       <section>
         <h2>What is never sent</h2>
-        <p>Map contents, names, IDs and problem messages are never sent.</p>
+        <p>Map contents, names, IDs, and problem messages and details are never sent.</p>
       </section>
       <section>
         <h2>What GoatCounter sees</h2>
         <p>
-          GoatCounter sees what any web request carries: your IP address and browser type. Counts
-          already recorded hold no name or ID, so they cannot be traced to you or removed.
+          GoatCounter sees what any web request carries: your IP address and browser type. The
+          counts themselves hold no name or ID.
         </p>
         <p>
           <a href={GOATCOUNTER_PRIVACY_URL} target="_blank" rel="noopener noreferrer">

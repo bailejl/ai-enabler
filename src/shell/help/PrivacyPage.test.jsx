@@ -30,9 +30,9 @@ describe('PrivacyPage', () => {
   test.each([
     'Pages, features and problem codes are counted through GoatCounter.',
     "A problem's code counts once per page load.",
-    'Map contents, names, IDs and problem messages are never sent.',
+    'Map contents, names, IDs, and problem messages and details are never sent.',
     'GoatCounter sees what any web request carries: your IP address and browser type.',
-    'Counts already recorded hold no name or ID, so they cannot be traced to you or removed.',
+    'The counts themselves hold no name or ID.',
   ])('says: %s', (sentence) => {
     expect(markup).toContain(escaped(sentence))
   })
