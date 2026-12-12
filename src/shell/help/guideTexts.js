@@ -4,11 +4,14 @@
 
 const CODE_IN_PATH = /([^/]+)\.md$/
 
+// Vite needs literal arguments to import.meta.glob, so Stryker must not mutate them.
+// Stryker disable all
 const guideModules = import.meta.glob('../../flow/diagnostics/guides/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 })
+// Stryker restore all
 
 /** `{ CODE: text }` for every guide file; a guide's code is its file name without `.md`. */
 export const GUIDE_TEXTS = Object.freeze(
