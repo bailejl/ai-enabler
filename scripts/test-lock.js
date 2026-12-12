@@ -80,7 +80,9 @@ const safeAge = (ageOf, dir) => {
 
 // A lock dir only ever holds the pid file and its temp name. Removing those by name, then the empty
 // dir, means a dir someone else filled is never walked; it just fails to remove. A symlink in the
-// lock's place is refused, so files are never removed through it.
+// lock's place is refused. The check and the removal are separate calls, so a user who can swap
+// the entry in between could still aim the two removals at files named pid or pid.tmp elsewhere;
+// Node has no no-follow unlink, so that narrow race is accepted.
 const removeDir = (dir) => {
   if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
     throw Object.assign(new Error(`lock path is a symlink: ${dir}`), { code: 'ELOOP' })
