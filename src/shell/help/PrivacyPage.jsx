@@ -1,30 +1,20 @@
 import { useEffect, useState } from 'react'
-import {
-  OPT_OUT_KEY,
-  browserStorage,
-  readOptOut,
-  readUsageStatus,
-  writeOptOut,
-} from '../usagePreference.js'
+import { browserStorage, readCountingPreference, writeOptOut } from '../usagePreference.js'
 import { COUNTING_STATE } from '../usage.js'
 import HelpLink from './HelpLink.jsx'
 import { HELP_SLUG } from './pages.js'
-import { privacyView } from './privacyView.js'
+import { createPrivacyActions, privacyView } from './privacyView.js'
 
 export const GOATCOUNTER_PRIVACY_URL = 'https://www.goatcounter.com/help/privacy'
 
 const STATUS_ID = 'privacy-status'
 
 // Where there is no browser page (a render outside a browser), nothing is counted.
-const NO_PAGE_STATUS = Object.freeze({ state: COUNTING_STATE.SITE_OFF, saved: true })
+const NO_PAGE_PREFERENCE = Object.freeze({ state: COUNTING_STATE.SITE_OFF, saved: true })
 
-// The page's view of the stored choice: the counting status, plus the stored choice itself, which
-// a page off the production site still shows. Storage is read on every call.
+// The stored choice in this browser. Storage is read on every call.
 const BROWSER_PREFERENCE = Object.freeze({
-  read: () =>
-    globalThis.location
-      ? { ...readUsageStatus(), optedOut: readOptOut(browserStorage()) }
-      : NO_PAGE_STATUS,
+  read: () => (globalThis.location ? readCountingPreference() : NO_PAGE_PREFERENCE),
   write: (optedOut) => writeOptOut(browserStorage(), optedOut),
 })
 
@@ -37,21 +27,14 @@ const BROWSER_PREFERENCE = Object.freeze({
  *   `preference` is the stored choice; tests pass a fake.
  */
 export default function PrivacyPage({ announce, preference = BROWSER_PREFERENCE }) {
-  const [status, setStatus] = useState(preference.read)
+  const [current, setCurrent] = useState(preference.read)
+  const { toggleCounting } = createPrivacyActions({ preference, show: setCurrent, announce })
   useEffect(() => {
-    const reread = (event) => {
-      if (event.key === OPT_OUT_KEY || event.key === null) setStatus(preference.read())
-    }
-    window.addEventListener('storage', reread)
-    return () => window.removeEventListener('storage', reread)
-  }, [preference])
-  const view = privacyView(status)
-  const choose = (event) => {
-    preference.write(!event.target.checked)
-    const next = preference.read()
-    setStatus(next)
-    announce(privacyView(next).announce)
-  }
+    const { followOtherTabs } = createPrivacyActions({ preference, show: setCurrent, announce })
+    window.addEventListener('storage', followOtherTabs)
+    return () => window.removeEventListener('storage', followOtherTabs)
+  }, [preference, announce])
+  const view = privacyView(current)
   return (
     <>
       <section>
@@ -86,13 +69,13 @@ export default function PrivacyPage({ announce, preference = BROWSER_PREFERENCE 
               type="checkbox"
               checked={view.checked}
               disabled={view.disabled}
-              onChange={choose}
+              onChange={(event) => toggleCounting(event.target.checked)}
               aria-describedby={STATUS_ID}
             />{' '}
             Count the pages, features and problem codes I use
           </label>
         </p>
-        <p id={STATUS_ID}>{view.status}</p>
+        <p id={STATUS_ID}>{view.statusText}</p>
       </section>
     </>
   )

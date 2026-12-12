@@ -57,7 +57,7 @@ The change adds a usage module and its sender, page views for every route that e
 - **AC2:** A non-canonical hash that `useRoute` rewrites counts once, as the canonical route. A hash change that a route guard holds (`useLeaveGuard`) counts nothing [Inferred I9, I13]. Pass: unit test.
 - **AC3:** The path never contains the real project ID, in any encoding. Pass: unit test with an ID that looks like a path, a name, and an encoded string [I §Scope].
 - **AC4:** A help path holds only a slug from `HELP_PAGES`; any other help hash counts as the index it rewrites to [S7, Inferred I9]. Pass: unit test over every registry slug.
-- **AC5:** D3's pages count with their real paths: `/help/report-a-problem` (PR A, on `main`) like any help page under AC1, and PR B's `/help/problems` (the index) and `/help/problems/<CODE>` with the real catalog code. "Copy diagnostics" sends `diagnostics-copied` once per `'copied'` result; a refused copy sends nothing; "Download diagnostics" sends nothing [D3 AC23, S7]. N14 wires `diagnostics-copied` in `useReportProblem.js`. If PR B has not merged when N14 builds, `toCountPath` has a test for the problem paths and PR B's merge wires the route; if PR B merged first, N14 wires it [Inferred I15].
+- **AC5:** D3's pages count with their real paths: `/help/report-a-problem` (PR A, on `main`) like any help page under AC1, and PR B's `/help/problems` (the index) and `/help/problems/<CODE>` with the real catalog code. "Copy diagnostics" sends `diagnostics-copied` once per `'copied'` result; a refused copy sends nothing; "Download diagnostics" sends nothing [D3 AC23, S7]. N14 wires `diagnostics-copied` in `useReportProblem.js`. If PR B has not merged when N14 builds, `problemCountPath(code, catalog)` and `PROBLEMS_INDEX_COUNT_PATH` have tests for the problem paths (`toCountPath` has no problems route yet) and PR B's merge wires the route; if PR B merged first, N14 wires it [Inferred I15].
 
 ### Events
 
@@ -110,16 +110,16 @@ The change adds a usage module and its sender, page views for every route that e
 
 ## Glossary
 
-| Term              | Definition                                                                                                       | Status       | Source           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------ | ---------------- |
-| Page view         | One GoatCounter count of a route's count path.                                                                   | `unverified` | I §Scope         |
-| Count path        | The path sent for a route: the real help slug or catalog code, with only the project ID replaced by `:id`.       | `verified`   | S7               |
-| Route template    | A count path's shape as the plans list it, for example `/help/problems/:code`. Documentation, not what is sent.  | `unverified` | C, D3, S7        |
-| Event             | One GoatCounter count with the event flag set and a name from `EVENTS`, for example `project-exported`.          | `unverified` | I §Scope         |
-| Problem event     | An event named `problem-<CODE>` for a catalog code the console sink recorded, at most once per code per session. | `verified`   | S10              |
-| Opt-out           | The per-browser setting on the Privacy page that stops all counts.                                               | `unverified` | I §Scope, C      |
-| Production deploy | The app served from `https://bailejl.github.io/ai-enabler/`.                                                     | `unverified` | pages-deploy AC1 |
-| Site code         | The GoatCounter account subdomain that receives counts: `ai-enabler` (`ai-enabler.goatcounter.com`).             | `verified`   | S5               |
+| Term              | Definition                                                                                                         | Status       | Source           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ | ---------------- |
+| Page view         | One GoatCounter count of a route's count path.                                                                     | `unverified` | I §Scope         |
+| Count path        | The path sent for a route: the real help slug or catalog code, with only the project ID replaced by `:id`.         | `verified`   | S7               |
+| Route template    | A count path's shape as the plans list it, for example `/help/problems/:code`. Documentation, not what is sent.    | `unverified` | C, D3, S7        |
+| Event             | One GoatCounter count with the event flag set and a name from `EVENTS`, for example `project-exported`.            | `unverified` | I §Scope         |
+| Problem event     | An event named `problem-<CODE>` for a catalog code the console sink recorded, at most once per code per page load. | `verified`   | S10              |
+| Opt-out           | The per-browser setting on the Privacy page that stops all counts.                                                 | `unverified` | I §Scope, C      |
+| Production deploy | The app served from `https://bailejl.github.io/ai-enabler/`.                                                       | `unverified` | pages-deploy AC1 |
+| Site code         | The GoatCounter account subdomain that receives counts: `ai-enabler` (`ai-enabler.goatcounter.com`).               | `verified`   | S5               |
 
 ## Ambiguity Log
 

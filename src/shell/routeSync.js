@@ -1,4 +1,4 @@
-import { resolveHash } from './routes.js'
+import { resolveHash, rewriteTarget } from './routes.js'
 
 // Follows `location.hash`: rewrites a non-canonical hash in place, hands the route to `setRoute`,
 // then counts one page view for it. `countPage` runs last and once per call, so a rewritten hash
@@ -8,8 +8,9 @@ export const createRouteSync =
   ({ location, history, setRoute, countPage }) =>
   () => {
     const { hash } = location
-    const { route, hash: canonical } = resolveHash(hash)
-    if (canonical !== hash) history.replaceState(history.state, '', canonical)
+    const target = rewriteTarget(hash)
+    if (target !== null) history.replaceState(history.state, '', target)
+    const { route } = resolveHash(hash)
     setRoute(route)
     countPage(route)
   }

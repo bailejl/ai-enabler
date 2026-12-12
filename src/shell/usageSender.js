@@ -13,7 +13,7 @@ import {
   problemEvent,
   toCountPath,
 } from './usage.js'
-import { readUsageStatus } from './usagePreference.js'
+import { readCountingPreference } from './usagePreference.js'
 
 /** How long a send may go unanswered before it counts as failed. */
 export const SEND_TIMEOUT_MS = 10_000
@@ -41,7 +41,7 @@ export const createFetchSend =
 
 /**
  * Creates a sender. `send(url)` starts the request and answers a promise; `report(problem)` is the
- * diagnostics sink; `readStatus()` answers `{ state }` for the browser right now. `countPage`,
+ * diagnostics sink; `readPreference()` answers `{ state }` for the browser right now. `countPage`,
  * `countEvent` and `countProblem` answer nothing and never throw. `countProblem(code)` counts a
  * catalog code once per sender (one page load). An attempted send spends the code, even one that
  * throws or fails; a problem recorded while counting is off is not queued.
@@ -49,40 +49,48 @@ export const createFetchSend =
 export const createUsageSender = ({
   send,
   report: record,
-  readStatus,
+  readPreference,
   catalog = defaultCatalog,
 }) => {
   const tracker = createProblemTracker()
-  const fail = () => record({ code: USAGE_SEND_FAILED })
+  // Records the failed send. A sink that throws is swallowed here, so a count still never throws
+  // and a rejected send never becomes an unhandled rejection.
+  const recordSendFailure = () => {
+    try {
+      record({ code: USAGE_SEND_FAILED })
+    } catch {
+      // Nothing more can be reported.
+    }
+  }
 
   // The one path every count takes. `makeCount` builds the count inside the guard, so a bad input
   // cannot throw out of a `count*` function. Answers whether a request was attempted: a send that
   // throws or later rejects was still attempted.
-  const dispatch = (makeCount) => {
+  const attemptCount = (makeCount) => {
     let attempted = false
     try {
       const count = makeCount()
-      if (count === null || readStatus().state !== COUNTING_STATE.ON) return false
+      if (count === null || readPreference().state !== COUNTING_STATE.ON) return false
       attempted = true
-      Promise.resolve(send(countUrl(count))).catch(fail)
+      Promise.resolve(send(countUrl(count))).catch(recordSendFailure)
     } catch {
-      fail()
+      recordSendFailure()
     }
     return attempted
   }
 
   const countPage = (route) => {
-    dispatch(() => buildCount({ path: toCountPath(route) }))
+    attemptCount(() => buildCount({ path: toCountPath(route) }))
   }
 
   const countEvent = (name) => {
-    dispatch(() => buildCount({ event: name }))
+    attemptCount(() => buildCount({ event: name }))
   }
 
   const countProblem = (code) => {
     const event = problemEvent(code, catalog)
     if (event === null || !tracker.shouldSend(code)) return
-    if (dispatch(() => buildCount({ event }, catalog))) tracker.markSent(code)
+    if (attemptCount(() => buildCount({ event }, catalog))) tracker.markSent(code)
   }
 
   return { countPage, countEvent, countProblem }
@@ -91,7 +99,7 @@ export const createUsageSender = ({
 const sender = createUsageSender({
   send: createFetchSend(),
   report,
-  readStatus: () => readUsageStatus(),
+  readPreference: () => readCountingPreference(),
 })
 
 export const countPage = sender.countPage

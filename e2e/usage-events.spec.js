@@ -3,7 +3,18 @@ import { COPY_LABEL, DOWNLOAD_LABEL } from '../src/flow/diagnostics/copyDiagnost
 import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { EVENTS } from '../src/shell/usage.js'
 import { openHelp } from './help.js'
-import { announcer, cardLink, chooseAction } from './home.js'
+import {
+  OPENED_PROJECT,
+  announcer,
+  cardLink,
+  chooseAction,
+  chooseFileFrom,
+  createButton,
+  createDialog,
+  fillCreateDialog,
+  importProjectButton,
+  storageProblems,
+} from './home.js'
 import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
 import { captureCounts } from './usage.js'
 import {
@@ -24,7 +35,8 @@ const FEATURE_EVENT_NAMES = new Set(Object.values(EVENTS))
 // looked at: other features count them.
 const featureEvents = (counts) =>
   counts.filter(({ e, p }) => e === 'true' && FEATURE_EVENT_NAMES.has(p)).map(({ p }) => p)
-const expectEvents = (counts, names) => expect.poll(() => featureEvents(counts)).toEqual(names)
+const expectFeatureEvents = (counts, names) =>
+  expect.poll(() => featureEvents(counts)).toEqual(names)
 
 const COPIED_TEXT = 'Copied'
 const FAILED_TEXT = 'Copy failed. Select the command and copy it.'
@@ -74,12 +86,12 @@ test.describe('copy events', () => {
     await copyButton(page, INSTALL_BUTTON).click()
     await expect(copyBlock(page, INSTALL_BUTTON)).toContainText(COPIED_TEXT)
     // The two other copies came first, so exactly one event means neither counted.
-    await expectEvents(counts, [EVENTS.SKILL_INSTALL_CLICKED])
+    await expectFeatureEvents(counts, [EVENTS.SKILL_INSTALL_CLICKED])
 
     await openHelp(page, HELP_SLUG.REPORT_A_PROBLEM)
     await reportCopy(page).click()
     await expect(reportStatus(page)).toHaveText('Copied 1 diagnostic')
-    await expectEvents(counts, [EVENTS.SKILL_INSTALL_CLICKED, EVENTS.DIAGNOSTICS_COPIED])
+    await expectFeatureEvents(counts, [EVENTS.SKILL_INSTALL_CLICKED, EVENTS.DIAGNOSTICS_COPIED])
 
     const download = page.waitForEvent('download')
     await reportDownload(page).click()
@@ -88,7 +100,7 @@ test.describe('copy events', () => {
     // A second copy after the download: a download event would sit between the two copies.
     await reportCopy(page).click()
     await expect(reportStatus(page)).toHaveText('Copied 1 diagnostic')
-    await expectEvents(counts, [
+    await expectFeatureEvents(counts, [
       EVENTS.SKILL_INSTALL_CLICKED,
       EVENTS.DIAGNOSTICS_COPIED,
       EVENTS.DIAGNOSTICS_COPIED,
@@ -114,26 +126,16 @@ test.describe('copy events', () => {
     await allowClipboardWrites(page)
     await reportCopy(page).click()
     await expect(reportStatus(page)).toHaveText('Copied 2 diagnostics')
-    await expectEvents(counts, [EVENTS.DIAGNOSTICS_COPIED])
+    await expectFeatureEvents(counts, [EVENTS.DIAGNOSTICS_COPIED])
     await openHelp(page, HELP_SLUG.AI_TOOLS)
     await copyButton(page, INSTALL_BUTTON).click()
     await expect(copyBlock(page, INSTALL_BUTTON)).toContainText(COPIED_TEXT)
-    await expectEvents(counts, [EVENTS.DIAGNOSTICS_COPIED, EVENTS.SKILL_INSTALL_CLICKED])
+    await expectFeatureEvents(counts, [EVENTS.DIAGNOSTICS_COPIED, EVENTS.SKILL_INSTALL_CLICKED])
   })
 })
 
-const newProject = (page) => page.getByRole('button', { name: 'New project' })
-const createDialog = (page) => page.getByRole('dialog', { name: 'New project' })
-const createButton = (page) => createDialog(page).getByRole('button', { name: 'Create' })
-const OPENED_PROJECT = /#\/projects\/[0-9a-f-]{36}$/
-
-// Opens the New project dialog on the homepage and fills the name and (when given) the type.
-const fillCreateDialog = async (page, name, type) => {
-  await page.goto('/#/')
-  await newProject(page).click()
-  await createDialog(page).getByLabel('Project name').fill(name)
-  if (type) await createDialog(page).getByRole('radio', { name: type, exact: true }).check()
-}
+// The starter file under `id` and `name`, as a file to choose.
+const starterFile = async (id, name) => asUpload((await starterRecordAs(id, { name })).text)
 
 test('a create counts once per project type, and a refused write counts nothing', async ({
   page,
@@ -153,12 +155,12 @@ test('a create counts once per project type, and a refused write counts nothing'
   })
   await createButton(page).click()
   await expect(page).toHaveURL(OPENED_PROJECT)
-  await expectEvents(counts, [EVENTS.PROJECT_CREATED])
+  await expectFeatureEvents(counts, [EVENTS.PROJECT_CREATED])
 
   await fillCreateDialog(page, 'Invoices', 'Office')
   await createButton(page).click()
   await expect(page).toHaveURL(OPENED_PROJECT)
-  await expectEvents(counts, [EVENTS.PROJECT_CREATED, EVENTS.PROJECT_CREATED])
+  await expectFeatureEvents(counts, [EVENTS.PROJECT_CREATED, EVENTS.PROJECT_CREATED])
 })
 
 test('imports and exports count once from each entry; a rejected or cancelled import counts none', async ({
@@ -170,20 +172,12 @@ test('imports and exports count once from each entry; a rejected or cancelled im
   await page.goto('/#/')
   await seedProjects(page, [await starterRecordAs('p1', { name: 'Checkout' })])
   await page.reload()
-  // The starter file under `id` and `name`, as a file to choose.
-  const starterFile = async (id, name) => asUpload((await starterRecordAs(id, { name })).text)
-  const chooseFileFrom = async (page, openChooser, file) => {
-    const chooser = page.waitForEvent('filechooser')
-    await openChooser()
-    await (await chooser).setFiles(file)
-  }
-  const importOnHome = (file) =>
-    chooseFileFrom(page, () => page.getByRole('button', { name: 'Import project' }).click(), file)
+  const importOnHome = (file) => chooseFileFrom(page, () => importProjectButton(page).click(), file)
 
   // The homepage import.
   await importOnHome(await starterFile('abc', 'Payments'))
   await expect(announcer(page)).toHaveText('Imported Payments, 6 steps')
-  await expectEvents(counts, [EVENTS.PROJECT_IMPORTED])
+  await expectFeatureEvents(counts, [EVENTS.PROJECT_IMPORTED])
 
   // A file that is not JSON is rejected; the next exact list shows it counted nothing.
   await importOnHome(asUpload('this is not json'))
@@ -198,13 +192,13 @@ test('imports and exports count once from each entry; a rejected or cancelled im
   await expect(confirmDialog(page)).toHaveAccessibleName('Replace Checkout with Fulfilment?')
   await confirmDialog(page).getByRole('button', { name: 'Replace map' }).click()
   await expect(cardLink(page, 'Fulfilment')).toBeVisible()
-  await expectEvents(counts, [EVENTS.PROJECT_IMPORTED, EVENTS.PROJECT_IMPORTED])
+  await expectFeatureEvents(counts, [EVENTS.PROJECT_IMPORTED, EVENTS.PROJECT_IMPORTED])
 
   // A card's Export.
   const cardDownload = page.waitForEvent('download')
   await chooseAction(page, 'Fulfilment', 'Export')
   await cardDownload
-  await expectEvents(counts, [
+  await expectFeatureEvents(counts, [
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_EXPORTED,
@@ -219,7 +213,7 @@ test('imports and exports count once from each entry; a rejected or cancelled im
   await confirmDialog(page).getByRole('button', { name: 'Cancel' }).click()
   await expect(confirmDialog(page)).toHaveCount(0)
   await importAndConfirm(page, incoming, replaceQuestion('Shipping', 'Fulfilment'))
-  await expectEvents(counts, [
+  await expectFeatureEvents(counts, [
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_EXPORTED,
@@ -228,11 +222,48 @@ test('imports and exports count once from each entry; a rejected or cancelled im
 
   // The open project's Export.
   await exportProjectFile(page)
-  await expectEvents(counts, [
+  await expectFeatureEvents(counts, [
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_EXPORTED,
     EVENTS.PROJECT_IMPORTED,
     EVENTS.PROJECT_EXPORTED,
   ])
+})
+
+test('a refused card replace counts nothing; the open project import counts though its save fails', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await page.addInitScript(abortFileWrites, FILES_STORE)
+  const counts = await captureCounts(page, { force: true })
+  await page.goto('/#/')
+  await page.evaluate(() => {
+    window.allowFileWrites = true
+  })
+  await seedProjects(page, [await starterRecordAs('p1', { name: 'Checkout' })])
+  await page.reload()
+
+  // A card's Replace from file whose save the browser refuses keeps nothing, so counts nothing.
+  await chooseFileFrom(
+    page,
+    () => chooseAction(page, 'Checkout', 'Replace from file'),
+    await starterFile('file-id', 'Fulfilment'),
+  )
+  await confirmDialog(page).getByRole('button', { name: 'Replace map' }).click()
+  await expect(storageProblems(page)).toBeVisible()
+  await expect(cardLink(page, 'Checkout')).toBeVisible()
+
+  // The open project takes the import into the map before it saves, so the import counts even
+  // when that save is refused. One event in all means the refused card replace counted nothing.
+  await cardLink(page, 'Checkout').click()
+  await expect(page.getByRole('banner')).toContainText('Checkout')
+  await importAndConfirm(
+    page,
+    await starterFile('p1', 'Shipping'),
+    replaceQuestion('Shipping', 'Checkout'),
+  )
+  await expect(storageProblems(page)).toBeVisible()
+  await expectFeatureEvents(counts, [EVENTS.PROJECT_IMPORTED])
 })

@@ -11,7 +11,7 @@ import {
   USAGE_SEND_FAILED,
   buildCount,
   countUrl,
-  countingStatus,
+  countingState,
   createProblemTracker,
   problemCountPath,
   problemEvent,
@@ -266,9 +266,9 @@ describe('reserved events', () => {
 const PRODUCTION = { origin: 'https://bailejl.github.io', pathname: '/ai-enabler/' }
 const LOCALHOST = { origin: 'http://localhost:3000', pathname: '/' }
 const status = (overrides) =>
-  countingStatus({ ...PRODUCTION, gpc: false, dnt: null, optedOut: false, ...overrides })
+  countingState({ ...PRODUCTION, gpc: false, dnt: null, optedOut: false, ...overrides })
 
-describe('countingStatus', () => {
+describe('countingState', () => {
   test('counting is on by default on the production deploy', () => {
     expect(status({})).toBe(COUNTING_STATE.ON)
   })

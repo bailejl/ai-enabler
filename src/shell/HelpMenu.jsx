@@ -24,7 +24,8 @@ const MENU_LINKS = Object.freeze([
 export default function HelpMenu({ onLinkClick }) {
   return (
     <nav aria-label="Help" className="menu">
-      <ul className="menu__links">
+      {/* role="list" keeps list semantics in Safari, which drops them from a flex list. */}
+      <ul className="menu__links" role="list">
         {MENU_LINKS.map(({ text, slug }) => (
           <li key={text}>
             <HelpLink slug={slug} onClick={onLinkClick}>

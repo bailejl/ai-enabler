@@ -41,6 +41,15 @@ export const problemCountPath = (code, catalog) =>
 // The GoatCounter site is public by design: the code is a constant, not a secret.
 export const COUNT_ENDPOINT = 'https://ai-enabler.goatcounter.com/count'
 
+/** The one storage key usage counting keeps: the person's opt-out. */
+export const OPT_OUT_KEY = 'aie.usage.optOut'
+
+/** The window global that e2e runs set to stand in for the production site check. */
+export const FORCE_SITE_GLOBAL = '__AIE_USAGE_FORCE_SITE__'
+
+/** Whether a `storage` event may have changed the opt-out: its key, or a clear (key null). */
+export const isOptOutChange = (event) => event.key === OPT_OUT_KEY || event.key === null
+
 /** The diagnostics code the sender writes when a send fails. It never counts as a problem. */
 export const USAGE_SEND_FAILED = 'USAGE_SEND_FAILED'
 const PROBLEM_EVENT_PREFIX = 'problem-'
@@ -127,7 +136,7 @@ const isProductionSite = (origin, pathname) =>
  * privacy setting (Global Privacy Control or Do Not Track), then the person's opt-out.
  * `forceSite` stands in for the production check in e2e runs. `enabled` is the kill switch.
  */
-export const countingStatus = ({
+export const countingState = ({
   origin,
   pathname,
   gpc,

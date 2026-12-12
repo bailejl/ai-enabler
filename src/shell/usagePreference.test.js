@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { COUNTING_STATE } from './usage.js'
 import {
@@ -35,13 +34,30 @@ const memoryStorage = ({ failWrites = false, failReads = false } = {}) => {
   }
 }
 
-const statusOf = (preference, overrides = {}) =>
-  preference.readUsageStatus({
+const readWith = (preference, overrides = {}) =>
+  preference.readCountingPreference({
     location: PRODUCTION,
     navigator: QUIET_BROWSER,
     storage: memoryStorage(),
     ...overrides,
   })
+
+// The counting state and whether the choice is saved, without the choice itself.
+const statusOf = (preference, overrides = {}) => {
+  const { state, saved } = readWith(preference, overrides)
+  return { state, saved }
+}
+
+// A window stand-in that delivers `storage` events, as another tab's write does.
+const eventWindow = () => {
+  const listeners = []
+  return {
+    addEventListener: (type, listener) => {
+      if (type === 'storage') listeners.push(listener)
+    },
+    otherTabChanged: (key) => listeners.forEach((listener) => listener({ key })),
+  }
+}
 
 describe('the opt-out', () => {
   test('counting is on until the person opts out', () => {
@@ -127,15 +143,53 @@ describe('the opt-out', () => {
     })
   })
 
+  test.each([
+    ['writes the opt-out key', OPT_OUT_KEY],
+    ['clears storage', null],
+  ])('a held choice gives way when another tab %s', (_name, key) => {
+    const globals = eventWindow()
+    const preference = createUsagePreference({ globals })
+    const storage = memoryStorage({ failWrites: true })
+    preference.writeOptOut(storage, false)
+    // The other tab's write succeeded; this tab now reads storage again.
+    storage.getItem = () => '1'
+    globals.otherTabChanged(key)
+    expect(preference.readOptOut(storage)).toBe(true)
+    expect(statusOf(preference, { storage })).toEqual({
+      state: COUNTING_STATE.OPTED_OUT,
+      saved: true,
+    })
+  })
+
+  test('a held choice stands when another tab changes some other key', () => {
+    const globals = eventWindow()
+    const preference = createUsagePreference({ globals })
+    const storage = memoryStorage({ failWrites: true })
+    preference.writeOptOut(storage, true)
+    globals.otherTabChanged('aie.something.else')
+    expect(preference.readOptOut(storage)).toBe(true)
+  })
+
   test('a held choice belongs to one instance, so a new page load starts clean', () => {
     createUsagePreference().writeOptOut(memoryStorage({ failWrites: true }), true)
     expect(createUsagePreference().readOptOut(memoryStorage())).toBe(false)
   })
 })
 
-describe('readUsageStatus', () => {
+describe('readCountingPreference', () => {
   test('the production site with a quiet browser is on', () => {
     expect(statusOf(createUsagePreference())).toEqual({ state: COUNTING_STATE.ON, saved: true })
+  })
+
+  test('answers the stored choice too, even where the site is off', () => {
+    const storage = memoryStorage()
+    const preference = createUsagePreference()
+    preference.writeOptOut(storage, true)
+    expect(readWith(preference, { storage, location: LOCALHOST })).toEqual({
+      state: COUNTING_STATE.SITE_OFF,
+      saved: true,
+      optedOut: true,
+    })
   })
 
   test.each([
@@ -186,12 +240,6 @@ describe('the kill switch', () => {
 
 describe('the e2e force flag', () => {
   const forced = { [FORCE_SITE_GLOBAL]: true }
-
-  test('e2e/usage.js writes out the same global name', () => {
-    // e2e/usage.js cannot import it: the module reads import.meta.env, which Node lacks.
-    const e2eHelper = readFileSync(new URL('../../e2e/usage.js', import.meta.url), 'utf8')
-    expect(e2eHelper).toContain(`'${FORCE_SITE_GLOBAL}'`)
-  })
 
   test('turns the site check on in a dev build', () => {
     const preference = createUsagePreference({ isDev: true, globals: forced })

@@ -22,7 +22,7 @@ const wired = ({ send }) => {
   const sender = createUsageSender({
     send,
     report: sink.report,
-    readStatus: () => ({ state: COUNTING_STATE.ON, saved: true }),
+    readPreference: () => ({ state: COUNTING_STATE.ON, saved: true }),
   })
   const unwire = wireProblemCounts({ onRecord: sink.onRecord, countProblem: sender.countProblem })
   return { ...sink, unwire }

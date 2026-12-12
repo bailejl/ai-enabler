@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest'
-import { COUNTING_STATE } from '../usage.js'
-import { privacyView } from './privacyView.js'
+import { describe, expect, test, vi } from 'vitest'
+import { COUNTING_STATE, OPT_OUT_KEY } from '../usage.js'
+import { createPrivacyActions, privacyView } from './privacyView.js'
 
 const NOT_SAVED = 'Your browser will not remember a choice here, so it resets when you reload.'
 const ON_TEXT = 'Counting is on in this browser.'
@@ -11,23 +11,27 @@ const SITE_OFF_TEXT = 'Counting is not active on this copy of the app.'
 
 describe('privacyView', () => {
   test.each([
-    [COUNTING_STATE.ON, {}, { checked: true, disabled: false, status: ON_TEXT }],
-    [COUNTING_STATE.OPTED_OUT, {}, { checked: false, disabled: false, status: OFF_TEXT }],
-    [COUNTING_STATE.BROWSER_OFF, {}, { checked: false, disabled: true, status: BROWSER_OFF_TEXT }],
+    [COUNTING_STATE.ON, {}, { checked: true, disabled: false, statusText: ON_TEXT }],
+    [COUNTING_STATE.OPTED_OUT, {}, { checked: false, disabled: false, statusText: OFF_TEXT }],
+    [
+      COUNTING_STATE.BROWSER_OFF,
+      {},
+      { checked: false, disabled: true, statusText: BROWSER_OFF_TEXT },
+    ],
     [
       COUNTING_STATE.SITE_OFF,
       { optedOut: false },
-      { checked: true, disabled: false, status: `${SITE_OFF_TEXT} ${ON_TEXT}` },
+      { checked: true, disabled: false, statusText: `${SITE_OFF_TEXT} ${ON_TEXT}` },
     ],
     [
       COUNTING_STATE.SITE_OFF,
       { optedOut: true },
-      { checked: false, disabled: false, status: `${SITE_OFF_TEXT} ${OFF_TEXT}` },
+      { checked: false, disabled: false, statusText: `${SITE_OFF_TEXT} ${OFF_TEXT}` },
     ],
   ])('%s %j saved shows %j', (state, extra, expected) => {
     expect(privacyView({ state, saved: true, ...extra })).toEqual({
       ...expected,
-      announce: expected.status,
+      announce: expected.statusText,
     })
   })
 
@@ -40,8 +44,8 @@ describe('privacyView', () => {
     '%s with saved false adds the not-saved sentence to status and announcement',
     (state, text) => {
       const view = privacyView({ state, saved: false })
-      expect(view.status).toBe(`${text} ${NOT_SAVED}`)
-      expect(view.announce).toBe(view.status)
+      expect(view.statusText).toBe(`${text} ${NOT_SAVED}`)
+      expect(view.announce).toBe(view.statusText)
     },
   )
 
@@ -57,5 +61,62 @@ describe('privacyView', () => {
     expect(view(COUNTING_STATE.ON, true)).toEqual(view(COUNTING_STATE.ON, false))
     expect(view(COUNTING_STATE.OPTED_OUT, false)).toEqual(view(COUNTING_STATE.OPTED_OUT, true))
     expect(view(COUNTING_STATE.BROWSER_OFF, true)).toEqual(view(COUNTING_STATE.BROWSER_OFF, false))
+  })
+})
+
+describe('createPrivacyActions', () => {
+  // A stored choice in memory. `write` stores the opt-out; `read` answers what the page shows;
+  // `otherTabWrites` changes it the way another tab would, with no call through `write`.
+  const storedChoice = (initial = false) => {
+    let optedOut = initial
+    return {
+      write: vi.fn((value) => {
+        optedOut = value
+        return { saved: true }
+      }),
+      read: () => ({
+        state: optedOut ? COUNTING_STATE.OPTED_OUT : COUNTING_STATE.ON,
+        saved: true,
+      }),
+      otherTabWrites: (value) => {
+        optedOut = value
+      },
+    }
+  }
+
+  const actionsFor = (preference) => {
+    const show = vi.fn()
+    const announce = vi.fn()
+    return { show, announce, ...createPrivacyActions({ preference, show, announce }) }
+  }
+
+  test.each([
+    ['unchecking opts out', false, true, OFF_TEXT],
+    ['checking opts back in', true, false, ON_TEXT],
+  ])('%s, then shows and announces the stored result', (_name, checked, optedOut, text) => {
+    const preference = storedChoice(!optedOut)
+    const { toggleCounting, show, announce } = actionsFor(preference)
+    toggleCounting(checked)
+    expect(preference.write).toHaveBeenCalledExactlyOnceWith(optedOut)
+    expect(show).toHaveBeenCalledExactlyOnceWith(preference.read())
+    expect(announce).toHaveBeenCalledExactlyOnceWith(text)
+  })
+
+  test.each([
+    ['the opt-out key', OPT_OUT_KEY],
+    ['a storage clear', null],
+  ])('another tab changing %s re-reads, silently', (_name, key) => {
+    const preference = storedChoice()
+    const { followOtherTabs, show, announce } = actionsFor(preference)
+    preference.otherTabWrites(true)
+    followOtherTabs({ key })
+    expect(show).toHaveBeenCalledExactlyOnceWith({ state: COUNTING_STATE.OPTED_OUT, saved: true })
+    expect(announce).not.toHaveBeenCalled()
+  })
+
+  test('another tab changing some other key changes nothing', () => {
+    const { followOtherTabs, show } = actionsFor(storedChoice())
+    followOtherTabs({ key: 'aie.something.else' })
+    expect(show).not.toHaveBeenCalled()
   })
 })

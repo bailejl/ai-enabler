@@ -1,10 +1,24 @@
 import catalog from '../src/flow/diagnostics/catalog.json' with { type: 'json' }
 import { HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
-import { COUNT_ENDPOINT, EVENTS } from '../src/shell/usage.js'
+import {
+  COUNT_ENDPOINT,
+  EVENTS,
+  FORCE_SITE_GLOBAL,
+  OPT_OUT_KEY,
+  USAGE_SEND_FAILED,
+} from '../src/shell/usage.js'
 import { test, expect } from './fixtures.js'
 import { cards } from './canvas.js'
 import { helpHeading, helpPagesNav } from './help.js'
-import { announcer, cardLink, projectsRegion, storageProblems } from './home.js'
+import {
+  announcer,
+  cardLink,
+  chooseFileFrom,
+  createProject,
+  importProjectButton,
+  projectsRegion,
+  storageProblems,
+} from './home.js'
 import { FILES_STORE, abortFileWrites, databaseNames, seedProjects } from './store.js'
 import { captureCounts } from './usage.js'
 import {
@@ -24,8 +38,6 @@ import {
 const SENTINEL_PROJECT = 'Acme Secret Plan'
 const SENTINEL_STEPS = ['Zebra Intake', 'Quokka Review']
 const FILE_NOT_JSON = 'FILE_NOT_JSON'
-// Written out: src/shell/usagePreference.js reads `import.meta.env`, which Node does not have.
-const OPT_OUT_KEY = 'aie.usage.optOut'
 const COUNT_HOST = new URL(COUNT_ENDPOINT).host
 const COUNT_PARAMS = new Set(['p', 't', 'e'])
 const PRIVACY_PATH = `/help/${HELP_SLUG.PRIVACY}`
@@ -54,9 +66,10 @@ const collectCountUrls = (page) => {
 }
 
 const pageViews = (counts) => counts.filter(({ e }) => e === undefined).map(({ p }) => p)
-const events = (counts) => counts.filter(({ e }) => e === 'true').map(({ p }) => p)
+// Every event, feature and `problem-` alike.
+const allEvents = (counts) => counts.filter(({ e }) => e === 'true').map(({ p }) => p)
 const expectPageViews = (counts, paths) => expect.poll(() => pageViews(counts)).toEqual(paths)
-const expectEvents = (counts, names) => expect.poll(() => events(counts)).toEqual(names)
+const expectAllEvents = (counts, names) => expect.poll(() => allEvents(counts)).toEqual(names)
 
 // The words of a name or ID that must never appear in a count URL, in any case or encoding.
 const leaksIn = (url, secrets) => {
@@ -68,29 +81,9 @@ const leaksIn = (url, secrets) => {
   )
 }
 
-const newProject = (page) => page.getByRole('button', { name: 'New project' })
-const createDialog = (page) => page.getByRole('dialog', { name: 'New project' })
-const OPENED_PROJECT = /#\/projects\/([0-9a-f-]{36})$/
 const privacyCheckbox = (page) =>
   page.getByRole('checkbox', { name: 'Count the pages, features and problem codes I use' })
 const privacyStatus = (page) => page.locator('#privacy-status')
-const importButton = (page) => page.getByRole('button', { name: 'Import project' })
-
-// Chooses `file` through the button that opens the file chooser.
-const chooseFileFrom = async (page, openChooser, file) => {
-  const chooser = page.waitForEvent('filechooser')
-  await openChooser()
-  await (await chooser).setFiles(file)
-}
-
-const createProject = async (page, name) => {
-  await page.goto('/#/')
-  await newProject(page).click()
-  await createDialog(page).getByLabel('Project name').fill(name)
-  await createDialog(page).getByRole('button', { name: 'Create' }).click()
-  await expect(page).toHaveURL(OPENED_PROJECT)
-  return OPENED_PROJECT.exec(page.url())[1]
-}
 
 // One session through the app: create, add steps, export, re-import, a rejected import twice, and
 // four followed navigations, one of them a rewritten hash. Returns the new project's ID.
@@ -119,7 +112,7 @@ const runSession = async (page) => {
   await page.goto('/#/help/not-a-page')
   await expect(page).toHaveURL(/#\/help$/)
   await page.goto('/#/')
-  await chooseFileFrom(page, () => importButton(page).click(), asUpload('this is not json'))
+  await chooseFileFrom(page, () => importProjectButton(page).click(), asUpload('this is not json'))
   await expect(importStatus(page)).toContainText('Import rejected')
   await page.goto(PRIVACY_HASH)
   await expect(privacyCheckbox(page)).toBeVisible()
@@ -146,23 +139,48 @@ test('a full session sends only fixed paths and names', async ({ page, diagnosti
   await expectPageViews(counts, SESSION_PAGE_VIEWS)
   // The re-import counts once, the rejected file counts once although it was chosen twice, and
   // neither the exported file nor the first import counted as an import.
-  await expectEvents(counts, SESSION_EVENTS)
+  await expectAllEvents(counts, SESSION_EVENTS)
   expect(urls).toHaveLength(counts.length)
 
-  for (const { p, t, e } of counts) {
-    const isAllowed =
-      e === undefined ? COUNT_PATHS.has(p) : EVENT_NAMES.has(p) || PROBLEM_EVENTS.has(p)
-    expect(isAllowed, `${p} is a count path or an event name`).toBe(true)
-    expect(t).toBe(p)
-  }
-  for (const url of urls) {
-    expect([...new URL(url).searchParams.keys()].every((key) => COUNT_PARAMS.has(key))).toBe(true)
-    expect(leaksIn(url, [SENTINEL_PROJECT, ...SENTINEL_STEPS, id])).toEqual([])
-  }
-  // The check finds a leak when there is one.
+  const isAllowed = ({ p, e }) =>
+    e === undefined ? COUNT_PATHS.has(p) : EVENT_NAMES.has(p) || PROBLEM_EVENTS.has(p)
+  expect(counts.filter((count) => !isAllowed(count))).toEqual([])
+  expect(counts.filter(({ p, t }) => t !== p)).toEqual([])
+  const unknownKeys = urls.flatMap((url) =>
+    [...new URL(url).searchParams.keys()].filter((key) => !COUNT_PARAMS.has(key)),
+  )
+  expect(unknownKeys).toEqual([])
+  expect(urls.flatMap((url) => leaksIn(url, [SENTINEL_PROJECT, ...SENTINEL_STEPS, id]))).toEqual([])
+})
+
+test('the leak check finds a name in a count URL', () => {
   expect(leaksIn(`${COUNT_ENDPOINT}?p=/projects/Acme%20Secret%20Plan`, [SENTINEL_PROJECT])).toEqual(
     ['acme secret plan', 'acme%20secret%20plan'],
   )
+})
+
+test('a blocked count leaves one hint record and the app keeps working', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect([USAGE_SEND_FAILED])
+  const counts = await captureCounts(page, { force: true, block: true })
+  const hints = []
+  page.on('console', (message) => {
+    if (message.text().includes(USAGE_SEND_FAILED)) hints.push(message.text())
+  })
+
+  await createProject(page, SENTINEL_PROJECT)
+  await sendEdit(page, [{ name: 'add_step', args: { name: SENTINEL_STEPS[0] } }])
+  await expect(cards(page)).toHaveCount(1)
+  await expectPageViews(counts, ['/', '/projects/:id'])
+  await expectAllEvents(counts, [EVENTS.PROJECT_CREATED])
+  // Three blocked sends, and the failure itself is never counted, so nothing retries.
+  await expect.poll(() => hints.length).toBe(3)
+  await page.goto(`/#/help/${HELP_SLUG.GLOSSARY}`)
+  await expect(helpHeading(page, 'Glossary')).toBeVisible()
+  await expect.poll(() => hints.length).toBe(4)
+  expect(counts.map(({ p }) => p)).not.toContain(`problem-${USAGE_SEND_FAILED}`)
 })
 
 // Every storage key and cookie the page holds, with the IndexedDB databases the project store
@@ -193,7 +211,7 @@ test('no cookie, and the opt-out is the only storage key counting adds', async (
 
   const counts = await captureCounts(page, { force: true })
   await runSession(page)
-  await expectEvents(counts, SESSION_EVENTS)
+  await expectAllEvents(counts, SESSION_EVENTS)
   const withCountingOn = await holdings(page)
   expect(withCountingOn).toEqual(withCountingOff)
   expect(withCountingOn.cookies).toEqual([])
@@ -218,12 +236,12 @@ test('the dev server without the force flag sends nothing', async ({ page, diagn
 
   // The same page counts once the flag is on, so the silence above was the missing flag, not a
   // route that cannot see a request.
-  await page.evaluate(() => {
-    globalThis.__AIE_USAGE_FORCE_SITE__ = true
-  })
+  await page.evaluate((name) => {
+    globalThis[name] = true
+  }, FORCE_SITE_GLOBAL)
   await page.goto(`/#/help/${HELP_SLUG.GLOSSARY}`)
   await expectPageViews(counts, [`/help/${HELP_SLUG.GLOSSARY}`])
-  expect(events(counts)).toEqual([])
+  expect(allEvents(counts)).toEqual([])
 })
 
 // Records the text of the page's live region after every change, so a clear and a set both count.
@@ -283,7 +301,7 @@ test('opting out with the keyboard sends nothing more, keeps focus, and lasts', 
   await helpPagesNav(page).getByRole('link', { name: 'Glossary' }).click()
   await expect(helpHeading(page, 'Glossary')).toBeVisible()
   await expectPageViews(counts, [PRIVACY_PATH, `/help/${HELP_SLUG.GLOSSARY}`])
-  expect(events(counts)).toEqual([])
+  expect(allEvents(counts)).toEqual([])
 })
 
 test('a change in another tab shows on an open Privacy page', async ({
