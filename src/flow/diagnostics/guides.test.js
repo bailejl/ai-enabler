@@ -35,6 +35,7 @@ const NO_TOOL_CODES = [
   'STORE_TAB_OUTDATED',
   'STORE_CHANGED_ELSEWHERE',
   'STORE_DELETED_ELSEWHERE',
+  'USAGE_SEND_FAILED',
 ]
 
 // The three codes project types add.
