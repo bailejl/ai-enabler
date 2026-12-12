@@ -154,25 +154,33 @@ test.describe('the type badge', () => {
     await expect(cardFor(page, 'Invoices')).toContainText('Invoices, Office')
   })
 
-  test('a long name wraps without hiding the header badge on a 320-pixel screen', async ({
-    page,
-  }) => {
-    await page.setViewportSize(NARROW_VIEWPORT)
+  test.describe('a long name on a 320-pixel screen', () => {
     const longName = 'W'.repeat(LONG_NAME_LENGTH)
-    await createProject(page, longName, 'Office')
-    await waitForMapHeadingFocus(page)
-    await expect(typeBadge(page, 'Office')).toBeInViewport({ ratio: 1 })
-    await expect(exportButton(page)).toBeInViewport({ ratio: 1 })
-    // The name wraps onto its own lines rather than cutting to a stub.
-    await expect(projectName(page)).toHaveText(longName)
-    await expect(projectName(page)).toBeInViewport({ ratio: 1 })
-    await expect.poll(() => isClipped(projectName(page))).toBe(false)
-    // The type label sits on the wrapped name's first line.
-    const [nameBox, badgeBox] = await Promise.all([
-      projectName(page).boundingBox(),
-      typeBadge(page, 'Office').boundingBox(),
-    ])
-    expect(Math.abs(badgeBox.y - nameBox.y)).toBeLessThan(badgeBox.height)
+
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize(NARROW_VIEWPORT)
+      await createProject(page, longName, 'Office')
+      await waitForMapHeadingFocus(page)
+    })
+
+    test('leaves the type badge and Export in view', async ({ page }) => {
+      await expect(typeBadge(page, 'Office')).toBeInViewport({ ratio: 1 })
+      await expect(exportButton(page)).toBeInViewport({ ratio: 1 })
+    })
+
+    test('wraps onto its own lines rather than cutting to a stub', async ({ page }) => {
+      await expect(projectName(page)).toHaveText(longName)
+      await expect(projectName(page)).toBeInViewport({ ratio: 1 })
+      await expect.poll(() => isClipped(projectName(page))).toBe(false)
+    })
+
+    test("puts the type badge on the wrapped name's first line", async ({ page }) => {
+      const [nameBox, badgeBox] = await Promise.all([
+        projectName(page).boundingBox(),
+        typeBadge(page, 'Office').boundingBox(),
+      ])
+      expect(Math.abs(badgeBox.y - nameBox.y)).toBeLessThan(badgeBox.height)
+    })
   })
 
   // 799 is the widest screen with the narrow header.

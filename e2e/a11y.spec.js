@@ -25,8 +25,10 @@ import {
   openBadgesView,
   openStarterView,
   replaceQuestion,
+  starterRecordAs,
   waitForMapHeadingFocus,
 } from './views.js'
+import { seedProjects } from './store.js'
 
 const MULTI_SELECT_KEY = 'ControlOrMeta'
 const MIN_NON_TEXT_CONTRAST = 3
@@ -434,6 +436,25 @@ test.describe('the page reflows at 320 pixels', () => {
 
   test('opening a project leaves the page at its top with the header in view', async ({ page }) => {
     await openStarterView(page)
+    await waitForMapHeadingFocus(page)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 })
+  })
+
+  test('opening a project from a scrolled homepage starts the page at its top', async ({
+    page,
+  }) => {
+    const names = Array.from({ length: 12 }, (_, index) => `Project ${index + 1}`)
+    await page.goto('/#/')
+    await seedProjects(
+      page,
+      await Promise.all(names.map((name, index) => starterRecordAs(`p${index + 1}`, { name }))),
+    )
+    await page.reload()
+    const lastCard = page.getByRole('region', { name: 'Projects' }).getByRole('link').last()
+    await lastCard.scrollIntoViewIfNeeded()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await lastCard.click()
     await waitForMapHeadingFocus(page)
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
     await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 })
