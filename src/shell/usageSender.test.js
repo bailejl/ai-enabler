@@ -66,6 +66,29 @@ describe('counting a page', () => {
     ])
   })
 
+  test('a problem page sends its catalog code as the path', () => {
+    const { countPage, send } = senderWith({ readPreference: alwaysOn })
+    countPage({ name: ROUTE.HELP, slug: 'problems', code: 'CONN_LOOP' })
+    expect(new URL(send.mock.calls[0][0]).searchParams.get('p')).toBe('/help/problems/CONN_LOOP')
+  })
+
+  test("a problem page's code is checked against the sender's own catalog", () => {
+    const send = vi.fn(() => Promise.resolve())
+    const catalog = { ACME_ONLY: { code: 'ACME_ONLY' } }
+    const { countPage } = createUsageSender({
+      send,
+      report: vi.fn(),
+      readPreference: alwaysOn,
+      catalog,
+    })
+    countPage({ name: ROUTE.HELP, slug: 'problems', code: 'ACME_ONLY' })
+    countPage({ name: ROUTE.HELP, slug: 'problems', code: 'CONN_LOOP' })
+    expect(send.mock.calls.map(([url]) => new URL(url).searchParams.get('p'))).toEqual([
+      '/help/problems/ACME_ONLY',
+      '/help/problems',
+    ])
+  })
+
   test('answers nothing', () => {
     const { countPage } = senderWith({ readPreference: alwaysOn })
     expect(countPage(helpGlossary)).toBeUndefined()

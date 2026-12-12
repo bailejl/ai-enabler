@@ -627,7 +627,7 @@ Feature: An AI agent can read the diagnostics
 **Depends-on:** 5, 6
 **Files:** `CHANGELOG.md`, `plans/access-export-docs.md`
 
-**Behavior:** N14 had not merged at Step 0.1, so the hand-off scenario is kept and the counting scenario is dropped.
+**Behavior:** N14 had not merged at Step 0.1, so the hand-off scenario is kept and the counting scenario is dropped. PR B then merged first (#74), so N14 wires the usage when it merges: it already wires `diagnostics-copied` and adds `USAGE_SEND_FAILED`, maps the problem routes to `problemCountPath` in `toCountPath(route, catalog)`, and adds a `USAGE` group ("Usage") to `groupProblems`.
 
 ```gherkin
 Feature: D3 is counted and recorded
@@ -646,7 +646,7 @@ Feature: D3 is counted and recorded
 #### Step 7.1: Usage per N14 state
 
 **Complexity**: standard
-**IMPLEMENT**: Not merged (Step 0.1). N14's spec lives only on `feat/goatcounter`; it already names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (sent once per successful copy) at `a83939a`, and says whichever of N14 and D3 merges second wires them in. D3 records the hand-off in Risks and does not create `docs/specs/goatcounter.md` (decided 2026-12-06).
+**IMPLEMENT**: Not merged (Step 0.1). N14's spec lives only on `feat/goatcounter`; it already names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (sent once per successful copy) at `a83939a`, and says whichever of N14 and D3 merges second wires them in. D3 records the hand-off in Risks and does not create `docs/specs/goatcounter.md` (decided 2026-12-06). PR B merged first, so N14 (`feat/goatcounter-spec`) does the wiring: problem routes through `problemCountPath`, and the `USAGE` group in `groupProblems`; PR B adds no usage code.
 **TEST**: Read N14's spec at `feat/goatcounter` `a83939a` for both names.
 **REFACTOR**: None needed.
 **Files**: `plans/access-export-docs.md`
