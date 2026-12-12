@@ -24,6 +24,7 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
   'glossary',
   'troubleshooting',
   'report-a-problem',
+  'privacy',
   'whats-new',
 ])
 
@@ -43,6 +44,7 @@ export const HELP_SLUG = Object.freeze({
   GLOSSARY: 'glossary',
   TROUBLESHOOTING: 'troubleshooting',
   REPORT_A_PROBLEM: 'report-a-problem',
+  PRIVACY: 'privacy',
   WHATS_NEW: 'whats-new',
 })
 
@@ -120,6 +122,12 @@ export const HELP_PAGES = Object.freeze([
     title: 'Report a problem',
     summary:
       'Copy or download the diagnostics recorded since this page loaded, then open a new issue.',
+    group: 'About',
+  }),
+  toPage({
+    slug: HELP_SLUG.PRIVACY,
+    title: 'Privacy',
+    summary: 'What AI Enabler counts, and how to turn it off.',
     group: 'About',
   }),
   toPage({

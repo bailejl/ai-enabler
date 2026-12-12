@@ -6,6 +6,7 @@ import {
   readUsageStatus,
   writeOptOut,
 } from '../usagePreference.js'
+import { COUNTING_STATE } from '../usage.js'
 import HelpLink from './HelpLink.jsx'
 import { HELP_SLUG } from './pages.js'
 import { privacyView } from './privacyView.js'
@@ -14,10 +15,16 @@ export const GOATCOUNTER_PRIVACY_URL = 'https://www.goatcounter.com/help/privacy
 
 const STATUS_ID = 'privacy-status'
 
+// Where there is no browser page (a render outside a browser), nothing is counted.
+const NO_PAGE_STATUS = Object.freeze({ state: COUNTING_STATE.SITE_OFF, saved: true })
+
 // The page's view of the stored choice: the counting status, plus the stored choice itself, which
 // a page off the production site still shows. Storage is read on every call.
 const BROWSER_PREFERENCE = Object.freeze({
-  read: () => ({ ...readUsageStatus(), optedOut: readOptOut(browserStorage()) }),
+  read: () =>
+    globalThis.location
+      ? { ...readUsageStatus(), optedOut: readOptOut(browserStorage()) }
+      : NO_PAGE_STATUS,
   write: (optedOut) => writeOptOut(browserStorage(), optedOut),
 })
 

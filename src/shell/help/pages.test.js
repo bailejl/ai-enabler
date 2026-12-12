@@ -22,6 +22,7 @@ const SPEC_SLUGS = [
   'glossary',
   'troubleshooting',
   'report-a-problem',
+  'privacy',
   'whats-new',
 ]
 const SLUGS = HELP_PAGES.map(({ slug }) => slug)
@@ -115,6 +116,24 @@ describe('the Report a problem page', () => {
       skills: [],
     })
     expect(SLUGS.indexOf('report-a-problem')).toBe(SLUGS.indexOf('troubleshooting') + 1)
+  })
+})
+
+describe('the Privacy page', () => {
+  test('is "Privacy" under About, after Report a problem and before What\'s new, with no skills', () => {
+    expect(helpPage('privacy')).toMatchObject({
+      title: 'Privacy',
+      summary: 'What AI Enabler counts, and how to turn it off.',
+      group: 'About',
+      skills: [],
+    })
+    expect(SLUGS.indexOf('privacy')).toBe(SLUGS.indexOf('report-a-problem') + 1)
+    expect(SLUGS.indexOf('privacy')).toBe(SLUGS.indexOf('whats-new') - 1)
+    expect(helpTitle(helpPage('privacy'))).toBe('Privacy · Help')
+  })
+
+  test('resolves from #/help/privacy', () => {
+    expect(resolveHelpPath(['privacy'])).toEqual({ page: helpPage('privacy') })
   })
 })
 

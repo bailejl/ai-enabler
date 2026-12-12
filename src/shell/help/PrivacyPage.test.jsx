@@ -105,4 +105,9 @@ describe('PrivacyPage', () => {
     expect(/<input[^>]*disabled=""/.test(page)).toBe(disabled)
     expect(page).toContain(escaped(text))
   })
+
+  test('with no browser page to read, renders as not active', () => {
+    const page = renderToStaticMarkup(<PrivacyPage announce={() => {}} />)
+    expect(page).toContain('Counting is not active on this copy of the app.')
+  })
 })

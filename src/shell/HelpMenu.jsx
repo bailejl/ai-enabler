@@ -8,6 +8,7 @@ const MENU_PAGES = [
   HELP_SLUG.GLOSSARY,
   HELP_SLUG.AI_TOOLS,
   HELP_SLUG.REPORT_A_PROBLEM,
+  HELP_SLUG.PRIVACY,
 ]
 
 const MENU_LINKS = Object.freeze([
@@ -16,7 +17,7 @@ const MENU_LINKS = Object.freeze([
 ])
 
 /**
- * The project route's left Help navigation: links to the help index and five help pages. On the
+ * The project route's left Help navigation: links to the help index and six help pages. On the
  * project route, `onLinkClick` is the leave guard's `guardLink`.
  * @param {{ onLinkClick?: (event: Event) => void }} props
  */
