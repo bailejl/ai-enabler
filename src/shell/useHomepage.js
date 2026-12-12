@@ -17,6 +17,8 @@ import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { report } from './diagnostics.js'
 import { downloadTextFile } from './download.js'
 import { STORE_STATUS, useStore } from './StoreProvider.jsx'
+import { EVENTS } from './usage.js'
+import { countEvent } from './usageSender.js'
 import { readImport, useImportFlow } from './useImportFlow.js'
 
 /**
@@ -112,8 +114,10 @@ export const useHomepage = ({ announce }) => {
   const create = useCallback(
     async (name) => {
       const created = await library.create(name, latestState.current.dialog.projectType)
-      if (created.ok) window.location.hash = projectHref(created.project.project.id)
-      else dispatch({ type: HOME_EVENT.nameRefused, problems: created.problems })
+      if (created.ok) {
+        countEvent(EVENTS.PROJECT_CREATED)
+        window.location.hash = projectHref(created.project.project.id)
+      } else dispatch({ type: HOME_EVENT.nameRefused, problems: created.problems })
     },
     [library, dispatch],
   )
@@ -161,6 +165,7 @@ export const useHomepage = ({ announce }) => {
       const exported = await library.exportFile(id)
       if (!exported.ok) return failed(id, exported.problems)
       downloadTextFile(exported.fileName, exported.text)
+      countEvent(EVENTS.PROJECT_EXPORTED)
       dispatch({ type: HOME_EVENT.actionSucceeded })
       announce(actionAnnouncement('Exported', exported.fileName))
     },
@@ -249,6 +254,7 @@ export const useHomepage = ({ announce }) => {
       })
       resetImport()
       dispatch({ type: HOME_EVENT.imported, id: imported.project.project.id, text })
+      countEvent(EVENTS.PROJECT_IMPORTED)
       announce(text)
     },
     [library, reload, dispatch, announce, resetImport],

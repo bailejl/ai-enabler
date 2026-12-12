@@ -5,6 +5,8 @@ import { SAVE_MODE } from '../flow/projectStore.js'
 import { typeOf } from '../flow/projectType.js'
 import { notSavedAnnouncement } from '../flow/storeStatus.js'
 import { downloadTextFile } from './download.js'
+import { EVENTS } from './usage.js'
+import { countEvent } from './usageSender.js'
 import { useCanvasEdits } from './useCanvasEdits.js'
 import { useImportFlow } from './useImportFlow.js'
 
@@ -71,6 +73,7 @@ export const useProject = ({
   const exportProject = useCallback(async () => {
     const { fileName, text } = await toExportDownload(latestProject.current, new Date())
     downloadTextFile(fileName, text)
+    countEvent(EVENTS.PROJECT_EXPORTED)
     return fileName
   }, [])
   return {

@@ -3,8 +3,20 @@ import { COPY_LABEL, DOWNLOAD_LABEL } from '../src/flow/diagnostics/copyDiagnost
 import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { EVENTS } from '../src/shell/usage.js'
 import { openHelp } from './help.js'
+import { announcer, cardLink, chooseAction } from './home.js'
+import { FILES_STORE, abortFileWrites, seedProjects } from './store.js'
 import { captureCounts } from './usage.js'
-import { asUpload, chooseFile, importStatus, openStarterProject } from './views.js'
+import {
+  asUpload,
+  chooseFile,
+  confirmDialog,
+  exportProjectFile,
+  importAndConfirm,
+  importStatus,
+  openStarterProject,
+  replaceQuestion,
+  starterRecordAs,
+} from './views.js'
 
 const FEATURE_EVENT_NAMES = new Set(Object.values(EVENTS))
 
@@ -108,4 +120,119 @@ test.describe('copy events', () => {
     await expect(copyBlock(page, INSTALL_BUTTON)).toContainText(COPIED_TEXT)
     await expectEvents(counts, [EVENTS.DIAGNOSTICS_COPIED, EVENTS.SKILL_INSTALL_CLICKED])
   })
+})
+
+const newProject = (page) => page.getByRole('button', { name: 'New project' })
+const createDialog = (page) => page.getByRole('dialog', { name: 'New project' })
+const createButton = (page) => createDialog(page).getByRole('button', { name: 'Create' })
+const OPENED_PROJECT = /#\/projects\/[0-9a-f-]{36}$/
+
+// Opens the New project dialog on the homepage and fills the name and (when given) the type.
+const fillCreateDialog = async (page, name, type) => {
+  await page.goto('/#/')
+  await newProject(page).click()
+  await createDialog(page).getByLabel('Project name').fill(name)
+  if (type) await createDialog(page).getByRole('radio', { name: type, exact: true }).check()
+}
+
+test('a create counts once per project type, and a refused write counts nothing', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['STORE_WRITE_FAILED'])
+  await page.addInitScript(abortFileWrites, FILES_STORE)
+  const counts = await captureCounts(page, { force: true })
+
+  await fillCreateDialog(page, 'Checkout', 'Software')
+  await createButton(page).click()
+  await expect(createDialog(page)).toContainText('This change could not be saved in this browser.')
+
+  // With writes allowed, the same dialog creates; one event means the refused create did not count.
+  await page.evaluate(() => {
+    window.allowFileWrites = true
+  })
+  await createButton(page).click()
+  await expect(page).toHaveURL(OPENED_PROJECT)
+  await expectEvents(counts, [EVENTS.PROJECT_CREATED])
+
+  await fillCreateDialog(page, 'Invoices', 'Office')
+  await createButton(page).click()
+  await expect(page).toHaveURL(OPENED_PROJECT)
+  await expectEvents(counts, [EVENTS.PROJECT_CREATED, EVENTS.PROJECT_CREATED])
+})
+
+test('imports and exports count once from each entry; a rejected or cancelled import counts none', async ({
+  page,
+  diagnostics,
+}) => {
+  diagnostics.expect(['FILE_NOT_JSON'])
+  const counts = await captureCounts(page, { force: true })
+  await page.goto('/#/')
+  await seedProjects(page, [await starterRecordAs('p1', { name: 'Checkout' })])
+  await page.reload()
+  // The starter file under `id` and `name`, as a file to choose.
+  const starterFile = async (id, name) => asUpload((await starterRecordAs(id, { name })).text)
+  const chooseFileFrom = async (page, openChooser, file) => {
+    const chooser = page.waitForEvent('filechooser')
+    await openChooser()
+    await (await chooser).setFiles(file)
+  }
+  const importOnHome = (file) =>
+    chooseFileFrom(page, () => page.getByRole('button', { name: 'Import project' }).click(), file)
+
+  // The homepage import.
+  await importOnHome(await starterFile('abc', 'Payments'))
+  await expect(announcer(page)).toHaveText('Imported Payments, 6 steps')
+  await expectEvents(counts, [EVENTS.PROJECT_IMPORTED])
+
+  // A file that is not JSON is rejected; the next exact list shows it counted nothing.
+  await importOnHome(asUpload('this is not json'))
+  await expect(importStatus(page)).toContainText('Import rejected')
+
+  // A card's Replace from file.
+  await chooseFileFrom(
+    page,
+    () => chooseAction(page, 'Checkout', 'Replace from file'),
+    await starterFile('file-id', 'Fulfilment'),
+  )
+  await expect(confirmDialog(page)).toHaveAccessibleName('Replace Checkout with Fulfilment?')
+  await confirmDialog(page).getByRole('button', { name: 'Replace map' }).click()
+  await expect(cardLink(page, 'Fulfilment')).toBeVisible()
+  await expectEvents(counts, [EVENTS.PROJECT_IMPORTED, EVENTS.PROJECT_IMPORTED])
+
+  // A card's Export.
+  const cardDownload = page.waitForEvent('download')
+  await chooseAction(page, 'Fulfilment', 'Export')
+  await cardDownload
+  await expectEvents(counts, [
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_EXPORTED,
+  ])
+
+  // The open project's import: cancelled first, then confirmed.
+  await cardLink(page, 'Fulfilment').click()
+  await expect(page.getByRole('banner')).toContainText('Fulfilment')
+  const incoming = await starterFile('file-id', 'Shipping')
+  await chooseFile(page, incoming)
+  await expect(confirmDialog(page)).toHaveAccessibleName(replaceQuestion('Shipping', 'Fulfilment'))
+  await confirmDialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(confirmDialog(page)).toHaveCount(0)
+  await importAndConfirm(page, incoming, replaceQuestion('Shipping', 'Fulfilment'))
+  await expectEvents(counts, [
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_EXPORTED,
+    EVENTS.PROJECT_IMPORTED,
+  ])
+
+  // The open project's Export.
+  await exportProjectFile(page)
+  await expectEvents(counts, [
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_EXPORTED,
+    EVENTS.PROJECT_IMPORTED,
+    EVENTS.PROJECT_EXPORTED,
+  ])
 })
