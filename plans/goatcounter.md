@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-12
 **Branch**: feat/goatcounter-spec
-**Status**: draft
+**Status**: approved (2026-12-12, by the user: all five recommendations accepted — feature events tested end to end; user checks GoatCounter dashboard counts after the first deploy; keep the ad-blocker USAGE_SEND_FAILED record; no first-visit notice; problem events may move to a follow-up PR)
 **Examination**: not-applicable
 **Examination reason**: standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR
 **Gherkin persistence**: plan-file-only
