@@ -12,6 +12,7 @@ import {
   buildCount,
   countUrl,
   countingStatus,
+  createProblemTracker,
   problemCountPath,
   problemEvent,
   toCountPath,
@@ -321,5 +322,35 @@ describe('countingStatus', () => {
 
   test('the kill switch turns counting off even with the force flag', () => {
     expect(status({ ...LOCALHOST, forceSite: true, enabled: false })).toBe(COUNTING_STATE.SITE_OFF)
+  })
+})
+
+describe('createProblemTracker', () => {
+  test('a code not yet marked should be sent', () => {
+    expect(createProblemTracker().shouldSend('CONN_LOOP')).toBe(true)
+  })
+
+  test('a marked code should not be sent again', () => {
+    const tracker = createProblemTracker()
+    tracker.markSent('CONN_LOOP')
+    expect(tracker.shouldSend('CONN_LOOP')).toBe(false)
+  })
+
+  test('marking one code leaves another code to be sent', () => {
+    const tracker = createProblemTracker()
+    tracker.markSent('CONN_LOOP')
+    expect(tracker.shouldSend('FILE_NOT_JSON')).toBe(true)
+  })
+
+  test('a code checked but not marked can still be sent later', () => {
+    const tracker = createProblemTracker()
+    tracker.shouldSend('CONN_LOOP')
+    expect(tracker.shouldSend('CONN_LOOP')).toBe(true)
+  })
+
+  test('a new tracker, as after a reload, sends a code the old one marked', () => {
+    const before = createProblemTracker()
+    before.markSent('CONN_LOOP')
+    expect(createProblemTracker().shouldSend('CONN_LOOP')).toBe(true)
   })
 })

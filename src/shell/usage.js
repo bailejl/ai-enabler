@@ -131,3 +131,18 @@ export const countingStatus = ({
   if (gpc === true || dnt === '1') return COUNTING_STATE.BROWSER_OFF
   return optedOut ? COUNTING_STATE.OPTED_OUT : COUNTING_STATE.ON
 }
+
+/**
+ * Remembers which problem codes were counted in this page load. A code is spent only when the
+ * caller marks it, after handing its event to the sender with counting on, so a code recorded
+ * while counting is off can still count later. A new tracker (a reload) forgets every code.
+ */
+export const createProblemTracker = () => {
+  const sent = new Set()
+  return {
+    shouldSend: (code) => !sent.has(code),
+    markSent: (code) => {
+      sent.add(code)
+    },
+  }
+}
