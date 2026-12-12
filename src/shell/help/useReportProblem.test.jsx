@@ -11,21 +11,21 @@ const EMPTY_TEXT =
   'No problems recorded since this page loaded. Reproduce the problem, then come back here.'
 
 // Fakes for the five deps. `report` appends a line to the records, as the real sink does.
-// `writeResults` is what successive writes answer; the last one repeats.
-const setup = ({ lines = [], writeResults = ['copied'] } = {}) => {
+// `copyResults` is what successive copies answer; the last one repeats.
+const setup = ({ lines = [], copyResults = ['copied'] } = {}) => {
   const kept = [...lines]
   const written = []
   const reported = []
   const downloads = []
-  const results = [...writeResults]
+  const results = [...copyResults]
   const deps = {
     records: () => [...kept],
     session: SESSION,
-    writeText: async (text) => {
+    copyText: async (text) => {
       written.push(text)
       return results.length > 1 ? results.shift() : results[0]
     },
-    download: (fileName, text, mimeType) => downloads.push({ fileName, text, mimeType }),
+    downloadFile: (fileName, text, mimeType) => downloads.push({ fileName, text, mimeType }),
     report: (problem) => {
       reported.push(problem)
       kept.push(BLOCKED_LINE)
@@ -76,13 +76,13 @@ describe('createReportActions copy', () => {
   })
 
   test('a refused copy answers the failure text and reports one APP_CLIPBOARD_BLOCKED', async () => {
-    const { actions, reported } = setup({ lines: [LINE_A], writeResults: ['failed'] })
+    const { actions, reported } = setup({ lines: [LINE_A], copyResults: ['failed'] })
     expect(await actions.copy()).toEqual({ text: REFUSED_TEXT })
     expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
   })
 
   test('two refused presses report two blocks and each gets its own status object', async () => {
-    const { actions, reported } = setup({ lines: [LINE_A], writeResults: ['failed'] })
+    const { actions, reported } = setup({ lines: [LINE_A], copyResults: ['failed'] })
     const first = await actions.copy()
     const second = await actions.copy()
     expect(reported).toHaveLength(2)
@@ -94,7 +94,7 @@ describe('createReportActions copy', () => {
   test('the block record is in the next copy, so its count and text include it', async () => {
     const { actions, written, deps } = setup({
       lines: [LINE_A],
-      writeResults: ['failed', 'copied'],
+      copyResults: ['failed', 'copied'],
     })
     await actions.copy()
     const second = await actions.copy()
@@ -103,22 +103,59 @@ describe('createReportActions copy', () => {
     expect(second).toEqual({ text: 'Copied 2 diagnostics' })
   })
 
-  test('an overtaken press gives no status, and its refusal is still reported', async () => {
+  // Copies whose writes wait until the test answers them; the records grow by one line per press.
+  const slowSetup = () => {
     const answers = []
-    const { deps, reported } = setup({ lines: [LINE_A] })
+    const texts = []
+    const pressLines = [[LINE_A], [LINE_A, LINE_B]]
+    const { deps, reported } = setup()
     const slow = createReportActions({
       ...deps,
-      writeText: () => new Promise((resolve) => answers.push(resolve)),
+      records: () => pressLines.shift() ?? [],
+      copyText: (text) => {
+        texts.push(text)
+        return new Promise((resolve) => answers.push(resolve))
+      },
     })
+    return { slow, answers, texts, reported }
+  }
+
+  test('each press writes at once, without waiting for an earlier write', () => {
+    const { slow, texts } = slowSetup()
+    slow.copy()
+    slow.copy()
+    expect(texts).toEqual([`${LINE_A}\n`, `${LINE_A}\n${LINE_B}\n`])
+  })
+
+  test('an overtaken press gives no status, and its refusal is still reported', async () => {
+    const { slow, answers, reported } = slowSetup()
     const first = slow.copy()
     const second = slow.copy()
     answers[1]('copied')
     const latest = await second
     answers[0]('failed')
     const overtaken = await first
-    expect(latest).toEqual({ text: 'Copied 1 diagnostic' })
+    expect(latest).toEqual({ text: 'Copied 2 diagnostics' })
     expect(overtaken).toBeUndefined()
     expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
+  })
+
+  test('a write that rejects counts as a failed copy', async () => {
+    const { deps, reported } = setup({ lines: [LINE_A] })
+    const actions = createReportActions({
+      ...deps,
+      copyText: () => Promise.reject(new Error('denied')),
+    })
+    expect(await actions.copy()).toEqual({ text: REFUSED_TEXT })
+    expect(reported).toEqual([{ code: 'APP_CLIPBOARD_BLOCKED' }])
+  })
+
+  test('a download overtakes a copy still waiting, so the copy gives no status', async () => {
+    const { slow, answers } = slowSetup()
+    const copy = slow.copy()
+    expect(slow.download()).toEqual({ text: 'Download started: 2 diagnostics' })
+    answers[0]('copied')
+    expect(await copy).toBeUndefined()
   })
 })
 
@@ -148,7 +185,7 @@ describe('nextView', () => {
 describe('createReportActions download', () => {
   test('saves aie-diagnostics-<session>.jsonl with the JSONL text as application/x-ndjson', () => {
     const { actions, downloads } = setup({ lines: [LINE_A, LINE_B] })
-    actions.download()
+    expect(actions.download()).toEqual({ text: 'Download started: 2 diagnostics' })
     expect(downloads).toEqual([
       {
         fileName: `aie-diagnostics-${SESSION}.jsonl`,
@@ -159,7 +196,7 @@ describe('createReportActions download', () => {
   })
 
   test('after a refused copy the file ends with the APP_CLIPBOARD_BLOCKED record', async () => {
-    const { actions, downloads } = setup({ lines: [LINE_A], writeResults: ['failed'] })
+    const { actions, downloads } = setup({ lines: [LINE_A], copyResults: ['failed'] })
     await actions.copy()
     actions.download()
     expect(downloads[0].text).toBe(`${LINE_A}\n${BLOCKED_LINE}\n`)

@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures.js'
 import { COPY_LABEL, DOWNLOAD_LABEL } from '../src/flow/diagnostics/copyDiagnostics.js'
+import { MAX_RECORDS_PER_WINDOW, RATE_WINDOW_MS } from '../src/flow/diagnostics/rateLimit.js'
 import { parseRecord } from '../src/flow/diagnostics/record.js'
 import { HELP_SLUG } from '../src/shell/help/pages.js'
 import { scan } from './axe.js'
 import { flushConsole, recordsIn, waitForRecords } from './console.js'
 import { openHelp } from './help.js'
+import {
+  expectEveryLinkAndButtonInPageOrder,
+  expectNoHorizontalScroll,
+  recordOutsideRequests,
+} from './shellChecks.js'
 import {
   asUpload,
   chooseFile,
@@ -23,18 +29,22 @@ const REFUSED_TEXT = 'Copy did not work. Use "Download diagnostics" instead.'
 const NOT_JSON_TEXT = 'This file is not valid JSON.'
 const NEW_ISSUE_URL = 'https://github.com/bailejl/ai-enabler/issues/new'
 const MARKER = 'ZZMARKERZZ'
-const BLOCKED = 'APP_CLIPBOARD_BLOCKED'
+const BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
 const KEPT_RECORD_COUNT = 200
-const MIN_FOCUS_OUTLINE_PX = 2
 const NARROW_VIEWPORT = { width: 320, height: 640 }
 
-// The sink writes at most five records of a code a minute, so the 201-problem test imports files
-// that write five records of each of three codes, with the clock a minute on between imports. Its
-// first record is a different code, so the record that must drop is unlike every other.
-const RATE_LIMIT_WINDOW_MS = 61_000
+// The sink writes at most MAX_RECORDS_PER_WINDOW records of a code per window, so the 201-problem
+// test imports files that write that many records of each of three codes, with the clock a window
+// and a second on between imports. Its first record is a different code, so the record that must
+// drop is unlike every other.
+const CLOCK_STEP_MS = RATE_WINDOW_MS + 1_000
 const BULK_CODES = ['STEP_POSITION_MISSING', 'STEP_COUNT_INVALID', 'STEP_ID_MISSING']
-const FULL_BULK = { noPosition: 5, badTime: 5, noId: 5 }
-const LAST_BULK = { noPosition: 5, badTime: 0, noId: 0 }
+const FULL_BULK = {
+  noPosition: MAX_RECORDS_PER_WINDOW,
+  badTime: MAX_RECORDS_PER_WINDOW,
+  noId: MAX_RECORDS_PER_WINDOW,
+}
+const LAST_BULK = { noPosition: MAX_RECORDS_PER_WINDOW, badTime: 0, noId: 0 }
 const RECORDS_PER_FULL_IMPORT = Object.values(FULL_BULK).reduce((sum, count) => sum + count, 0)
 // One more than the sink keeps, so the first record drops: the one rejected import, the full
 // imports, then the last import.
@@ -57,7 +67,7 @@ const toJsonl = (lines) => lines.map((line) => `${line}\n`).join('')
 const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 const clipboardLines = async (page) => (await readClipboard(page)).split('\n').slice(0, -1)
 const blockedRecords = (messages) =>
-  recordsIn(messages).filter(({ record }) => record.code === BLOCKED)
+  recordsIn(messages).filter(({ record }) => record.code === BLOCKED_CODE)
 
 // A file with `noPosition` steps with no position, `badTime` with a bad process time and `noId`
 // with no id. Each problem is one record, up to the rate limit.
@@ -95,6 +105,23 @@ const openReportAfterRejectedImport = async (page) => {
   await expect(importStatus(page)).toContainText(NOT_JSON_TEXT)
   await openReportPage(page)
   await expect(countLine(page)).toHaveText('1 diagnostic ready')
+}
+
+// Starts counting the times the live region goes from some other text to `text`, and returns a
+// function that reads the count.
+const watchAnnouncements = async (page, text) => {
+  await page.evaluate((announcement) => {
+    window.announcementCount = 0
+    let previous = ''
+    new MutationObserver(() => {
+      const current = [...document.querySelectorAll('[role="status"]')]
+        .map((region) => region.textContent)
+        .join('')
+      if (current === announcement && previous !== announcement) window.announcementCount += 1
+      previous = current
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  }, text)
+  return () => page.evaluate(() => window.announcementCount)
 }
 
 const refuseWrites = () => {
@@ -158,7 +185,7 @@ test.describe('Copy diagnostics', () => {
     await page.clock.install()
     await openStarterProject(page)
     const importFile = async (file) => {
-      await page.clock.fastForward(RATE_LIMIT_WINDOW_MS)
+      await page.clock.fastForward(CLOCK_STEP_MS)
       await chooseFile(page, asUpload(file))
       await importStatus(page).getByRole('button', { name: 'Dismiss' }).click()
     }
@@ -214,19 +241,19 @@ test('the page says what the records hold, the three steps and the new-issue lin
   await expect(issue).toHaveAttribute('rel', 'noopener noreferrer')
 })
 
-const UNAVAILABLE_CLIPBOARDS = [
+const CLIPBOARD_FAILURES = [
   ['the clipboard write is refused', refuseWrites],
   ['the browser has no clipboard API', removeClipboard],
 ]
 
 test.describe('the clipboard is not available', () => {
-  for (const [clipboard, breakClipboard] of UNAVAILABLE_CLIPBOARDS) {
-    test(`says so and records one warning when ${clipboard}`, async ({
+  for (const [situation, breakClipboard] of CLIPBOARD_FAILURES) {
+    test(`says so and records one warning when ${situation}`, async ({
       page,
       capture,
       diagnostics,
     }) => {
-      diagnostics.expect(['FILE_NOT_JSON', BLOCKED])
+      diagnostics.expect(['FILE_NOT_JSON', BLOCKED_CODE])
       await page.addInitScript(breakClipboard)
       await openReportAfterRejectedImport(page)
 
@@ -248,21 +275,10 @@ test.describe('the clipboard is not available', () => {
     capture,
     diagnostics,
   }) => {
-    diagnostics.expect(['FILE_NOT_JSON', BLOCKED])
+    diagnostics.expect(['FILE_NOT_JSON', BLOCKED_CODE])
     await page.addInitScript(refuseWrites)
     await openReportAfterRejectedImport(page)
-    // Counts the times the live region goes from some other text to the failure text.
-    await page.evaluate((failure) => {
-      window.failureAnnouncements = 0
-      let previous = ''
-      new MutationObserver(() => {
-        const current = [...document.querySelectorAll('[role="status"]')]
-          .map((region) => region.textContent)
-          .join('')
-        if (current === failure && previous !== failure) window.failureAnnouncements += 1
-        previous = current
-      }).observe(document.body, { subtree: true, childList: true, characterData: true })
-    }, REFUSED_TEXT)
+    const readFailureAnnouncementCount = await watchAnnouncements(page, REFUSED_TEXT)
 
     await copyButton(page).click()
     await expect(countLine(page)).toHaveText('2 diagnostics ready')
@@ -271,7 +287,7 @@ test.describe('the clipboard is not available', () => {
     await expect(countLine(page)).toHaveText('3 diagnostics ready')
     await expect(statusText(page)).toHaveText(REFUSED_TEXT)
     await expect.poll(() => blockedRecords(capture.messages).length).toBe(2)
-    await expect.poll(() => page.evaluate(() => window.failureAnnouncements)).toBe(2)
+    await expect.poll(readFailureAnnouncementCount).toBe(2)
   })
 
   test('Download saves the console records, the refused copy last', async ({
@@ -279,7 +295,7 @@ test.describe('the clipboard is not available', () => {
     capture,
     diagnostics,
   }) => {
-    diagnostics.expect(['FILE_NOT_JSON', BLOCKED])
+    diagnostics.expect(['FILE_NOT_JSON', BLOCKED_CODE])
     await page.addInitScript(refuseWrites)
     await openReportAfterRejectedImport(page)
     await copyButton(page).click()
@@ -294,7 +310,9 @@ test.describe('the clipboard is not available', () => {
     const { session } = parseRecord(lines[0])
     expect(download.suggestedFilename()).toBe(`aie-diagnostics-${session}.jsonl`)
     expect(readFileSync(await download.path(), 'utf8')).toBe(toJsonl(lines))
-    expect(parseRecord(lines.at(-1)).code).toBe(BLOCKED)
+    expect(parseRecord(lines.at(-1)).code).toBe(BLOCKED_CODE)
+    await expect(statusText(page)).toHaveText('Download started: 2 diagnostics')
+    await expect(announced(page, 'Download started: 2 diagnostics')).toHaveCount(1)
     await expect(downloadButton(page)).toBeFocused()
   })
 })
@@ -309,57 +327,11 @@ test('a reload starts with no records', async ({ page, diagnostics }) => {
   await expect(copyButton(page)).toBeDisabled()
 })
 
-const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
-
-// Where focus is among the shown links and buttons, which are in the order Tab visits them.
-const readFocus = (page) =>
-  page.evaluate((selector) => {
-    const stops = [...document.querySelectorAll(selector)].filter(
-      (stop) => stop.getClientRects().length > 0,
-    )
-    const focused = document.activeElement
-    return {
-      count: stops.length,
-      index: stops.indexOf(focused),
-      name: focused.getAttribute('aria-label') ?? focused.textContent.trim(),
-      outline: parseFloat(getComputedStyle(focused).outlineWidth),
-      isFocusVisible: focused.matches(':focus-visible'),
-    }
-  }, TAB_STOP_SELECTOR)
-
-// Tabs through every link and button from the top of the page, and returns where each press left
-// focus.
-const tabThroughStops = async (page) => {
-  await page.evaluate(() => {
-    document.body.tabIndex = -1
-    document.body.focus()
-    document.body.removeAttribute('tabindex')
-  })
-  const { count } = await readFocus(page)
-  const reached = []
-  for (let press = 0; press < count; press += 1) {
-    await page.keyboard.press('Tab')
-    reached.push(await readFocus(page))
-  }
-  return { stopCount: count, reached }
-}
-
-const expectShellChecks = async (page, outside) => {
+const expectShellChecks = async (page, outsideRequests) => {
   expect(await scan(page)).toEqual([])
-  const { stopCount, reached } = await tabThroughStops(page)
-  expect(stopCount).toBeGreaterThan(0)
-  expect(reached.map(({ index }) => index)).toEqual([...Array(stopCount).keys()])
-  expect(
-    reached
-      .filter(({ isFocusVisible, outline }) => !isFocusVisible || outline < MIN_FOCUS_OUTLINE_PX)
-      .map(({ name }) => name),
-  ).toEqual([])
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }))
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
-  expect(outside).toEqual([])
+  await expectEveryLinkAndButtonInPageOrder(page)
+  await expectNoHorizontalScroll(page)
+  expect(outsideRequests).toEqual([])
 }
 
 test.describe('the page meets the shell checks at 320 px', () => {
@@ -370,20 +342,12 @@ test.describe('the page meets the shell checks at 320 px', () => {
     ['after a rejected import', openReportAfterRejectedImport, ['FILE_NOT_JSON']],
   ]
 
-  for (const [state, open, codes] of STATES) {
+  for (const [state, openState, codes] of STATES) {
     test(state, async ({ page, baseURL, diagnostics }) => {
       diagnostics.expect(codes)
-      const origin = new URL(baseURL).origin
-      const outside = []
-      await page.route(
-        (url) => url.protocol.startsWith('http') && url.origin !== origin,
-        (route) => {
-          outside.push(route.request().url())
-          return route.abort()
-        },
-      )
-      await open(page)
-      await expectShellChecks(page, outside)
+      const outsideRequests = await recordOutsideRequests(page, baseURL)
+      await openState(page)
+      await expectShellChecks(page, outsideRequests)
     })
   }
 })

@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { createProjectLibrary, observeLibrary } from '../flow/projectLibrary.js'
 import { createProjectStore } from '../flow/projectStore.js'
+import { broadcastWrites, trackOpens } from '../flow/storeBroadcast.js'
 import {
   INITIAL_STORE_STATUS,
   STORE_STATUS_EVENT,
@@ -18,6 +19,7 @@ import {
 } from '../flow/storeStatus.js'
 import { report } from './diagnostics.js'
 import { openStoreAdapter, requestDurableStorage } from './storeAdapter.js'
+import { TAB_OUTDATED_EVENT, markOutdated, useOtherTabs, useTabOutdated } from './useStoreTabs.js'
 
 export const STORE_STATUS = Object.freeze({ opening: 'opening', ready: 'ready' })
 
@@ -27,6 +29,7 @@ const StoreContext = createContext({
   ...OPENING,
   storeStatus: INITIAL_STORE_STATUS,
   saveProject: async () => ({ ok: true, problems: [] }),
+  otherTabWriteCount: 0,
 })
 
 // The library the app uses: each failed call reports its problems once, where the call is made,
@@ -41,21 +44,25 @@ const reportingLibrary = (library) =>
 // reports STORE_UNAVAILABLE twice.
 const ready = { promise: null }
 const openStoreOnce = () => {
-  ready.promise ??= openStoreAdapter().then(({ adapter, persistent, problems }) => {
-    problems.forEach(report)
-    return {
-      status: STORE_STATUS.ready,
-      library: reportingLibrary(createProjectLibrary(createProjectStore(adapter))),
-      persistent,
-    }
-  })
+  ready.promise ??= openStoreAdapter({ onOutdated: markOutdated }).then(
+    ({ adapter, persistent, problems }) => {
+      problems.forEach(report)
+      return {
+        status: STORE_STATUS.ready,
+        library: reportingLibrary(createProjectLibrary(createProjectStore(adapter))),
+        persistent,
+      }
+    },
+  )
   return ready.promise
 }
 
 /**
  * The browser project store for the app: `{ status, library, persistent, storeStatus,
- * saveProject }`. `saveProject(memoryProject)` saves through the library and keeps
+ * saveProject, otherTabWriteCount }`. `saveProject(memoryProject, options)` saves through the library
+ * (options as projectStore's `save`) and keeps
  * `storeStatus` (see storeStatus.js); it resolves to the save's result and never rejects.
+ * `otherTabWriteCount` counts the writes other tabs broadcast, so a page can reload what it lists.
  */
 export function StoreProvider({ children }) {
   const [store, setStore] = useState(OPENING)
@@ -69,26 +76,30 @@ export function StoreProvider({ children }) {
       live.current = false
     }
   }, [])
-  // Every write that works clears that project's failed save, whichever page made it.
-  const library = useMemo(
-    () =>
-      store.library &&
-      trackStoredWrites(store.library, (id) =>
-        dispatchStoreStatus({ type: STORE_STATUS_EVENT.saveSucceeded, id }),
-      ),
-    [store.library],
-  )
+  useTabOutdated(useCallback(() => dispatchStoreStatus(TAB_OUTDATED_EVENT), []))
+  const { library: storeLibrary } = store
+  const { post, otherTabWriteCount } = useOtherTabs(storeLibrary, dispatchStoreStatus)
+  // Every write that works clears that project's failed save, whichever page made it, and tells the
+  // other tabs. A project opened again is read afresh, so it is no longer marked as written
+  // elsewhere.
+  const library = useMemo(() => {
+    if (!storeLibrary) return storeLibrary
+    const tracked = trackStoredWrites(storeLibrary, (id) =>
+      dispatchStoreStatus({ type: STORE_STATUS_EVENT.saveSucceeded, id }),
+    )
+    return trackOpens(broadcastWrites(tracked, post), dispatchStoreStatus)
+  }, [storeLibrary, post])
   const saveProject = useCallback(
-    async (memoryProject) => {
-      const saved = await library.save(memoryProject)
+    async (memoryProject, options) => {
+      const saved = await library.save(memoryProject, options)
       dispatchStoreStatus(toStoreStatusEvent(memoryProject.project.id, saved))
       return saved
     },
     [library],
   )
   const value = useMemo(
-    () => ({ ...store, library, storeStatus, saveProject }),
-    [store, library, storeStatus, saveProject],
+    () => ({ ...store, library, storeStatus, saveProject, otherTabWriteCount }),
+    [store, library, storeStatus, saveProject, otherTabWriteCount],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

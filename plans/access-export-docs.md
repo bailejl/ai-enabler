@@ -734,6 +734,7 @@ PR A ends after Slice 3; PR B is Slices 4–7.
 - Copied text from a dev build can include `error.message` and `error.stack` on `APP_` records (D1). Production copies hold `error.name` only.
 - Clipboard e2e with real reads runs in Chromium only. The refused and absent paths are stubbed and run in every browser project.
 - `catalog.json` and the plugin bundle: PR A (new code) and PR B (`docs` rewrite) each rebuild and merge alone, one at a time with E3a.
+- PR A code review (user decisions, 2026-12-12): each Copy press writes at once inside the click, so two quick successful copies may settle out of order (accepted trade-off). Download shows and announces "Download started: N diagnostics". The count does not refresh while the page is open (spec decision; live refresh is a follow-up issue).
 
 ## Plan Review Summary
 

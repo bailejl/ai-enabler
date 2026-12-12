@@ -18,3 +18,6 @@ export const describeCopy = (outcome, count) =>
   outcome === COPIED
     ? `Copied ${formatCount(count, NOUN)}`
     : `Copy did not work. Use "${DOWNLOAD_LABEL}" instead.`
+
+// The browser cannot say whether the file was saved, only that the download started.
+export const describeDownload = (count) => `Download started: ${formatCount(count, NOUN)}`

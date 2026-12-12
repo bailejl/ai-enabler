@@ -10,8 +10,8 @@ export const NEW_ISSUE_URL = 'https://github.com/bailejl/ai-enabler/issues/new'
 const REPORT_DEPS = Object.freeze({
   records: diagnosticRecords,
   session: diagnosticSession,
-  writeText: (text) => copyToClipboard(navigator.clipboard, text),
-  download: downloadTextFile,
+  copyText: (text) => copyToClipboard(navigator.clipboard, text),
+  downloadFile: downloadTextFile,
   report,
 })
 
@@ -27,6 +27,7 @@ export default function ReportProblemPage({ announce }) {
     const latest = await copy()
     if (latest) announce(latest.text)
   }
+  const save = () => announce(download().text)
   return (
     <>
       <section>
@@ -53,7 +54,7 @@ export default function ReportProblemPage({ announce }) {
           <button type="button" className="button" disabled={isEmpty} onClick={press}>
             {COPY_LABEL}
           </button>
-          <button type="button" className="button" disabled={isEmpty} onClick={download}>
+          <button type="button" className="button" disabled={isEmpty} onClick={save}>
             {DOWNLOAD_LABEL}
           </button>
         </div>

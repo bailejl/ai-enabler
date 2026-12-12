@@ -4,13 +4,16 @@ import { HELP_PAGES, HELP_SLUG } from '../src/shell/help/pages.js'
 import { groupProblems, problemHeading } from '../src/shell/help/problems.js'
 import { scan } from './axe.js'
 import { helpHeading, helpPagesNav, openHelp } from './help.js'
+import {
+  expectEveryLinkAndButtonInPageOrder,
+  expectNoHorizontalScroll,
+  recordOutsideRequests,
+} from './shellChecks.js'
 import { expectHash } from './views.js'
 
 const PROBLEMS_TITLE = 'Problems'
 const PROBLEMS_HASH = '#/help/problems'
-const MIN_FOCUS_OUTLINE_PX = 2
 const NARROW_VIEWPORT = { width: 320, height: 640 }
-const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
 const AI_HEADINGS = ['What it means', 'Repair with the tools', 'Ask the user first']
 const CODE_H2S = ['What happened', 'What to do', 'For AI tools']
 
@@ -173,58 +176,11 @@ test.describe('an unknown problem address', () => {
   }
 })
 
-const readFocus = (page) =>
-  page.evaluate((selector) => {
-    const stops = [...document.querySelectorAll(selector)].filter(
-      (stop) => stop.getClientRects().length > 0,
-    )
-    const focused = document.activeElement
-    return {
-      count: stops.length,
-      index: stops.indexOf(focused),
-      name: focused.getAttribute('aria-label') ?? focused.textContent.trim(),
-      outline: parseFloat(getComputedStyle(focused).outlineWidth),
-      outlineStyle: getComputedStyle(focused).outlineStyle,
-      isFocusVisible: focused.matches(':focus-visible'),
-    }
-  }, TAB_STOP_SELECTOR)
-
-// Tabs through every link and button from the top of the page, and returns where each press left
-// focus.
-const tabThroughStops = async (page) => {
-  await page.evaluate(() => {
-    document.body.tabIndex = -1
-    document.body.focus()
-    document.body.removeAttribute('tabindex')
-  })
-  const { count } = await readFocus(page)
-  const reached = []
-  for (let press = 0; press < count; press += 1) {
-    await page.keyboard.press('Tab')
-    reached.push(await readFocus(page))
-  }
-  return { stopCount: count, reached }
-}
-
-const expectShellChecks = async (page, outside) => {
+const expectShellChecks = async (page, outsideRequests) => {
   expect(await scan(page)).toEqual([])
-  const { stopCount, reached } = await tabThroughStops(page)
-  expect(stopCount).toBeGreaterThan(0)
-  expect(reached.map(({ index }) => index)).toEqual([...Array(stopCount).keys()])
-  expect(
-    reached
-      .filter(
-        ({ isFocusVisible, outline, outlineStyle }) =>
-          !isFocusVisible || outlineStyle !== 'solid' || outline < MIN_FOCUS_OUTLINE_PX,
-      )
-      .map(({ name }) => name),
-  ).toEqual([])
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }))
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
-  expect(outside).toEqual([])
+  await expectEveryLinkAndButtonInPageOrder(page)
+  await expectNoHorizontalScroll(page)
+  expect(outsideRequests).toEqual([])
 }
 
 test.describe('the problem pages meet the shell checks at 320 px', () => {
@@ -256,20 +212,12 @@ test.describe('the problem pages meet the shell checks at 320 px', () => {
 
   for (const { name, open } of PAGES) {
     test(name, async ({ page, baseURL }) => {
-      const origin = new URL(baseURL).origin
-      const outside = []
-      await page.route(
-        (url) => url.protocol.startsWith('http') && url.origin !== origin,
-        (route) => {
-          outside.push(route.request().url())
-          return route.abort()
-        },
-      )
+      const outsideRequests = await recordOutsideRequests(page, baseURL)
       await openHelp(page)
       const { heading, ready } = await open(page)
       await expect(helpHeading(page, heading)).toBeFocused()
       await expect(ready(page)).toBeVisible()
-      await expectShellChecks(page, outside)
+      await expectShellChecks(page, outsideRequests)
     })
   }
 })

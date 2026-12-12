@@ -29,7 +29,10 @@ export default function ProjectsPage() {
         </p>
         <ul>
           <li>Projects save automatically in this browser after every change.</li>
-          <li>With one project open in two tabs, the last change wins.</li>
+          <li>
+            With one project open in two tabs, a tab that falls behind asks you to reload before it
+            saves again.
+          </li>
           <li>Clearing this site's data deletes its projects. Export to keep a copy.</li>
         </ul>
       </section>
