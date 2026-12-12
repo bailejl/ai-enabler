@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@playwright/test'
 import { e2ePorts } from './scripts/e2e-ports.js'
 import { PAGES_BASE } from './scripts/pages-base.js'
+import { e2eWorkers } from './scripts/worker-cap.js'
 
 // Ports derive from this checkout's path, so parallel git worktrees never share a server.
 const { devPort, previewPort, reuseDevServer } = e2ePorts({
@@ -17,6 +18,8 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 30000,
   retries: 0,
+  // Capped (scripts/worker-cap.js): each e2e run also starts a dev server and a preview build. AIE_E2E_WORKERS overrides
+  workers: e2eWorkers(process.env),
   use: {
     headless: true,
     reducedMotion: 'reduce',

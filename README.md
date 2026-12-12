@@ -53,10 +53,37 @@ npx playwright install chromium
 | Check the plugin bundle   | `npm run check:plugin`  |
 
 Mutation testing (changing code on purpose to check that tests catch it) runs on `src/**/*.{js,jsx}`,
-`scripts/**/*.js` and `mcp/**/*.js`, excluding test files, `scripts/**/*-cli.js`, `mcp/server.js`,
-`src/main.jsx`, and `src/App.jsx`. `App.jsx` is only wiring for React Flow; the e2e tests cover it.
+`scripts/**/*.js` and `mcp/**/*.js`, excluding test files, `src/**/testHelpers.js`, the diagnostics
+gate self-test fixtures, `scripts/**/*-cli.js`, `mcp/server.js`, `src/main.jsx`,
+`src/shell/DevCrashTrigger.jsx`, and `src/App.jsx`. `App.jsx` is only wiring for React Flow; the e2e tests cover it.
 `mcp/server.js` is a thin stdio shell over the tested tools. `plugin/server/` is a generated
-bundle and is excluded.
+bundle and is excluded. On pull requests, the CI `mutation` job runs Stryker on just the changed
+files those globs select and puts the score in the job summary. It is report-only and never fails
+the PR. Stryker is stopped after 24 minutes, so a PR that changes many source files may get a
+"stopped early" note instead of a score.
+
+`npm test` and `npm run test:e2e` run through `scripts/test-run-cli.js`, so parallel git worktrees
+don't overload the machine:
+
+- Each takes a machine-wide lock, one for unit runs (`npm test`, `test:gate`, `test:coverage`) and
+  one for e2e runs, so one of each can run at once. A second run prints that it is waiting and
+  starts when the lock frees. Targeted runs such as `npx vitest run <file>` take no lock.
+- Each ends with a CPU line on stderr: peak and average 1-minute load, sample count, and cores. A
+  run that never starts its command (lock timeout, interrupt while waiting, or a command that
+  cannot start) prints none.
+- SIGTERM and SIGHUP are passed on to the tests. A single SIGINT is not, because Ctrl-C in a
+  terminal already reaches them; a second SIGINT is. A lone SIGINT sent to the runner alone leaves
+  the run going, holding its lock until it ends or hits its cap. To stop a run from a script, send
+  SIGTERM.
+
+| Variable                  | Default         | Effect                                                                 |
+| ------------------------- | --------------- | ---------------------------------------------------------------------- |
+| `AIE_TEST_WORKERS`        | `4`             | Vitest workers                                                         |
+| `AIE_E2E_WORKERS`         | `2`             | Playwright workers                                                     |
+| `AIE_LOCK_TIMEOUT_MS`     | `2100000`       | How long a run waits for a lock before it fails                        |
+| `AIE_UNIT_RUN_TIMEOUT_MS` | `900000`        | Longest a locked unit run may take; then it is stopped and exits 124   |
+| `AIE_E2E_RUN_TIMEOUT_MS`  | `1800000`       | Longest a locked e2e run may take; then it is stopped and exits 124    |
+| `AIE_LOCK_DIR`            | system temp dir | Where the per-user `aie-unit-<uid>.lock` and `aie-e2e-<uid>.lock` live |
 
 ## Project layout
 
@@ -78,13 +105,16 @@ bundle and is excluded.
 - `.claude-plugin/` - the plugin marketplace manifest.
 - `vite.config.js` - Vite dev server and build settings.
 - `vite.mcp.config.js` - builds the MCP server into `plugin/server/` (`npm run build:plugin`).
-- `vitest.config.js` - unit test and coverage settings.
-- `playwright.config.js` - Playwright settings (Chromium only).
+- `vitest.config.js` - unit test and coverage settings. Defaults to 4 workers; a positive integer in
+  `AIE_TEST_WORKERS` overrides it.
+- `playwright.config.js` - Playwright settings (Chromium only). Defaults to 2 workers; a positive
+  integer in `AIE_E2E_WORKERS` overrides it.
 - `stryker.config.mjs` - mutation testing settings.
 - `eslint.config.js` - deep lint rules.
 - `prettier.config.js` - formatting rules.
-- `scripts/` - Node tooling: push guards, the e2e port and Pages base-path helpers, and a GitHub
-  Actions expression evaluator, with colocated `*.test.js`.
+- `scripts/` - Node tooling: push guards, the e2e port and Pages base-path helpers, a GitHub
+  Actions expression evaluator, the test runner with its machine-wide locks and CPU summary, the
+  worker caps, the Repowise skip check, and the CI mutation scope, with colocated `*.test.js`.
 - `.husky/` - Git hooks.
 - `.claude/` - Claude Code settings, project instructions, and agent files.
 
@@ -104,11 +134,12 @@ More detail is in `.claude/CLAUDE.md`.
 
 The repo ships two Husky hooks.
 
-- `.husky/pre-commit` refreshes the Repowise index if `repowise` is installed, and stages the
+- `.husky/pre-commit` refreshes the Repowise index if `repowise` is installed and the checkout is
+  not an agent worktree under `.claude/worktrees/` (`SKIP_REPOWISE=1` also skips it), and stages the
   regenerated `.claude/CLAUDE.md` and `.github/copilot-instructions.md` unless they had unstaged
   edits. It then runs `lint-staged`: oxlint and Prettier on JavaScript and JSX files, Prettier on JSON,
   Markdown, and YAML.
-- `.husky/pre-push` runs the proto push guard, then `npm test` and `npm run test:e2e`. The tests are skipped when every pushed ref is a delete.
+- `.husky/pre-push` runs the proto push guard, then `npm test` and `npm run test:e2e`, each under its machine-wide lock. The tests are skipped when every pushed ref is a delete.
 
 If Graphify is installed, it adds local `post-checkout`, `post-commit`, `post-merge`, and
 `post-rewrite` hooks in `.husky/` that rebuild `graphify-out/`. They are gitignored, so they only

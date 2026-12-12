@@ -1,10 +1,13 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
 import viteConfig from './vite.config.js'
+import { testWorkers } from './scripts/worker-cap.js'
 
 export default mergeConfig(
   viteConfig({ command: 'serve', mode: 'test' }),
   defineConfig({
     test: {
+      // Capped (scripts/worker-cap.js) so parallel worktrees don't saturate the machine; AIE_TEST_WORKERS overrides
+      maxWorkers: testWorkers(process.env),
       include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js', 'mcp/**/*.test.js'],
       // The diagnostics gate: fails a test on uncoded console output, unexpected or unknown codes,
       // and declared codes that were never written
