@@ -1,7 +1,19 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import catalog from '../flow/diagnostics/catalog.json' with { type: 'json' }
 import { HELP_PAGES } from './help/pages.js'
 import { ROUTE } from './routes.js'
-import { PROBLEMS_INDEX_COUNT_PATH, problemCountPath, toCountPath } from './usage.js'
+import {
+  COUNT_ENDPOINT,
+  EVENTS,
+  PROBLEMS_INDEX_COUNT_PATH,
+  USAGE_SEND_FAILED,
+  buildCount,
+  countUrl,
+  problemCountPath,
+  problemEvent,
+  toCountPath,
+} from './usage.js'
 
 const home = { name: ROUTE.HOME }
 const project = (id) => ({ name: ROUTE.PROJECT, id })
@@ -56,5 +68,180 @@ describe('problem paths', () => {
 
   test('a problem code counts as "/help/problems/<CODE>" with the code case kept', () => {
     expect(problemCountPath('CONN_LOOP')).toBe('/help/problems/CONN_LOOP')
+  })
+})
+
+const SHIPPED_EVENT_NAMES = [
+  'project-created',
+  'project-imported',
+  'project-exported',
+  'skill-install-clicked',
+  'diagnostics-copied',
+]
+const RESERVED_EVENT_NAMES = [
+  'map-saved',
+  'version-saved',
+  'monte-carlo-run',
+  'github-import',
+  'event-import',
+  'scorecard-viewed',
+  'ai-stress-test-run',
+  'report-exported',
+  'autosave-enabled',
+]
+const fixtureCatalog = { CONN_LOOP: {}, USAGE_SEND_FAILED: {} }
+
+describe('EVENTS', () => {
+  test('holds the five shipped names and the nine reserved names, and nothing else', () => {
+    expect(Object.values(EVENTS).toSorted()).toEqual(
+      [...SHIPPED_EVENT_NAMES, ...RESERVED_EVENT_NAMES].toSorted(),
+    )
+  })
+
+  test('does not hold "help-opened"', () => {
+    expect(Object.values(EVENTS)).not.toContain('help-opened')
+  })
+
+  test('is frozen, so a call site cannot add a name', () => {
+    expect(Object.isFrozen(EVENTS)).toBe(true)
+  })
+})
+
+describe('buildCount', () => {
+  test.each(Object.values(EVENTS))(
+    'the event %j builds a count with its name as path and title',
+    (name) => {
+      expect(buildCount({ event: name })).toEqual({ p: name, t: name, e: true })
+    },
+  )
+
+  test('a page path builds a count with the path as title and no event flag', () => {
+    expect(buildCount({ path: '/help/glossary' })).toEqual({
+      p: '/help/glossary',
+      t: '/help/glossary',
+    })
+  })
+
+  test.each(['Acme Corp map', 'help-opened', 'PROJECT-CREATED', '', undefined, null, 42, {}])(
+    'the unknown event name %j builds no count',
+    (name) => {
+      expect(buildCount({ event: name })).toBeNull()
+    },
+  )
+
+  test('a call with neither path nor event builds no count', () => {
+    expect(buildCount({})).toBeNull()
+  })
+
+  test('a problem event builds a count when the catalog holds its code', () => {
+    expect(buildCount({ event: 'problem-CONN_LOOP' }, fixtureCatalog)).toEqual({
+      p: 'problem-CONN_LOOP',
+      t: 'problem-CONN_LOOP',
+      e: true,
+    })
+  })
+
+  test.each(['problem-NOT_A_CODE', 'problem-', 'problem-USAGE_SEND_FAILED', 'problem-conn_loop'])(
+    'the problem event %j builds no count even with a catalog',
+    (name) => {
+      expect(buildCount({ event: name }, fixtureCatalog)).toBeNull()
+    },
+  )
+
+  test('a problem event builds no count when no catalog is given', () => {
+    expect(buildCount({ event: 'problem-CONN_LOOP' })).toBeNull()
+  })
+})
+
+describe('countUrl', () => {
+  test('an event URL carries only the name, the same text as title, and the event flag', () => {
+    const url = new URL(countUrl(buildCount({ event: 'project-exported' })))
+    expect(`${url.origin}${url.pathname}`).toBe(COUNT_ENDPOINT)
+    expect([...url.searchParams.entries()]).toEqual([
+      ['p', 'project-exported'],
+      ['t', 'project-exported'],
+      ['e', 'true'],
+    ])
+  })
+
+  test('a page URL carries only the path and the same text as title', () => {
+    const url = new URL(countUrl(buildCount({ path: '/projects/:id' })))
+    expect([...url.searchParams.entries()]).toEqual([
+      ['p', '/projects/:id'],
+      ['t', '/projects/:id'],
+    ])
+  })
+
+  test('a field outside p, t and e is not carried', () => {
+    const url = new URL(countUrl({ p: '/', t: '/', r: 'https://referrer.example', s: '1920' }))
+    expect([...url.searchParams.keys()]).toEqual(['p', 't'])
+  })
+})
+
+describe('problemEvent', () => {
+  test('a catalog code becomes its problem event name', () => {
+    expect(problemEvent('CONN_LOOP', fixtureCatalog)).toBe('problem-CONN_LOOP')
+  })
+
+  test('every code in the bundled catalog but the failed-send code has a problem event', () => {
+    const codes = Object.keys(catalog).filter((code) => code !== USAGE_SEND_FAILED)
+    expect(codes.length).toBeGreaterThan(0)
+    codes.forEach((code) => expect(problemEvent(code, catalog)).toBe(`problem-${code}`))
+  })
+
+  test.each(['NOT_A_CODE', 'conn_loop', '', 'toString', '__proto__', 'constructor', undefined])(
+    'the code %j outside the catalog makes no problem event',
+    (code) => {
+      expect(problemEvent(code, fixtureCatalog)).toBeNull()
+    },
+  )
+
+  test('the failed-send code makes no problem event, even when the catalog holds it', () => {
+    expect(problemEvent(USAGE_SEND_FAILED, fixtureCatalog)).toBeNull()
+  })
+})
+
+// A call site that passes a reserved name would count a feature that has not shipped. The scan
+// reads each app source file and looks at the arguments of every `countEvent(` call.
+const SRC_DIR = new URL('../', import.meta.url)
+const SOURCE_FILE = /\.jsx?$/
+const TEST_FILE = /\.test\.jsx?$/
+const COUNT_EVENT_CALL = /countEvent\(([^)]*)\)/g
+
+const reservedKeys = Object.entries(EVENTS)
+  .filter(([, name]) => RESERVED_EVENT_NAMES.includes(name))
+  .map(([key]) => key)
+
+const reservedCallsIn = (source) =>
+  [...source.matchAll(COUNT_EVENT_CALL)]
+    .map(([, args]) => args)
+    .filter(
+      (args) =>
+        RESERVED_EVENT_NAMES.some((name) => args.includes(name)) ||
+        reservedKeys.some((key) => args.includes(`EVENTS.${key}`)),
+    )
+
+describe('reserved events', () => {
+  test.each([
+    ["countEvent('map-saved')"],
+    ['countEvent(EVENTS.MAP_SAVED)'],
+    ['countEvent(\n  EVENTS.AUTOSAVE_ENABLED,\n)'],
+  ])('the scan finds a reserved call in %j', (source) => {
+    expect(reservedCallsIn(source)).toHaveLength(1)
+  })
+
+  test('the scan finds no reserved call in a shipped event call', () => {
+    expect(reservedCallsIn('countEvent(EVENTS.PROJECT_CREATED)')).toEqual([])
+  })
+
+  test('no app source file calls countEvent with a reserved name', () => {
+    const files = readdirSync(SRC_DIR, { recursive: true }).filter(
+      (file) => SOURCE_FILE.test(file) && !TEST_FILE.test(file),
+    )
+    expect(files.length).toBeGreaterThan(0)
+    const offenders = files.filter(
+      (file) => reservedCallsIn(readFileSync(new URL(file, SRC_DIR), 'utf8')).length > 0,
+    )
+    expect(offenders).toEqual([])
   })
 })

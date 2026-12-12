@@ -27,3 +27,69 @@ export const toCountPath = (route) => {
 
 /** The path counted for one problem page: the catalog code, nothing else. */
 export const problemCountPath = (code) => `${PROBLEM_PAGE_PREFIX}${code}`
+
+// The GoatCounter site is public by design: the code is a constant, not a secret.
+export const COUNT_ENDPOINT = 'https://ai-enabler.goatcounter.com/count'
+
+/** The diagnostics code the sender writes when a send fails. It never counts as a problem. */
+export const USAGE_SEND_FAILED = 'USAGE_SEND_FAILED'
+const PROBLEM_EVENT_PREFIX = 'problem-'
+
+/**
+ * Every event name the app may send: the features that exist, then the names reserved for items
+ * that have not shipped. Nothing calls a reserved name yet; its item wires it when it ships.
+ */
+export const EVENTS = Object.freeze({
+  PROJECT_CREATED: 'project-created',
+  PROJECT_IMPORTED: 'project-imported',
+  PROJECT_EXPORTED: 'project-exported',
+  SKILL_INSTALL_CLICKED: 'skill-install-clicked',
+  DIAGNOSTICS_COPIED: 'diagnostics-copied',
+  MAP_SAVED: 'map-saved',
+  VERSION_SAVED: 'version-saved',
+  MONTE_CARLO_RUN: 'monte-carlo-run',
+  GITHUB_IMPORT: 'github-import',
+  EVENT_IMPORT: 'event-import',
+  SCORECARD_VIEWED: 'scorecard-viewed',
+  AI_STRESS_TEST_RUN: 'ai-stress-test-run',
+  REPORT_EXPORTED: 'report-exported',
+  AUTOSAVE_ENABLED: 'autosave-enabled',
+})
+
+const EVENT_NAMES = new Set(Object.values(EVENTS))
+
+/**
+ * The event name for a problem code, or null. Only a key of `catalog` counts, and
+ * `USAGE_SEND_FAILED` never does, so a failed send cannot trigger another send.
+ */
+export const problemEvent = (code, catalog) =>
+  code !== USAGE_SEND_FAILED && Object.hasOwn(catalog, code)
+    ? `${PROBLEM_EVENT_PREFIX}${code}`
+    : null
+
+const isProblemEvent = (name, catalog) =>
+  catalog !== undefined &&
+  typeof name === 'string' &&
+  name.startsWith(PROBLEM_EVENT_PREFIX) &&
+  problemEvent(name.slice(PROBLEM_EVENT_PREFIX.length), catalog) === name
+
+const isCountableEvent = (name, catalog) => EVENT_NAMES.has(name) || isProblemEvent(name, catalog)
+
+// A count's title is always its path or name, never a second argument.
+const named = (name) => ({ p: name, t: name })
+
+/**
+ * The exact payload for `{ path }` or `{ event }`, or null for an event that is not allowlisted.
+ * A `problem-<CODE>` event is allowlisted only when `catalog` is given and holds the code.
+ */
+export const buildCount = ({ path, event } = {}, catalog) => {
+  if (typeof path === 'string') return named(path)
+  return isCountableEvent(event, catalog) ? { ...named(event), e: true } : null
+}
+
+/** The GET URL for a count. Carries `p`, `t` and (events) `e`, and nothing else. */
+export const countUrl = ({ p, t, e }) => {
+  const params = new URLSearchParams({ p, t })
+  if (e) params.set('e', 'true')
+  return `${COUNT_ENDPOINT}?${params}`
+}
