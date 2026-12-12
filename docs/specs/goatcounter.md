@@ -4,6 +4,8 @@
 
 **Format:** dev-team specs 15.1.0, validate mode, regenerated 2026-12-06, updated 2026-12-12 (problem events; D3 PR A on main).
 
+**Status:** specs gate approved by the user 2026-12-12, with both recommendations: nothing is queued while counting is off (AC20), and the Privacy page links to `#/help/report-a-problem` until D3 PR B merges (AC15).
+
 ## Intent Description
 
 The backlog needs a cheap, privacy-safe signal of which features people use [I §Why]. This change counts page views and a fixed set of feature events with GoatCounter's free hosted plan [I §Scope], so the maintainer can see adoption without collecting anyone's data.
