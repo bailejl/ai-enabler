@@ -25,6 +25,10 @@ describe('HelpMenu', () => {
     ])
   })
 
+  test('keeps its links an explicit list, so list semantics survive the wrapping style', () => {
+    expect(markup).toContain('<ul class="menu__links" role="list">')
+  })
+
   test('has no collapsible sections', () => {
     expect(markup).not.toMatch(/<details|<summary/)
   })

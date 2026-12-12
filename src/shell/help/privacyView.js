@@ -1,6 +1,6 @@
 // What the Privacy page shows for a counting status: the checkbox and the sentence after it. Pure.
 
-import { COUNTING_STATE, isOptOutChange } from '../usage.js'
+import { COUNTING_STATE } from '../usage.js'
 
 const ON_TEXT = 'Counting is on in this browser.'
 const OFF_TEXT = 'Counting is off in this browser.'
@@ -37,12 +37,11 @@ export const privacyView = ({ state, saved, optedOut = false }) => {
 }
 
 /**
- * The Privacy page's two handlers, as plain functions. `preference` reads and writes the stored
- * choice; `show` puts a read on the page; `announce` speaks. `toggleCounting(checked)` takes the
- * checkbox's new state: checked means counting on, so the stored opt-out is its opposite. It
- * announces after the write, so the words match what was stored. `followOtherTabs(event)`
- * re-reads on a `storage` event that may have changed the opt-out, and announces nothing: the
- * person did not make that change here.
+ * The Privacy page's checkbox handler, as a plain function. `preference` reads and writes the
+ * stored choice; `show` puts a read on the page; `announce` speaks. `toggleCounting(checked)`
+ * takes the checkbox's new state: checked means counting on, so the stored opt-out is its
+ * opposite. It shows and announces a fresh read after the write, so the words match what was
+ * stored, not what was asked.
  */
 export const createPrivacyActions = ({ preference, show, announce }) => ({
   toggleCounting: (checked) => {
@@ -50,8 +49,5 @@ export const createPrivacyActions = ({ preference, show, announce }) => ({
     const next = preference.read()
     show(next)
     announce(privacyView(next).announce)
-  },
-  followOtherTabs: (event) => {
-    if (isOptOutChange(event)) show(preference.read())
   },
 })

@@ -10,7 +10,6 @@ import {
   isOptOutChange,
 } from './usage.js'
 
-export { FORCE_SITE_GLOBAL, OPT_OUT_KEY }
 const OPTED_OUT_VALUE = '1'
 
 // The page's storage, or null when the browser will not hand it over: reading `localStorage`
@@ -25,8 +24,8 @@ export const browserStorage = () => {
 
 /**
  * Creates the preference functions. `isDev` gates the e2e force flag: a production build never
- * honors it. `globals` is where the flag is read, and where another tab's `storage` events
- * arrive. The in-memory choice lives inside one instance: it holds the last choice this page load
+ * honors it. `globals` is where the flag is read, and where `subscribe` hears another tab's
+ * `storage` events. The in-memory choice lives inside one instance: it holds the last choice this page load
  * could not save.
  */
 export const createUsagePreference = ({
@@ -34,11 +33,9 @@ export const createUsagePreference = ({
   globals = globalThis,
 } = {}) => {
   // The last choice storage refused, or null. It stands for the rest of the page load, until a
-  // write succeeds, or until another tab changes the stored choice, which then wins.
+  // write succeeds, or until another tab saves the opt-out key, which then wins. Another tab
+  // clearing all storage does not undo it, so a held opt-out stays off.
   let unsavedOptOut = null
-  globals.addEventListener?.('storage', (event) => {
-    if (isOptOutChange(event)) unsavedOptOut = null
-  })
 
   const readStored = (storage) => {
     if (unsavedOptOut !== null) return { optedOut: unsavedOptOut, saved: false }
@@ -63,6 +60,20 @@ export const createUsagePreference = ({
       unsavedOptOut = optedOut
       return { saved: false }
     }
+  }
+
+  /**
+   * Follows another tab's change to the stored choice: a save of the opt-out key replaces a held
+   * choice, then `listener` runs for any change that may touch the choice. Returns the function
+   * that stops following.
+   */
+  const subscribe = (listener = () => {}) => {
+    const onStorage = (event) => {
+      if (event.key === OPT_OUT_KEY) unsavedOptOut = null
+      if (isOptOutChange(event)) listener()
+    }
+    globals.addEventListener?.('storage', onStorage)
+    return () => globals.removeEventListener?.('storage', onStorage)
   }
 
   /**
@@ -91,7 +102,12 @@ export const createUsagePreference = ({
     return { state, saved, optedOut }
   }
 
-  return { readOptOut, writeOptOut, readCountingPreference }
+  return { readOptOut, writeOptOut, readCountingPreference, subscribe }
 }
 
-export const { readOptOut, writeOptOut, readCountingPreference } = createUsagePreference()
+const pagePreference = createUsagePreference()
+// The page load's one instance follows other tabs for as long as the page is open, so a choice
+// another tab saves replaces one this tab could not save, Privacy page open or not.
+pagePreference.subscribe()
+
+export const { writeOptOut, readCountingPreference, subscribe } = pagePreference

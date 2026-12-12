@@ -265,12 +265,12 @@ describe('reserved events', () => {
 
 const PRODUCTION = { origin: 'https://bailejl.github.io', pathname: '/ai-enabler/' }
 const LOCALHOST = { origin: 'http://localhost:3000', pathname: '/' }
-const status = (overrides) =>
+const stateOf = (overrides) =>
   countingState({ ...PRODUCTION, gpc: false, dnt: null, optedOut: false, ...overrides })
 
 describe('countingState', () => {
   test('counting is on by default on the production deploy', () => {
-    expect(status({})).toBe(COUNTING_STATE.ON)
+    expect(stateOf({})).toBe(COUNTING_STATE.ON)
   })
 
   test.each([
@@ -283,23 +283,23 @@ describe('countingState', () => {
     [undefined, undefined, COUNTING_STATE.ON],
     ['true', null, COUNTING_STATE.ON],
   ])('with Global Privacy Control %j and Do Not Track %j counting is %j', (gpc, dnt, state) => {
-    expect(status({ gpc, dnt })).toBe(state)
+    expect(stateOf({ gpc, dnt })).toBe(state)
   })
 
   test('a stored opt-out turns counting off for the person', () => {
-    expect(status({ optedOut: true })).toBe(COUNTING_STATE.OPTED_OUT)
+    expect(stateOf({ optedOut: true })).toBe(COUNTING_STATE.OPTED_OUT)
   })
 
   test('counting resumes when the opt-out is cleared', () => {
-    expect(status({ optedOut: false })).toBe(COUNTING_STATE.ON)
+    expect(stateOf({ optedOut: false })).toBe(COUNTING_STATE.ON)
   })
 
   test('the browser setting wins over the opt-out', () => {
-    expect(status({ gpc: true, optedOut: true })).toBe(COUNTING_STATE.BROWSER_OFF)
+    expect(stateOf({ gpc: true, optedOut: true })).toBe(COUNTING_STATE.BROWSER_OFF)
   })
 
   test('the site wins over the browser setting', () => {
-    expect(status({ ...LOCALHOST, gpc: true })).toBe(COUNTING_STATE.SITE_OFF)
+    expect(stateOf({ ...LOCALHOST, gpc: true })).toBe(COUNTING_STATE.SITE_OFF)
   })
 
   test.each([
@@ -311,31 +311,33 @@ describe('countingState', () => {
     ['https://someone.github.io', '/ai-enabler/'],
     ['http://bailejl.github.io', '/ai-enabler/'],
   ])('counting is off for the site at %s%s', (origin, pathname) => {
-    expect(status({ origin, pathname })).toBe(COUNTING_STATE.SITE_OFF)
+    expect(stateOf({ origin, pathname })).toBe(COUNTING_STATE.SITE_OFF)
   })
 
   test('a page under the production path counts', () => {
-    expect(status({ pathname: '/ai-enabler/index.html' })).toBe(COUNTING_STATE.ON)
+    expect(stateOf({ pathname: '/ai-enabler/index.html' })).toBe(COUNTING_STATE.ON)
   })
 
   test('the force flag turns the site check on for localhost', () => {
-    expect(status({ ...LOCALHOST, forceSite: true })).toBe(COUNTING_STATE.ON)
+    expect(stateOf({ ...LOCALHOST, forceSite: true })).toBe(COUNTING_STATE.ON)
   })
 
   test('the force flag does not override the browser setting', () => {
-    expect(status({ ...LOCALHOST, forceSite: true, gpc: true })).toBe(COUNTING_STATE.BROWSER_OFF)
+    expect(stateOf({ ...LOCALHOST, forceSite: true, gpc: true })).toBe(COUNTING_STATE.BROWSER_OFF)
   })
 
   test('the force flag does not override the opt-out', () => {
-    expect(status({ ...LOCALHOST, forceSite: true, optedOut: true })).toBe(COUNTING_STATE.OPTED_OUT)
+    expect(stateOf({ ...LOCALHOST, forceSite: true, optedOut: true })).toBe(
+      COUNTING_STATE.OPTED_OUT,
+    )
   })
 
   test('the kill switch turns counting off on the production deploy', () => {
-    expect(status({ enabled: false })).toBe(COUNTING_STATE.SITE_OFF)
+    expect(stateOf({ enabled: false })).toBe(COUNTING_STATE.SITE_OFF)
   })
 
   test('the kill switch turns counting off even with the force flag', () => {
-    expect(status({ ...LOCALHOST, forceSite: true, enabled: false })).toBe(COUNTING_STATE.SITE_OFF)
+    expect(stateOf({ ...LOCALHOST, forceSite: true, enabled: false })).toBe(COUNTING_STATE.SITE_OFF)
   })
 })
 

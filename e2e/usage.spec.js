@@ -360,6 +360,15 @@ test('Global Privacy Control blocks every count and disables the choice', async 
   await expectPageViews(counts, [`/help/${HELP_SLUG.GLOSSARY}`])
 })
 
+test('a bad help hash rewritten to the help index already shown counts again', async ({ page }) => {
+  const counts = await captureCounts(page, { force: true })
+  await page.goto('/#/help')
+  await expectPageViews(counts, ['/help'])
+  await page.goto('/#/help/not-a-page')
+  await expect(page).toHaveURL(/#\/help$/)
+  await expectPageViews(counts, ['/help', '/help'])
+})
+
 test('a route change the leave guard holds counts nothing', async ({ page, diagnostics }) => {
   diagnostics.expect(['STORE_WRITE_FAILED'])
   await page.addInitScript(abortFileWrites, FILES_STORE)

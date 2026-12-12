@@ -26,14 +26,17 @@ export const useRoute = () => {
   const [countOnce] = useState(() => countOncePerHref(window.location, countPage))
 
   useEffect(() => {
-    const sync = createRouteSync({
-      location: window.location,
-      history: window.history,
-      setRoute,
-      countPage: countOnce,
-    })
-    const follow = createRouteFollow({ runGuards: runRouteGuards, sync })
-    sync()
+    const syncCounting = (count) =>
+      createRouteSync({
+        location: window.location,
+        history: window.history,
+        setRoute,
+        countPage: count,
+      })
+    // Only the mount sync is deduped; every followed hash change counts, even one rewritten back
+    // to the href already shown.
+    syncCounting(countOnce)()
+    const follow = createRouteFollow({ runGuards: runRouteGuards, sync: syncCounting(countPage) })
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [countOnce])

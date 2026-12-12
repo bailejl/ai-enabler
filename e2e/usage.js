@@ -16,10 +16,9 @@ const parseCount = (url) => {
  * the first `page.goto`. With `force`, the page treats this copy of the app as the production
  * site, so counting is on (dev server only); without it, nothing counts on localhost. With
  * `block`, each request is still captured but then aborted, so the page's fetch rejects as it does
- * behind a content blocker. The abort reason is `aborted` because Chromium writes a
- * `blockedbyclient` failure to the console as an uncoded error, which the diagnostics gate rejects.
- * Returns the
- * captured counts: an array that fills as requests arrive, each `{ p, t, e? }`.
+ * behind a content blocker. The abort reason is `aborted`: with `blockedbyclient`, this suite saw
+ * Chromium log the failure to the console as an uncoded error, which the diagnostics gate rejects.
+ * Returns the captured counts: an array that fills as requests arrive, each `{ p, t, e? }`.
  */
 export const captureCounts = async (page, { force = false, block = false } = {}) => {
   const counts = []

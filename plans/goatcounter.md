@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-12
 **Branch**: feat/goatcounter-spec
-**Status**: approved (2026-12-12, by the user: all five recommendations accepted — feature events tested end to end; user checks GoatCounter dashboard counts after the first deploy; keep the ad-blocker USAGE_SEND_FAILED record; no first-visit notice; problem events may move to a follow-up PR)
+**Status**: in-progress; approved (2026-12-12, by the user: all five recommendations accepted — feature events tested end to end; user checks GoatCounter dashboard counts after the first deploy; keep the ad-blocker USAGE_SEND_FAILED record; no first-visit notice; problem events may move to a follow-up PR)
 **Examination**: not-applicable
 **Examination reason**: standing rule: the plugin recorder bug does not credit file-redirected output, and summary reporters hide test names; code review and CI still gate the PR
 **Gherkin persistence**: plan-file-only
@@ -22,17 +22,17 @@ Count page views and a fixed set of feature and problem events with GoatCounter,
 
 **Design decisions** (correct them at this gate):
 
-- **Pure core.** `src/shell/usage.js` holds `toCountPath(route)`, `problemCountPath(code)`, `EVENTS`, `buildCount`, `countUrl`, `problemEvent(code, catalog)`, `countingStatus(...)` and `createProblemTracker()`. No React, no `window`, no network.
-- **Kill switch.** `USAGE_ENABLED = true` in `usage.js`; when false, `countingStatus` is `site-off` everywhere. A one-line disable if a privacy defect ships.
-- **Preference module.** `src/shell/usagePreference.js`: `readOptOut(storage)`, `writeOptOut(storage, value)` (answers `{ saved: boolean }`) and `readUsageStatus({ location, navigator, storage, forceSite })` (answers `{ state, saved }`). Key `aie.usage.optOut`, value `'1'` for off; absent means on. Storage is read on every call, so an opt-out in one tab stops counts in every tab at once. A storage that throws reads as on with `saved: false`; a failed write keeps an in-memory value for the page load and answers `saved: false`, which the Privacy page shows (UX review blocker). The Privacy page imports this module, not the sender.
-- **Sender.** `src/shell/usageSender.js` follows `diagnostics.js`: `createUsageSender({ send, report, readStatus })` for tests and module exports `countPage`, `countEvent`, `countProblem` from one instance. Transport is one injected function, `send(url)`, defaulting to `fetch(url, { mode: 'no-cors', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer', cache: 'no-store' })`: a GET to `https://ai-enabler.goatcounter.com/count` with `p`, `t` and (events) `e=true` only. `no-cors` avoids CORS failures but makes the response opaque, so **a rejected send (blocked, network error, or no answer within `SEND_TIMEOUT_MS = 10_000`, via `AbortSignal.timeout`) writes `USAGE_SEND_FAILED`** (spec AC17: "fails or never answers"); an HTTP error status cannot be seen. Callers never await it.
-- **Production check and the e2e force flag.** `countingStatus` is `site-off` unless the origin is `https://bailejl.github.io` and the path starts with `/ai-enabler/`. In dev builds only (`import.meta.env.DEV`), `globalThis.__AIE_USAGE_FORCE_SITE__ === true` forces the site check on, so e2e can capture payloads (spec I16). It is a window global set by `page.addInitScript`, not storage, so the AC10 storage check needs no exemption. Vite drops the branch from production.
-- **Problem events, no cycle.** The sink gains `onRecord(listener)` (returns an unsubscribe). After a record is written it calls each listener with the code only, each inside `try/catch`. `main.jsx` calls `onRecord(countProblem)` as its first statement, before `installGlobalHandlers`. `diagnostics.js` never imports the sender.
+- **Pure core.** `src/shell/usage.js` holds `toCountPath(route)`, `problemCountPath(code, catalog)`, `EVENTS`, `buildCount`, `countUrl`, `problemEvent(code, catalog)`, `countingState(...)` and `createProblemTracker()`. No React, no `window`, no network.
+- **Kill switch.** `USAGE_ENABLED = true` in `usage.js`; when false, `countingState` is `site-off` everywhere. A one-line disable if a privacy defect ships.
+- **Preference module.** `src/shell/usagePreference.js`: `readOptOut(storage)`, `writeOptOut(storage, value)` (answers `{ saved: boolean }`) `readCountingPreference({ location, navigator, storage, forceSite })` (answers `{ state, saved, optedOut }`) and `subscribe(listener)` (follows another tab's change to the choice; returns an unsubscribe; the module's one instance subscribes once at load). Key `aie.usage.optOut`, value `'1'` for off; absent means on. Storage is read on every call, so an opt-out in one tab stops counts in every tab at once. A storage that throws reads as on with `saved: false`; a failed write keeps an in-memory value for the page load and answers `saved: false`, which the Privacy page shows (UX review blocker). The Privacy page imports this module, not the sender.
+- **Sender.** `src/shell/usageSender.js` follows `diagnostics.js`: `createUsageSender({ send, report, readPreference })` for tests and module exports `countPage`, `countEvent`, `countProblem` from one instance. Transport is one injected function, `send(url)`, defaulting to `fetch(url, { mode: 'no-cors', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer', cache: 'no-store' })`: a GET to `https://ai-enabler.goatcounter.com/count` with `p`, `t` and (events) `e=true` only. `no-cors` avoids CORS failures but makes the response opaque, so **a rejected send (blocked, network error, or no answer within `SEND_TIMEOUT_MS = 10_000`, via `AbortSignal.timeout`) writes `USAGE_SEND_FAILED`** (spec AC17: "fails or never answers"); an HTTP error status cannot be seen. Callers never await it.
+- **Production check and the e2e force flag.** `countingState` is `site-off` unless the origin is `https://bailejl.github.io` and the path starts with `/ai-enabler/`. In dev builds only (`import.meta.env.DEV`), `globalThis.__AIE_USAGE_FORCE_SITE__ === true` forces the site check on, so e2e can capture payloads (spec I16). It is a window global set by `page.addInitScript`, not storage, so the AC10 storage check needs no exemption. Vite drops the branch from production.
+- **Problem events, no cycle.** The sink gains `onRecord(listener)` (returns an unsubscribe). After a record is written it calls each listener with the code only, each inside `try/catch`. `main.jsx` calls `wireProblemCounts({ onRecord, countProblem })` (`usageWiring.js`) as its first statement, before `installGlobalHandlers`. `diagnostics.js` never imports the sender.
 - **Once per code.** `createProblemTracker()` marks a code only when its event was handed to `send` with counting on (spec AC20: nothing is queued while off).
 - **Route counting.** `useRoute`'s `sync` moves into `createRouteSync({ location, history, setRoute, countPage })` in `src/shell/routeSync.js`, a plain function tested with fakes (the repo has no DOM renderer for hooks). `useRoute` calls it with the module's `countPage`, kept out of the effect's deps, so a changed function never recounts.
 - **Feature call sites.** `project-created`: `useHomepage.create` after `created.ok`. `project-imported`: `useHomepage.importNew` after `imported.ok`, and `useImportFlow` when `onReplace` keeps the replacement (`kept !== false`), which covers the open project's import and a card's "Replace from file". `project-exported`: `useHomepage.exportProject` and `useProject.exportProject`, each after `downloadTextFile`. `skill-install-clicked`: `CopyCommand` gains an optional `onCopied`, called on each `'copied'` result before the stale-press check; only the `/plugin install aie@ai-enabler` instance passes it. `diagnostics-copied`: `createReportActions` gains an optional `onCopied` dep, called when the outcome is `COPIED`.
 - **How call sites are tested.** The repo has no DOM renderer for hooks or clicks (tests use plain functions and `renderToStaticMarkup`), so the hook and component call sites are proved by an e2e per entry point against the routed endpoint, including a cancelled import and a failed create (`abortFileWrites`). `createReportActions` gets unit tests. This meets spec AC6's "unit or hook test" in substance through e2e; see Risks.
-- **Privacy page.** Slug `privacy`, title "Privacy", summary "What AI Enabler counts, and how to turn it off.", group About, after `report-a-problem` and before `whats-new` in `PLANNED_SLUG_ORDER`; `HelpMenu` adds it after Report a problem. Body `src/shell/help/PrivacyPage.jsx`, in `h2` sections of one or two sentences each: "What is counted" (pages, features and problem codes, through GoatCounter; a problem's code once per page load; link to Report a problem for the codes), "What is never sent" (map contents, names, IDs, problem messages), "What GoatCounter sees" (IP address and browser type, as with any web request; link to GoatCounter's privacy page `https://www.goatcounter.com/help/privacy`, new tab, marked; counts already recorded hold no name or ID, so they cannot be traced to you or removed), then "Your choice": a native checkbox "Count the pages, features and problem codes I use", with the status paragraph right after it and linked by `aria-describedby`. The checkbox stays mounted across status changes, so focus stays on it; a toggle announces only the new status text once. The page re-reads the status on the `storage` event, so another tab's change shows. Until D3 PR B merges, the problem-codes link is a `HelpLink` to `report-a-problem` (user-approved).
+- **Privacy page.** Slug `privacy`, title "Privacy", summary "What AI Enabler counts, and how to turn it off.", group About, after `report-a-problem` and before `whats-new` in `PLANNED_SLUG_ORDER`; `HelpMenu` adds it after Report a problem; with seven links, the narrow menu lets them share rows (`.menu__links` wraps, in `src/index.css`) so the header stays in view, and the `ul` keeps `role="list"` for list semantics. Body `src/shell/help/PrivacyPage.jsx`, in `h2` sections of one or two sentences each: "What is counted" (pages, features and problem codes, through GoatCounter; a problem's code once per page load; link to Report a problem for the codes), "What is never sent" (map contents, names, IDs, problem messages), "What GoatCounter sees" (IP address and browser type, as with any web request; link to GoatCounter's privacy page `https://www.goatcounter.com/help/privacy`, new tab, marked; counts already recorded hold no name or ID, so they cannot be traced to you or removed), then "Your choice": a native checkbox "Count the pages, features and problem codes I use", with the status paragraph right after it and linked by `aria-describedby`. The checkbox stays mounted across status changes, so focus stays on it; a toggle announces only the new status text once. The page re-reads the status through `preference.subscribe`, which follows another tab's `storage` events, so that tab's change shows. Until D3 PR B merges, the problem-codes link is a `HelpLink` to `report-a-problem` (user-approved).
 - **Privacy view per status** (`privacyView({ state, saved })`, `src/shell/help/privacyView.js`, unit tested). Precedence: site, then browser, then opt-out.
 
   | State               | Checked           | Disabled | Status text                                                                                                                                 |
@@ -228,7 +228,7 @@ Feature: What a count holds
 #### Step 1.3: Counting status
 
 **Complexity**: standard
-**IMPLEMENT**: `countingStatus({ origin, pathname, gpc, dnt, optedOut, forceSite })` returning `on`, `opted-out`, `browser-off` or `site-off`.
+**IMPLEMENT**: `countingState({ origin, pathname, gpc, dnt, optedOut, forceSite })` returning `on`, `opted-out`, `browser-off` or `site-off`.
 **TEST**: The two outlines above; default on (AC11); opted out (AC12); `forceSite` on localhost is on.
 **REFACTOR**: Order checks site, browser, opt-out, so the Privacy page names the strongest reason.
 **Files**: `src/shell/usage.js`, `src/shell/usage.test.js`
@@ -248,7 +248,7 @@ Feature: What a count holds
 ### Slice 2: `USAGE_SEND_FAILED` code and guide
 
 **Depends-on:** none
-**Files:** `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/USAGE_SEND_FAILED.md`, `src/flow/diagnostics/guides.test.js`, `plugin/server/aie-mcp.js`
+**Files:** `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/USAGE_SEND_FAILED.md`, `src/flow/diagnostics/guides.test.js`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
 
 **Behavior:**
 
@@ -271,7 +271,7 @@ Feature: The failed-send code
 **IMPLEMENT**: Catalog entry (severity `hint`, owner `app`, docs `#usage-send-failed`); D2 guide with the three sections and "No tool repairs this."; add it to the guide test's no-tool-repair list; `npm run build:plugin`.
 **TEST**: The existing catalog, guide and plugin-manifest tests cover the new entry; `npm run check:plugin` passes (CI).
 **REFACTOR**: Match the wording of `APP_CLIPBOARD_BLOCKED`'s guide.
-**Files**: `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/USAGE_SEND_FAILED.md`, `src/flow/diagnostics/guides.test.js`, `plugin/server/aie-mcp.js`
+**Files**: `src/flow/diagnostics/catalog.json`, `src/flow/diagnostics/guides/USAGE_SEND_FAILED.md`, `src/flow/diagnostics/guides.test.js`, `src/flow/diagnostics/problem.test.js`, `plugin/server/aie-mcp.js`
 **Covers**: AC17
 **Commit**: `feat: add the USAGE_SEND_FAILED diagnostic`
 
@@ -347,7 +347,7 @@ Feature: Sending counts
 #### Step 3.1: Opt-out preference
 
 **Complexity**: standard
-**IMPLEMENT**: `usagePreference.js`: read and write the opt-out, and `readUsageStatus` from location, navigator (GPC, DNT), storage and the dev force global.
+**IMPLEMENT**: `usagePreference.js`: read and write the opt-out, and `readCountingPreference` from location, navigator (GPC, DNT), storage and the dev force global.
 **TEST**: Off persists across a fresh read of the same storage (reload, other tab) and resumes on write (AC12); a throwing storage reads as on with `saved: false`; a failed write keeps the in-memory value and answers `saved: false`; production builds and `USAGE_ENABLED = false` give `site-off` (AC14); only `aie.usage.optOut` is ever written (AC10).
 **REFACTOR**: Keys as named constants.
 **Files**: `src/shell/usagePreference.js`, `src/shell/usagePreference.test.js`
@@ -357,7 +357,7 @@ Feature: Sending counts
 #### Step 3.2: Send a count
 
 **Complexity**: standard
-**IMPLEMENT**: `createUsageSender({ send, report, readStatus })` with `countPage(route)` and `countEvent(name)`: status read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`.
+**IMPLEMENT**: `createUsageSender({ send, report, readPreference })` with `countPage(route)` and `countEvent(name)`: status read per call, `buildCount`, `countUrl`, fire-and-forget `send`, and on rejection `report({ code: 'USAGE_SEND_FAILED' })`.
 **TEST**: URL for a page and an event; unknown name sends nothing (AC8); any off status sends nothing, including right after opting out (AC12, AC13, AC14); a rejecting `send` writes one record and does not throw; a never-answering request does not block and writes one record when the timeout fires (fake timers) (AC17, with `expectDiagnostics`).
 **REFACTOR**: One `dispatch(count)` path shared by pages, events and problems.
 **Files**: `src/shell/usageSender.js`, `src/shell/usageSender.test.js`
@@ -667,17 +667,17 @@ Feature: Privacy page
 #### Step 7.1: Register the page
 
 **Complexity**: standard
-**IMPLEMENT**: `privacy` in `HELP_SLUG`, `PLANNED_SLUG_ORDER` (after `report-a-problem`) and `HELP_PAGES` (About); `HelpMenu` link after Report a problem.
+**IMPLEMENT**: `privacy` in `HELP_SLUG`, `PLANNED_SLUG_ORDER` (after `report-a-problem`) and `HELP_PAGES` (About); `HelpMenu` link after Report a problem; `.menu__links` wraps on narrow screens and the `ul` has `role="list"`.
 **TEST**: Registry and menu tests updated (AC15).
 **REFACTOR**: None.
-**Files**: `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/HelpMenu.jsx`, `src/shell/HelpMenu.test.jsx`
+**Files**: `src/shell/help/pages.js`, `src/shell/help/pages.test.js`, `src/shell/HelpMenu.jsx`, `src/shell/HelpMenu.test.jsx`, `src/index.css`
 **Covers**: AC15
 **Commit**: `feat: add the Privacy help page to the registry`
 
 #### Step 7.2: Page body and control
 
 **Complexity**: standard
-**IMPLEMENT**: `privacyView(status)` gives the status line, announcement, checked and disabled; `PrivacyPage.jsx` renders the note, the native labelled checkbox, the status and the links, reads `readUsageStatus` and writes `writeOptOut`, and announces through the view's `announce`.
+**IMPLEMENT**: `privacyView(status)` gives the status line, announcement, checked and disabled; `PrivacyPage.jsx` renders the note, the native labelled checkbox, the status and the links, reads `readCountingPreference` and writes `writeOptOut`, and announces through the view's `announce`.
 **TEST**: `privacyView` for every row of the status table, including `saved: false` (AC12, AC13); `renderToStaticMarkup` of the page for every AC15 statement, the section headings, the link targets, the labelled checkbox and its `aria-describedby` (AC15, AC16). Keyboard, focus, announcement, reload and the other-tab update are in the Slice 8 e2e and the existing `forEachHelpPage` a11y checks.
 **REFACTOR**: Status text in one map keyed by status.
 **Files**: `src/shell/help/privacyView.js`, `src/shell/help/privacyView.test.js`, `src/shell/help/PrivacyPage.jsx`, `src/shell/help/PrivacyPage.test.jsx`, `src/shell/help/bodies.jsx`
@@ -843,39 +843,39 @@ Plan tier: complex (8 slices, 4 waves). Reviewers: Acceptance, Design, UX, Strat
 
 #### Wave 1
 
-- [ ] Slice 1: Usage core (pure)
-  - [ ] Step 1.1: Count paths
-  - [ ] Step 1.2: Events, payloads and problem events
-  - [ ] Step 1.3: Counting status
-  - [ ] Step 1.4: Once-per-code tracker
-- [ ] Slice 2: `USAGE_SEND_FAILED` code and guide
-  - [ ] Step 2.1: Add the code, guide and plugin bundle
+- [x] Slice 1: Usage core (pure)
+  - [x] Step 1.1: Count paths
+  - [x] Step 1.2: Events, payloads and problem events
+  - [x] Step 1.3: Counting status
+  - [x] Step 1.4: Once-per-code tracker
+- [x] Slice 2: `USAGE_SEND_FAILED` code and guide
+  - [x] Step 2.1: Add the code, guide and plugin bundle
 
 #### Wave 2
 
-- [ ] Slice 3: Preference, sender and e2e capture helper
-  - [ ] Step 3.1: Opt-out preference
-  - [ ] Step 3.2: Send a count
-  - [ ] Step 3.3: Problem counts
-  - [ ] Step 3.4: E2e capture helper
+- [x] Slice 3: Preference, sender and e2e capture helper
+  - [x] Step 3.1: Opt-out preference
+  - [x] Step 3.2: Send a count
+  - [x] Step 3.3: Problem counts
+  - [x] Step 3.4: E2e capture helper
 
 #### Wave 3
 
-- [ ] Slice 4: Problem events through the sink
-  - [ ] Step 4.1: `onRecord` on the sink
-  - [ ] Step 4.2: Wire and prove the loop guard
-- [ ] Slice 5: Page views
-  - [ ] Step 5.1: Count in route sync
-- [ ] Slice 6: Feature events
-  - [ ] Step 6.1: Copy events
-  - [ ] Step 6.2: Project events
-- [ ] Slice 7: Privacy page
-  - [ ] Step 7.1: Register the page
-  - [ ] Step 7.2: Page body and control
+- [x] Slice 4: Problem events through the sink
+  - [x] Step 4.1: `onRecord` on the sink
+  - [x] Step 4.2: Wire and prove the loop guard
+- [x] Slice 5: Page views
+  - [x] Step 5.1: Count in route sync
+- [x] Slice 6: Feature events
+  - [x] Step 6.1: Copy events
+  - [x] Step 6.2: Project events
+- [x] Slice 7: Privacy page
+  - [x] Step 7.1: Register the page
+  - [x] Step 7.2: Page body and control
 
 #### Wave 4
 
-- [ ] Slice 8: End-to-end privacy checks
-  - [ ] Step 8.1: Usage e2e
-  - [ ] Step 8.2: Changelog
-  - [ ] Step 8.3: Hand-off note in D3's plan
+- [x] Slice 8: End-to-end privacy checks
+  - [x] Step 8.1: Usage e2e
+  - [x] Step 8.2: Changelog
+  - [x] Step 8.3: Hand-off note in D3's plan

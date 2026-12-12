@@ -18,7 +18,7 @@ const memoryStorage = () => {
   }
 }
 
-// The real preference module over fake browser state, so a status is read the way the app reads it.
+// The real preference module over fake browser state, so the preference is read the way the app reads it.
 const browser = ({ location = PRODUCTION, navigator = {} } = {}) => {
   const storage = memoryStorage()
   const preference = createUsagePreference({ isDev: false })
@@ -122,7 +122,7 @@ describe('when counting is off', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
-  test('an opt-out made through one preference stops a sender whose status is read afresh', () => {
+  test('an opt-out made through one preference stops a sender that reads the preference afresh', () => {
     // A reload or another tab: a new preference over the same storage holds no memory of the write.
     const storage = memoryStorage()
     createUsagePreference({ isDev: false }).writeOptOut(storage, true)

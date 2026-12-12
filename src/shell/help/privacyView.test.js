@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { COUNTING_STATE, OPT_OUT_KEY } from '../usage.js'
+import { COUNTING_STATE } from '../usage.js'
 import { createPrivacyActions, privacyView } from './privacyView.js'
 
 const NOT_SAVED = 'Your browser will not remember a choice here, so it resets when you reload.'
@@ -65,8 +65,7 @@ describe('privacyView', () => {
 })
 
 describe('createPrivacyActions', () => {
-  // A stored choice in memory. `write` stores the opt-out; `read` answers what the page shows;
-  // `otherTabWrites` changes it the way another tab would, with no call through `write`.
+  // A stored choice in memory. `write` stores the opt-out; `read` answers what the page shows.
   const storedChoice = (initial = false) => {
     let optedOut = initial
     return {
@@ -78,9 +77,6 @@ describe('createPrivacyActions', () => {
         state: optedOut ? COUNTING_STATE.OPTED_OUT : COUNTING_STATE.ON,
         saved: true,
       }),
-      otherTabWrites: (value) => {
-        optedOut = value
-      },
     }
   }
 
@@ -102,21 +98,11 @@ describe('createPrivacyActions', () => {
     expect(announce).toHaveBeenCalledExactlyOnceWith(text)
   })
 
-  test.each([
-    ['the opt-out key', OPT_OUT_KEY],
-    ['a storage clear', null],
-  ])('another tab changing %s re-reads, silently', (_name, key) => {
-    const preference = storedChoice()
-    const { followOtherTabs, show, announce } = actionsFor(preference)
-    preference.otherTabWrites(true)
-    followOtherTabs({ key })
-    expect(show).toHaveBeenCalledExactlyOnceWith({ state: COUNTING_STATE.OPTED_OUT, saved: true })
-    expect(announce).not.toHaveBeenCalled()
-  })
-
-  test('another tab changing some other key changes nothing', () => {
-    const { followOtherTabs, show } = actionsFor(storedChoice())
-    followOtherTabs({ key: 'aie.something.else' })
-    expect(show).not.toHaveBeenCalled()
+  test('a write storage refuses shows and announces what storage holds, not the request', () => {
+    const preference = { ...storedChoice(false), write: vi.fn(() => ({ saved: false })) }
+    const { toggleCounting, show, announce } = actionsFor(preference)
+    toggleCounting(false)
+    expect(show).toHaveBeenCalledExactlyOnceWith({ state: COUNTING_STATE.ON, saved: true })
+    expect(announce).toHaveBeenCalledExactlyOnceWith(ON_TEXT)
   })
 })

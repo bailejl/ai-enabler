@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { browserStorage, readCountingPreference, writeOptOut } from '../usagePreference.js'
+import {
+  browserStorage,
+  readCountingPreference,
+  subscribe,
+  writeOptOut,
+} from '../usagePreference.js'
 import { COUNTING_STATE } from '../usage.js'
 import HelpLink from './HelpLink.jsx'
 import { HELP_SLUG } from './pages.js'
@@ -16,24 +21,23 @@ const NO_PAGE_PREFERENCE = Object.freeze({ state: COUNTING_STATE.SITE_OFF, saved
 const BROWSER_PREFERENCE = Object.freeze({
   read: () => (globalThis.location ? readCountingPreference() : NO_PAGE_PREFERENCE),
   write: (optedOut) => writeOptOut(browserStorage(), optedOut),
+  subscribe,
 })
 
 /**
  * The Privacy help page: what is counted, what is never sent, what GoatCounter sees, and the
  * opt-out checkbox. The checkbox stays mounted across status changes, so focus stays on it, and a
- * toggle announces the new status once. Another tab's change shows through the `storage` event.
+ * toggle announces the new status once. Another tab's change shows, unannounced, through
+ * `preference.subscribe`.
  * @param {{ announce: (text: string) => void,
- *   preference?: { read: () => object, write: (optedOut: boolean) => object } }} props
+ *   preference?: { read: () => object, write: (optedOut: boolean) => object,
+ *     subscribe: (listener: () => void) => () => void } }} props
  *   `preference` is the stored choice; tests pass a fake.
  */
 export default function PrivacyPage({ announce, preference = BROWSER_PREFERENCE }) {
   const [current, setCurrent] = useState(preference.read)
   const { toggleCounting } = createPrivacyActions({ preference, show: setCurrent, announce })
-  useEffect(() => {
-    const { followOtherTabs } = createPrivacyActions({ preference, show: setCurrent, announce })
-    window.addEventListener('storage', followOtherTabs)
-    return () => window.removeEventListener('storage', followOtherTabs)
-  }, [preference, announce])
+  useEffect(() => preference.subscribe(() => setCurrent(preference.read())), [preference])
   const view = privacyView(current)
   return (
     <>

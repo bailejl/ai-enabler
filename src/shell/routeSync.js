@@ -23,8 +23,9 @@ export const createRouteFollow =
   }
 
 // Wraps `countPage` so one `location.href` is never counted twice in a row, as when React
-// StrictMode runs the mount effect twice. A real hash change always changes the href, so it
-// still counts, and A, B, A counts three times. Keep the wrapper where a re-run keeps it.
+// StrictMode runs the mount effect twice. Use it for the mount sync only: a followed hash change
+// may be rewritten back to the href already counted, and still counts. Keep the wrapper where a
+// re-run keeps it.
 export const countOncePerHref = (location, countPage) => {
   let last
   return (route) => {
