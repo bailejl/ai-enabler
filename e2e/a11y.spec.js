@@ -475,6 +475,7 @@ test.describe('the page reflows at 320 pixels', () => {
     page,
   }) => {
     await openStarterView(page)
+    await revealHeader(page)
     await importAndConfirm(
       page,
       fixturePath('long-name.json'),

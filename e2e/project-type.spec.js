@@ -162,34 +162,44 @@ test.describe('the type badge', () => {
     await expect(projectName(page)).toHaveText(longName)
     await expect(projectName(page)).toBeInViewport({ ratio: 1 })
     await expect.poll(() => isClipped(projectName(page))).toBe(false)
+    // The type label sits on the wrapped name's first line.
+    const [nameBox, badgeBox] = await Promise.all([
+      projectName(page).boundingBox(),
+      typeBadge(page, 'Office').boundingBox(),
+    ])
+    expect(Math.abs(badgeBox.y - nameBox.y)).toBeLessThan(badgeBox.height)
   })
 
-  test('a typical name shows in full on its own header row on a 320-pixel screen', async ({
-    page,
-  }) => {
-    await page.setViewportSize(NARROW_VIEWPORT)
-    await createProject(page, TYPICAL_NAME)
-    await revealHeader(page)
-    await expect(projectName(page)).toHaveText(TYPICAL_NAME)
-    await expect(projectName(page)).toBeInViewport({ ratio: 1 })
-    await expect(typeBadge(page, 'Software')).toBeInViewport({ ratio: 1 })
-    await expect.poll(() => isClipped(projectName(page))).toBe(false)
-    // The name and type label share a row between the brand and the actions.
-    const [brandBox, nameBox, badgeBox, exportBox] = await Promise.all([
-      brandLink(page).boundingBox(),
-      projectName(page).boundingBox(),
-      typeBadge(page, 'Software').boundingBox(),
-      exportButton(page).boundingBox(),
-    ])
-    expect(nameBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
-    expect(Math.abs(badgeBox.y - nameBox.y)).toBeLessThan(badgeBox.height)
-    expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(exportBox.y)
-  })
+  // 799 is the widest screen with the narrow header.
+  for (const width of [NARROW_VIEWPORT.width, WIDE_HEADER_WIDTH - 1]) {
+    test(`a typical name shows in full on its own header row at ${width} pixels`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ ...NARROW_VIEWPORT, width })
+      await createProject(page, TYPICAL_NAME)
+      await revealHeader(page)
+      await expect(projectName(page)).toHaveText(TYPICAL_NAME)
+      await expect(projectName(page)).toBeInViewport({ ratio: 1 })
+      await expect(typeBadge(page, 'Software')).toBeInViewport({ ratio: 1 })
+      await expect.poll(() => isClipped(projectName(page))).toBe(false)
+      // The name and type label share a row between the brand and the actions.
+      const [brandBox, nameBox, badgeBox, exportBox] = await Promise.all([
+        brandLink(page).boundingBox(),
+        projectName(page).boundingBox(),
+        typeBadge(page, 'Software').boundingBox(),
+        exportButton(page).boundingBox(),
+      ])
+      expect(nameBox.y).toBeGreaterThanOrEqual(brandBox.y + brandBox.height)
+      expect(Math.abs(badgeBox.y - nameBox.y)).toBeLessThan(badgeBox.height)
+      expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(exportBox.y)
+    })
+  }
 
   test('from 800 pixels a long name still cuts beside the brand on one row', async ({ page }) => {
     await page.setViewportSize({ ...NARROW_VIEWPORT, width: WIDE_HEADER_WIDTH })
     await createProject(page, 'W'.repeat(LONG_NAME_LENGTH))
     await revealHeader(page)
+    await expect(projectName(page)).toBeVisible()
     const [brandBox, nameBox] = await Promise.all([
       brandLink(page).boundingBox(),
       projectName(page).boundingBox(),
