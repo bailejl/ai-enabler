@@ -26,6 +26,7 @@ export const HELP_MENU_LINKS = [
   { link: 'VSM primer', hash: '#/help/vsm-primer' },
   { link: 'Glossary', hash: '#/help/glossary' },
   { link: 'AI tools and skills', hash: '#/help/ai-tools' },
+  { link: 'Report a problem', hash: '#/help/report-a-problem' },
 ]
 
 export const metricRegion = (page) => page.getByRole('region', { name: 'Metrics' })

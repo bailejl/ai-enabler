@@ -1,8 +1,12 @@
 # Refresh the Repowise index and stage its generated files, so the commit
 # carries them instead of leaving the tree dirty. Skipped if repowise isn't
 # installed. Files with unstaged edits beforehand are left alone.
-# SKIP_REPOWISE=1 skips this: /prototype graduate needs a handoff-only commit.
-if [ -z "$SKIP_REPOWISE" ] && command -v repowise >/dev/null 2>&1; then
+# The skip check exits 0 to skip: when SKIP_REPOWISE is set (/prototype graduate
+# needs a handoff-only commit), or in an agent worktree under .claude/worktrees/
+# so parallel agents don't each run this heavy job. Any other exit refreshes.
+skip_status=0
+node scripts/repowise-skip-cli.js "$(git rev-parse --show-toplevel)" || skip_status=$?
+if [ "$skip_status" -ne 0 ] && command -v repowise >/dev/null 2>&1; then
   stage=""
   for f in .claude/CLAUDE.md .github/copilot-instructions.md; do
     git diff --quiet -- "$f" && stage="$stage $f"

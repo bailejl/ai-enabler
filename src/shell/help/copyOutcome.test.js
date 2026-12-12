@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
-import { copyToClipboard } from './copyOutcome.js'
+import { COPIED, FAILED, copyToClipboard } from './copyOutcome.js'
+import * as flowOutcome from '../../flow/copyOutcome.js'
 
 const COMMAND = '/plugin install aie@ai-enabler'
 
@@ -28,5 +29,12 @@ describe('copyToClipboard', () => {
     ['a clipboard without writeText', {}],
   ])('is failed with %s', async (_name, clipboard) => {
     await expect(copyToClipboard(clipboard, COMMAND)).resolves.toBe('failed')
+  })
+})
+
+describe('the outcome values', () => {
+  test('are the ones src/flow defines, so the two layers cannot disagree', () => {
+    expect(COPIED).toBe(flowOutcome.COPIED)
+    expect(FAILED).toBe(flowOutcome.FAILED)
   })
 })

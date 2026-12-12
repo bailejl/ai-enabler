@@ -1,7 +1,8 @@
 // The result of writing text to the clipboard. Pure apart from the one write it is handed.
 
-export const COPIED = 'copied'
-export const FAILED = 'failed'
+import { COPIED, FAILED } from '../../flow/copyOutcome.js'
+
+export { COPIED, FAILED }
 
 /**
  * Writes `text` with `clipboard.writeText` and says whether it worked: `copied`, or `failed` when

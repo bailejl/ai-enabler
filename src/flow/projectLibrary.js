@@ -3,6 +3,8 @@ import { problem } from './diagnostics/problem.js'
 import { parseImport } from './importFile.js'
 import { projectFileName, toExportDownload, toMemoryProject } from './projectFile.js'
 import { convertProjectType } from './projectType.js'
+import { SAVE_MODE } from './projectStore.js'
+import { STORE_CODES } from './storeRevision.js'
 import { validateProjectFile } from './schema/validate.js'
 
 const COPY_SUFFIX = ' (copy)'
@@ -70,16 +72,22 @@ export const createProjectLibrary = (
   const openText = async (id, text) => {
     const imported = await parseImport(text)
     if (imported.ok) return { ok: true, problems: [], project: toMemoryProject(imported.file) }
+    return unopenableFailure(id, imported.problems)
+  }
+
+  // A stored file of project `id` that failed the import pipeline with `problems`. It reads the
+  // list for the name, so it must run outside the project's store queue.
+  const unopenableFailure = async (id, problems) => {
     const name = (await entryFor(id))?.name
     return {
       ok: false,
-      problems: [problem('STORE_FILE_INVALID', { untrusted: { id, name } }), ...imported.problems],
+      problems: [problem(STORE_CODES.fileInvalid, { untrusted: { id, name } }), ...problems],
       ...(name === undefined ? {} : { name }),
     }
   }
 
-  /** Saves the in-memory project; see projectStore's `save`. */
-  const save = (memoryProject) => store.save(memoryProject)
+  /** Saves the in-memory project; see projectStore's `save` for `options`. */
+  const { save } = store
 
   /**
    * Every saved project's index entry, sorted as projectStore's `list`. It reads only the index,
@@ -98,11 +106,24 @@ export const createProjectLibrary = (
     return saved.ok ? { ok: true, problems: [], project: changed.project } : saved
   }
 
-  /** Renames a stored project through `rename_project` and saves it. */
-  const rename = (id, name) =>
-    withOpenedProject(id, (project) =>
-      applyCommand(project, { name: 'rename_project', args: { name } }, { newId }),
-    )
+  /**
+   * Renames a stored project through `rename_project` and saves it, reading and writing in one
+   * store step, so a save another tab makes in between fails the rename instead of being undone.
+   */
+  const rename = async (id, name) => {
+    // A file that fails to open is reported once the step is done: its name comes from the list,
+    // which waits for the project's queue. The refusal says so with `isUnopenable`.
+    const renamed = await store.update(id, async (text) => {
+      const imported = await parseImport(text)
+      if (!imported.ok) return { ok: false, problems: imported.problems, isUnopenable: true }
+      const command = { name: 'rename_project', args: { name } }
+      const changed = applyCommand(toMemoryProject(imported.file), command, { newId })
+      return changed.ok
+        ? { ok: true, project: changed.project }
+        : { ok: false, problems: changed.problems }
+    })
+    return renamed.isUnopenable ? unopenableFailure(id, renamed.problems) : renamed
+  }
 
   /**
    * Saves a copy of a stored project with a new id, named "<name> (copy)" with the same type. With
@@ -148,24 +169,50 @@ export const createProjectLibrary = (
     return saved.ok ? { ok: true, problems: [], project: created.project } : saved
   }
 
+  // One import attempt: list the stored ids, choose the id, save it as a new project.
+  const importOnce = async (file) => {
+    const listed = await store.list()
+    if (!listed.ok) return listed
+    const takenIds = listed.projects.map((entry) => entry.id)
+    const id = chooseImportId(file.project.id, takenIds, newId)
+    const project = toMemoryProject({ ...file, project: { ...file.project, id } })
+    const saved = await store.save(project, { mode: SAVE_MODE.create })
+    if (!saved.ok) return saved
+    return { ok: true, problems: [], project, isNewId: id !== file.project.id }
+  }
+
+  // Another tab can store the chosen id between the list and the save; the save then refuses
+  // with STORE_CHANGED_ELSEWHERE.
+  const isIdTaken = (result) =>
+    !result.ok && result.problems[0]?.code === STORE_CODES.changedElsewhere
+
   /**
    * Saves a parsed project file (parseImport's `file`) as a new project under its own id, or a new
-   * one when that id is taken. `isNewId` says which.
+   * one when that id is taken. `isNewId` says which. When another tab takes the chosen id first,
+   * one more try lists again and picks a free id.
    * @returns {Promise<{ ok: boolean, problems: object[], project?: object, isNewId?: boolean }>}
    */
   const importNew = (file) =>
     inImportTurn(async () => {
-      const listed = await store.list()
-      if (!listed.ok) return listed
-      const takenIds = listed.projects.map((entry) => entry.id)
-      const id = chooseImportId(file.project.id, takenIds, newId)
-      const project = toMemoryProject({ ...file, project: { ...file.project, id } })
-      const saved = await store.save(project)
-      if (!saved.ok) return saved
-      return { ok: true, problems: [], project, isNewId: id !== file.project.id }
+      const first = await importOnce(file)
+      return isIdTaken(first) ? importOnce(file) : first
     })
 
-  return { open, save, list, create, rename, duplicate, remove, exportFile, importNew }
+  /** Whether stored project `id` is still the one this tab read; see projectStore's. */
+  const { checkFreshness } = store
+
+  return {
+    open,
+    save,
+    list,
+    create,
+    rename,
+    duplicate,
+    remove,
+    exportFile,
+    importNew,
+    checkFreshness,
+  }
 }
 
 export const OPEN_OUTCOME = Object.freeze({
@@ -181,7 +228,7 @@ export const OPEN_OUTCOME = Object.freeze({
  */
 export const toOpenOutcome = (opened) => {
   if (opened.ok) return { type: OPEN_OUTCOME.found, project: opened.project }
-  if (opened.problems[0]?.code === 'STORE_PROJECT_NOT_FOUND') {
+  if (opened.problems[0]?.code === STORE_CODES.projectNotFound) {
     return { type: OPEN_OUTCOME.missing, problems: opened.problems }
   }
   return { type: OPEN_OUTCOME.unopenable, name: opened.name ?? null, problems: opened.problems }
@@ -212,11 +259,13 @@ export const observeLibrary = (library, { onProblems, onFirstSave }) => {
     open: async (id) => observed(await library.open(id)),
     list: async (options) => observed(await library.list(options)),
     create: async (name, type) => written(await library.create(name, type)),
-    save: async (memoryProject) => written(await library.save(memoryProject)),
+    save: async (memoryProject, options) => written(await library.save(memoryProject, options)),
     rename: async (id, name) => written(await library.rename(id, name)),
     duplicate: async (id, options) => written(await library.duplicate(id, options)),
     remove: async (id) => observed(await library.remove(id)),
     exportFile: async (id) => observed(await library.exportFile(id)),
     importNew: async (file) => written(await library.importNew(file)),
+    // Never fails: there is nothing to report.
+    checkFreshness: library.checkFreshness,
   }
 }

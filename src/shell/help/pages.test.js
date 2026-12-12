@@ -21,6 +21,7 @@ const SPEC_SLUGS = [
   'vsm-primer',
   'glossary',
   'troubleshooting',
+  'report-a-problem',
   'whats-new',
 ]
 const SLUGS = HELP_PAGES.map(({ slug }) => slug)
@@ -103,6 +104,17 @@ describe('the files, links and troubleshooting pages', () => {
     ['troubleshooting', 'When something goes wrong', 'About', []],
   ])('%s is "%s" under %s and lists skills %j', (slug, title, group, skills) => {
     expect(helpPage(slug)).toMatchObject({ title, group, skills })
+  })
+})
+
+describe('the Report a problem page', () => {
+  test('is "Report a problem" under About, after troubleshooting, with no skills', () => {
+    expect(helpPage('report-a-problem')).toMatchObject({
+      title: 'Report a problem',
+      group: 'About',
+      skills: [],
+    })
+    expect(SLUGS.indexOf('report-a-problem')).toBe(SLUGS.indexOf('troubleshooting') + 1)
   })
 })
 

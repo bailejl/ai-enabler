@@ -23,6 +23,7 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
   'vsm-primer',
   'glossary',
   'troubleshooting',
+  'report-a-problem',
   'whats-new',
 ])
 
@@ -41,6 +42,7 @@ export const HELP_SLUG = Object.freeze({
   VSM_PRIMER: 'vsm-primer',
   GLOSSARY: 'glossary',
   TROUBLESHOOTING: 'troubleshooting',
+  REPORT_A_PROBLEM: 'report-a-problem',
   WHATS_NEW: 'whats-new',
 })
 
@@ -111,6 +113,13 @@ export const HELP_PAGES = Object.freeze([
     slug: HELP_SLUG.TROUBLESHOOTING,
     title: 'When something goes wrong',
     summary: 'The crash screen and Reload, the console records, and the problems panel.',
+    group: 'About',
+  }),
+  toPage({
+    slug: HELP_SLUG.REPORT_A_PROBLEM,
+    title: 'Report a problem',
+    summary:
+      'Copy or download the diagnostics recorded since this page loaded, then open a new issue.',
     group: 'About',
   }),
   toPage({

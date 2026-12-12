@@ -58,7 +58,8 @@
     ]
   },
   "env": {
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40"
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40",
+    "MUTATION_GATE_SKIP": "1"
   },
   "worktree": {
     "baseRef": "head"

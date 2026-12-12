@@ -1,7 +1,7 @@
 import { MAX_RECORDS_PER_WINDOW } from '../../flow/diagnostics/rateLimit.js'
 import { MAX_LISTED_PROBLEMS } from '../../flow/problemsView.js'
 import { APP_RENDER_FAILED } from '../crashCodes.js'
-import { STORE_NOTICE_TEXT } from '../StoreNotice.jsx'
+import { NOT_SAVED_NOTICE } from '../../flow/storeStatus.js'
 import HelpLink from './HelpLink.jsx'
 import { HELP_SLUG } from './pages.js'
 
@@ -82,9 +82,16 @@ export default function TroubleshootingPage() {
       <section>
         <h2>Not saved in this browser</h2>
         <p>
-          The app shows "{STORE_NOTICE_TEXT}" when your browser keeps no projects, or when the last
+          The app shows "{NOT_SAVED_NOTICE}" when your browser keeps no projects, or when the last
           save of the open project failed. Your work then exists only in this tab, so closing or
           reloading it asks first. Export the project to keep it.
+        </p>
+      </section>
+      <section>
+        <h2>Reporting a problem</h2>
+        <p>
+          To report a problem, copy or download the diagnostics from{' '}
+          <HelpLink slug={HELP_SLUG.REPORT_A_PROBLEM}>Report a problem</HelpLink>.
         </p>
       </section>
     </>

@@ -6,6 +6,12 @@ import { scan } from './axe.js'
 import { cardByTitle, edgeBetween, selectEdge } from './canvas.js'
 import { forEachHelpPage, helpPagesNav, openHelp } from './help.js'
 import {
+  expectEveryLinkAndButtonInPageOrder,
+  expectNoHorizontalScroll,
+  focusTop,
+  MIN_FOCUS_OUTLINE_PX,
+} from './shellChecks.js'
+import {
   asUpload,
   chooseFile,
   confirmDialog,
@@ -22,12 +28,10 @@ import {
 } from './views.js'
 
 const MULTI_SELECT_KEY = 'ControlOrMeta'
-const MIN_FOCUS_OUTLINE_PX = 2
 const MIN_NON_TEXT_CONTRAST = 3
 const MIN_FOCUS_STROKE_PX = 3
 const MAX_TAB_PRESSES = 40
 const MAX_DIALOG_TAB_PRESSES = 6
-const MAX_PAGE_TAB_PRESSES = 80
 const NARROW_VIEWPORT = { width: 320, height: 640 }
 const STACKING_BREAKPOINT_WIDTH = 640
 const LONG_PROJECT_NAME_LENGTH = 100
@@ -188,15 +192,6 @@ const tabIdentities = async (page, presses) => {
 
 const isActive = (locator) => locator.evaluate((element) => element === document.activeElement)
 
-// Puts the sequential focus start at the top of the document, as for a person who has just
-// arrived: a help page focuses its heading, which would otherwise be where Tab starts.
-const focusTop = (page) =>
-  page.evaluate(() => {
-    document.body.tabIndex = -1
-    document.body.focus()
-    document.body.removeAttribute('tabindex')
-  })
-
 // Tabs from wherever focus is until the locator holds it, so :focus-visible matches as it does for a user.
 const focusByKeyboard = async (page, locator) => {
   for (let press = 0; press < MAX_TAB_PRESSES && !(await isActive(locator)); press += 1) {
@@ -235,7 +230,7 @@ test.describe('the keyboard reaches every control', () => {
     expect(visited).toEqual(expect.arrayContaining(mainPageStops.map((stop) => stop.identity)))
   })
 
-  test('tabbing the help menu visits its five links in order', async ({ page }) => {
+  test('tabbing the help menu visits its six links in order', async ({ page }) => {
     await openStarterView(page)
     await page.getByRole('navigation', { name: 'Help' }).getByRole('link').first().focus()
     const visited = await tabIdentities(page, HELP_MENU_LINK_NAMES.length - 1)
@@ -324,57 +319,6 @@ const helpFocusStops = [
 ]
 
 const SKIP_LINK_NAME = 'Skip to page'
-const TAB_STOP_SELECTOR = 'a[href], button:not([disabled])'
-
-// Every shown link and button in document order, which is the order Tab visits them in while no
-// tabindex is positive. The skip link is clipped to 1px, so it counts as shown.
-const readTabStops = (page) =>
-  page.evaluate((selector) => {
-    const isShown = (element) =>
-      element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden'
-    const stops = [...document.querySelectorAll(selector)].filter(isShown)
-    const focusedIndex = stops.indexOf(document.activeElement)
-    const style = focusedIndex < 0 ? null : getComputedStyle(stops[focusedIndex])
-    return {
-      count: stops.length,
-      names: stops.map((stop) => stop.getAttribute('aria-label') ?? stop.textContent.trim()),
-      focusedIndex,
-      isFocusVisible: focusedIndex >= 0 && stops[focusedIndex].matches(':focus-visible'),
-      outlineWidth: style ? parseFloat(style.outlineWidth) : 0,
-    }
-  }, TAB_STOP_SELECTOR)
-
-// Tabs from the top of the page until every link and button has had focus, or the presses run out.
-// Returns the stops reached in the order they were reached; other tab stops, such as cards, are
-// passed over.
-const tabOnward = async (page, count, presses, reached) => {
-  if (presses >= MAX_PAGE_TAB_PRESSES || reached.length >= count) return reached
-  await page.keyboard.press('Tab')
-  const stops = await readTabStops(page)
-  const next =
-    stops.focusedIndex >= 0
-      ? [...reached, { ...stops, name: stops.names[stops.focusedIndex] }]
-      : reached
-  return tabOnward(page, count, presses + 1, next)
-}
-
-const tabThroughLinksAndButtons = async (page) => {
-  await focusTop(page)
-  const { count } = await readTabStops(page)
-  return { count, reached: await tabOnward(page, count, 0, []) }
-}
-
-const expectEveryLinkAndButtonInPageOrder = async (page) => {
-  const { count, reached } = await tabThroughLinksAndButtons(page)
-  expect(count).toBeGreaterThan(0)
-  expect(reached.map(({ focusedIndex }) => focusedIndex)).toEqual([...Array(count).keys()])
-  expect(
-    reached
-      .filter(({ isFocusVisible, outlineWidth }) => !isFocusVisible || outlineWidth <= 0)
-      .map(({ name }) => name),
-  ).toEqual([])
-  return reached
-}
 
 const focusedName = (page) => page.evaluate(() => document.activeElement.textContent.trim())
 
@@ -470,17 +414,6 @@ test.describe('every control shows a visible focus indicator', () => {
     expect(path.width).toBeGreaterThanOrEqual(MIN_FOCUS_STROKE_PX)
   })
 })
-
-const horizontalOverflow = (page) =>
-  page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }))
-
-const expectNoHorizontalScroll = async (page) => {
-  const { scrollWidth, clientWidth } = await horizontalOverflow(page)
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
-}
 
 test.describe('the page reflows at 320 pixels', () => {
   test.use({ viewport: NARROW_VIEWPORT })

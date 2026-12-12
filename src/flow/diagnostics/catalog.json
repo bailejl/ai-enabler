@@ -611,6 +611,18 @@
     "status": "active",
     "since": "0.1.0"
   },
+  "APP_CLIPBOARD_BLOCKED": {
+    "code": "APP_CLIPBOARD_BLOCKED",
+    "severity": "warning",
+    "title": "Diagnostics could not be copied",
+    "summary": "The browser refused to write the diagnostics to the clipboard, so nothing was copied.",
+    "message": "The browser blocked copying the diagnostics to the clipboard.",
+    "fix": "Use Download diagnostics instead, or allow clipboard access for this site.",
+    "docs": "#app-clipboard-blocked",
+    "owner": "app",
+    "status": "active",
+    "since": "0.1.0"
+  },
   "CMD_CODE_UNKNOWN": {
     "code": "CMD_CODE_UNKNOWN",
     "severity": "error",
@@ -679,6 +691,42 @@
     "message": "This file is {fileDescription}, and this project is {projectDescription}, so it can't replace it. To use this file, choose Import project on the homepage.",
     "fix": "Choose Import project on the homepage to add the file as a new project, or choose a file of the same type to replace this one.",
     "docs": "#store-type-mismatch",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
+  },
+  "STORE_TAB_OUTDATED": {
+    "code": "STORE_TAB_OUTDATED",
+    "severity": "error",
+    "title": "This tab is out of date",
+    "summary": "A newer version of the app opened in another tab, so this tab stopped saving to the browser's project storage.",
+    "message": "This tab is out of date. Reload the page to keep saving.",
+    "fix": "Export the project to keep any change made since the last save, then reload the page.",
+    "docs": "#store-tab-outdated",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
+  },
+  "STORE_CHANGED_ELSEWHERE": {
+    "code": "STORE_CHANGED_ELSEWHERE",
+    "severity": "error",
+    "title": "Project changed in another tab",
+    "summary": "The project was saved in another tab after this tab read it, so this tab's change was not saved over it.",
+    "message": "This project was changed in another tab. Reload the page to see the latest version.",
+    "fix": "Export the project to keep this tab's version, then reload the page.",
+    "docs": "#store-changed-elsewhere",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
+  },
+  "STORE_DELETED_ELSEWHERE": {
+    "code": "STORE_DELETED_ELSEWHERE",
+    "severity": "error",
+    "title": "Project deleted in another tab",
+    "summary": "The project was deleted in another tab, so this tab's change was not saved and the project was not brought back.",
+    "message": "This project was deleted in another tab. Export to keep this copy.",
+    "fix": "Export the project to keep this tab's copy, then use Import project on the homepage to save it again.",
+    "docs": "#store-deleted-elsewhere",
     "owner": "app",
     "status": "active",
     "since": "0.2.0"
