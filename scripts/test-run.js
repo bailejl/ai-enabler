@@ -1,5 +1,6 @@
 import { constants } from 'node:os'
 import { formatCpuSummary, summarizeLoad } from './cpu-summary.js'
+import { positiveIntegerOr } from './positive-integer.js'
 import { LOCK_FAILURE, LOCK_TIMEOUT_ENV, MS_PER_MINUTE } from './test-lock.js'
 
 // Runs a test command, optionally under a machine-wide lock, and prints a CPU summary at the end.
@@ -10,6 +11,11 @@ export const USAGE = 'usage: node scripts/test-run-cli.js [--lock unit|e2e] -- <
 export const GENERIC_FAILURE = 1
 export const USAGE_ERROR = 2
 export const COMMAND_NOT_FOUND = 127
+// Same code as coreutils `timeout`, so a capped run is told apart from a failing one.
+export const RUN_TIMED_OUT = 124
+// After SIGTERM at the cap, the child gets this long to exit before SIGKILL.
+export const KILL_GRACE_MS = 10_000
+export const RUN_TIMEOUT_DEFAULTS_MS = { unit: 15 * MS_PER_MINUTE, e2e: 30 * MS_PER_MINUTE }
 // A shell reports a child killed by signal N as exit 128+N.
 const SIGNAL_EXIT_OFFSET = 128
 
@@ -37,6 +43,15 @@ export const shouldForward = ({ signal, interrupts, hasChild }) =>
 
 const describeTimeout = (ms) =>
   ms >= MS_PER_MINUTE ? `${Math.round(ms / MS_PER_MINUTE)} min` : `${ms} ms`
+
+// A locked run is capped so a hung suite can't hold the lock forever.
+export const runTimeoutEnv = (name) => `AIE_${name.toUpperCase()}_RUN_TIMEOUT_MS`
+export const runTimeout = (env, name) =>
+  positiveIntegerOr(env[runTimeoutEnv(name)], RUN_TIMEOUT_DEFAULTS_MS[name])
+
+export const runTimeoutMessage = ({ name, runTimeoutMs }) =>
+  `test-run: the ${name} run passed its ${describeTimeout(runTimeoutMs)} limit ` +
+  `(${runTimeoutEnv(name)}); stopping it`
 
 const holderText = (holderPid) => `PID ${holderPid ?? 'unknown'}`
 
@@ -75,10 +90,33 @@ const runChild = async (spawnChild, command, args) => {
   }
 }
 
-// lock: null, or { name, dir, timeoutMs, acquire(onWait), release() }.
+// SIGTERM at the cap, then SIGKILL if the child outlives the grace period. cancel() clears both.
+const NO_CAP = { cancel: () => {}, timedOut: () => false }
+const startRunCap = ({ lock, setTimer, killChild, write }) => {
+  if (!lock?.runTimeoutMs) return NO_CAP
+  const fired = { at: false }
+  const cancelKill = { run: () => {} }
+  const cancelTerm = setTimer(lock.runTimeoutMs, () => {
+    fired.at = true
+    write(`${runTimeoutMessage(lock)}\n`)
+    killChild('SIGTERM')
+    cancelKill.run = setTimer(KILL_GRACE_MS, () => killChild('SIGKILL'))
+  })
+  return {
+    cancel: () => {
+      cancelTerm()
+      cancelKill.run()
+    },
+    timedOut: () => fired.at,
+  }
+}
+
+// lock: null, or { name, dir, timeoutMs, runTimeoutMs?, acquire(onWait), release() }.
 // startSampler() starts load sampling and returns stop(), which returns the samples.
 // spawnChild(command, args) resolves { code, signal } or { error }.
 // interruptedBy() names the signal received so far, or null.
+// setTimer(ms, fn) returns cancel(); killChild(signal) signals the running child. Both are used
+// only when the lock has a runTimeoutMs.
 export const runTests = async ({
   command,
   args,
@@ -88,6 +126,8 @@ export const runTests = async ({
   cores,
   write,
   interruptedBy,
+  setTimer,
+  killChild,
 }) => {
   if (lock) {
     const result = await acquireOrFailure(lock, (holderPid) =>
@@ -112,14 +152,16 @@ export const runTests = async ({
     const interrupted = interruptedBy()
     if (interrupted) return exitCodeOf({ signal: interrupted })
     const stop = startSampler()
+    const cap = startRunCap({ lock, setTimer, killChild, write })
     const outcome = await runChild(spawnChild, command, args)
+    cap.cancel()
     const samples = stop()
     if (outcome.error) {
       write(`test-run: cannot run ${command}: ${outcome.error.message}\n`)
       return COMMAND_NOT_FOUND
     }
     write(`${formatCpuSummary(summarizeLoad(samples, cores))}\n`)
-    return exitCodeOf(outcome)
+    return cap.timedOut() ? RUN_TIMED_OUT : exitCodeOf(outcome)
   } finally {
     if (lock) releaseQuietly(lock, write)
   }

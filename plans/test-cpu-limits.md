@@ -464,7 +464,8 @@ Steps 3.1 and 5.2 are `complex` (concurrency, signals); the rest are `standard`.
 - No spec artifacts; the approved task list is the spec.
 - `os.tmpdir()` on macOS is per user, not per machine. All worktrees run as one user, so it covers the case. `AIE_LOCK_DIR` overrides it.
 - `os.loadavg()` is a 1-minute moving average that includes other worktrees' load; short runs read low. Kept because the user asked for load average; a busy-percent from `os.cpus()` ticks could be added later.
-- A live but hung e2e run blocks others for up to 30 min, then they fail. Pre-push can wait that long. Accepted; `AIE_LOCK_TIMEOUT_MS` tunes it.
+- A hung run is capped (added after review, user-approved): a locked run gets SIGTERM after `AIE_UNIT_RUN_TIMEOUT_MS` (default 15 min) or `AIE_E2E_RUN_TIMEOUT_MS` (default 30 min), SIGKILL 10 s later if it is still running, then prints the CPU line, frees the lock and exits 124. Grandchildren that ignore their parent's exit (a Playwright web server) are not tracked.
+- Follow-ups filed after review: CLI-held signal state, test-lock.js bundling several jobs, and `lock` naming a string in parseRunArgs but a handle in runTests.
 - SIGKILL of the runner leaves the lock and may orphan Playwright; stale-PID takeover then lets a second suite start while the orphan runs. Accepted.
 - CI runs the lock uncontended; no CI bypass.
 - SIGKILL leaves the lock; stale-PID takeover clears it. PID reuse could keep it until timeout; accepted.

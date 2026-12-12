@@ -71,12 +71,14 @@ don't overload the machine:
   run that never starts its command (lock timeout, interrupt while waiting, or a command that
   cannot start) prints none.
 
-| Variable              | Default         | Effect                                                                 |
-| --------------------- | --------------- | ---------------------------------------------------------------------- |
-| `AIE_TEST_WORKERS`    | `4`             | Vitest workers                                                         |
-| `AIE_E2E_WORKERS`     | `2`             | Playwright workers                                                     |
-| `AIE_LOCK_TIMEOUT_MS` | `1800000`       | How long a run waits for a lock before it fails                        |
-| `AIE_LOCK_DIR`        | system temp dir | Where the per-user `aie-unit-<uid>.lock` and `aie-e2e-<uid>.lock` live |
+| Variable                  | Default         | Effect                                                                 |
+| ------------------------- | --------------- | ---------------------------------------------------------------------- |
+| `AIE_TEST_WORKERS`        | `4`             | Vitest workers                                                         |
+| `AIE_E2E_WORKERS`         | `2`             | Playwright workers                                                     |
+| `AIE_LOCK_TIMEOUT_MS`     | `1800000`       | How long a run waits for a lock before it fails                        |
+| `AIE_UNIT_RUN_TIMEOUT_MS` | `900000`        | Longest a locked unit run may take; then it is stopped and exits 124   |
+| `AIE_E2E_RUN_TIMEOUT_MS`  | `1800000`       | Longest a locked e2e run may take; then it is stopped and exits 124    |
+| `AIE_LOCK_DIR`            | system temp dir | Where the per-user `aie-unit-<uid>.lock` and `aie-e2e-<uid>.lock` live |
 
 ## Project layout
 

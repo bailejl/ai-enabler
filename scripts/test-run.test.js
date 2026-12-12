@@ -6,10 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
   COMMAND_NOT_FOUND,
+  KILL_GRACE_MS,
+  RUN_TIMED_OUT,
   exitCodeOf,
   giveUpMessage,
   parseRunArgs,
   runTests,
+  runTimeout,
+  runTimeoutMessage,
   shouldForward,
   waitMessage,
 } from './test-run.js'
@@ -243,6 +247,120 @@ describe('runTests', () => {
   })
 })
 
+describe('runTimeout', () => {
+  test.each([
+    ['unit', 15 * 60_000],
+    ['e2e', 30 * 60_000],
+  ])('defaults the %s run cap', (name, expected) => {
+    expect(runTimeout({}, name)).toBe(expected)
+  })
+
+  test('reads the per-kind env var', () => {
+    expect(runTimeout({ AIE_UNIT_RUN_TIMEOUT_MS: '500' }, 'unit')).toBe(500)
+    expect(runTimeout({ AIE_UNIT_RUN_TIMEOUT_MS: '500' }, 'e2e')).toBe(30 * 60_000)
+  })
+
+  test.each(['0', '-1', 'soon', ''])('ignores %j', (value) => {
+    expect(runTimeout({ AIE_E2E_RUN_TIMEOUT_MS: value }, 'e2e')).toBe(30 * 60_000)
+  })
+
+  test('the message names the limit and the env var', () => {
+    expect(runTimeoutMessage({ name: 'unit', runTimeoutMs: 15 * 60_000 })).toBe(
+      'test-run: the unit run passed its 15 min limit (AIE_UNIT_RUN_TIMEOUT_MS); stopping it',
+    )
+  })
+})
+
+describe('runTests run cap', () => {
+  // Lets runTests take the lock and start the child before the test drives the clock.
+  const settle = () => new Promise((resolve) => setImmediate(resolve))
+  // A hand-driven clock: fire(ms) runs the timer set for that delay, if it is still pending.
+  const setup = ({ exitsOn = ['SIGTERM'] } = {}) => {
+    const events = []
+    const timers = new Map()
+    const child = { exit: () => {} }
+    const deps = {
+      command: 'vitest',
+      args: ['run'],
+      lock: {
+        name: 'unit',
+        dir: '/locks/aie-unit.lock',
+        timeoutMs: 1000,
+        runTimeoutMs: 500,
+        acquire: async () => ({ acquired: true }),
+        release: () => events.push('release'),
+      },
+      cores: 4,
+      write: (text) => events.push(`write ${text.trim()}`),
+      startSampler: () => () => [1],
+      spawnChild: () =>
+        new Promise((resolve) => {
+          child.exit = resolve
+        }),
+      interruptedBy: () => null,
+      setTimer: (ms, fn) => {
+        timers.set(ms, fn)
+        return () => timers.delete(ms)
+      },
+      killChild: (signal) => {
+        events.push(`kill ${signal}`)
+        if (exitsOn.includes(signal)) child.exit({ code: null, signal })
+      },
+    }
+    const fire = (ms) => timers.get(ms)?.()
+    return { deps, events, timers, child, fire }
+  }
+
+  test('stops a run that passes its cap, prints the summary, exits 124 and releases', async () => {
+    const { deps, events, fire } = setup()
+    const run = runTests(deps)
+    await settle()
+    fire(500)
+    expect(await run).toBe(RUN_TIMED_OUT)
+    expect(events).toEqual([
+      'write test-run: the unit run passed its 500 ms limit (AIE_UNIT_RUN_TIMEOUT_MS); stopping it',
+      'kill SIGTERM',
+      'write cpu: load peak 1.00, avg 1.00 over 1 sample, 4 cores',
+      'release',
+    ])
+  })
+
+  test('kills a child that ignores SIGTERM after the grace period', async () => {
+    const { deps, events, fire } = setup({ exitsOn: ['SIGKILL'] })
+    const run = runTests(deps)
+    await settle()
+    fire(500)
+    expect(events).not.toContain('release')
+    fire(KILL_GRACE_MS)
+    expect(await run).toBe(RUN_TIMED_OUT)
+    expect(events.filter((event) => event.startsWith('kill'))).toEqual([
+      'kill SIGTERM',
+      'kill SIGKILL',
+    ])
+    expect(events.at(-1)).toBe('release')
+  })
+
+  test('a run that ends in time clears the cap and keeps its exit code', async () => {
+    const { deps, events, timers, child } = setup()
+    const run = runTests(deps)
+    await settle()
+    expect([...timers.keys()]).toEqual([500])
+    child.exit({ code: 0, signal: null })
+    expect(await run).toBe(0)
+    expect(timers.size).toBe(0)
+    expect(events.some((event) => event.startsWith('kill'))).toBe(false)
+  })
+
+  test('a run with no cap sets no timer', async () => {
+    const { deps, timers, child } = setup()
+    const run = runTests({ ...deps, lock: { ...deps.lock, runTimeoutMs: undefined } })
+    await settle()
+    expect(timers.size).toBe(0)
+    child.exit({ code: 2, signal: null })
+    expect(await run).toBe(2)
+  })
+})
+
 const CLI_PATH = fileURLToPath(new URL('./test-run-cli.js', import.meta.url))
 const CPU_LINE = /^cpu: load peak \d+\.\d\d, avg \d+\.\d\d over (\d+) samples?, \d+ cores$/m
 
@@ -320,6 +438,16 @@ describe('test-run CLI', { timeout: SPAWN_TEST_TIMEOUT_MS }, () => {
     const result = runSync(['--lock', 'e2e', '--', join(root.path, 'no-such-command')])
     expect(result.status).toBe(127)
     expect(result.stderr).toContain(`cannot run ${join(root.path, 'no-such-command')}`)
+    expect(existsSync(e2eLock())).toBe(false)
+  })
+
+  test('stops a hung run at its cap, exits 124 and frees the lock', () => {
+    const result = runSync(['--lock', 'e2e', '--', ...nodeArgs('setInterval(() => {}, 1000)')], {
+      AIE_E2E_RUN_TIMEOUT_MS: '300',
+    })
+    expect(result.status).toBe(124)
+    expect(result.stderr).toContain('passed its 300 ms limit (AIE_E2E_RUN_TIMEOUT_MS)')
+    expect(result.stderr).toMatch(CPU_LINE)
     expect(existsSync(e2eLock())).toBe(false)
   })
 

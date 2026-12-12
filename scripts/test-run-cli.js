@@ -2,7 +2,14 @@ import { spawn } from 'node:child_process'
 import { availableParallelism, loadavg, tmpdir } from 'node:os'
 import { createSampler } from './cpu-summary.js'
 import { acquireLock, lockDir, lockTimeout, releaseLock } from './test-lock.js'
-import { USAGE, USAGE_ERROR, parseRunArgs, runTests, shouldForward } from './test-run.js'
+import {
+  USAGE,
+  USAGE_ERROR,
+  parseRunArgs,
+  runTests,
+  runTimeout,
+  shouldForward,
+} from './test-run.js'
 
 const writeStderr = (text) => process.stderr.write(text)
 const parsed = parseRunArgs(process.argv.slice(2))
@@ -41,6 +48,7 @@ const lockFor = (name) => {
     name,
     dir,
     timeoutMs,
+    runTimeoutMs: runTimeout(process.env, name),
     acquire: (onWait) =>
       acquireLock({ dir, pid: process.pid, timeoutMs, onWait, signal: controller.signal }),
     release: () => releaseLock({ dir, pid: process.pid }),
@@ -65,6 +73,11 @@ if (parsed.error) {
     cores: availableParallelism(),
     write: writeStderr,
     interruptedBy: () => state.signal,
+    setTimer: (ms, fn) => {
+      const timer = setTimeout(fn, ms)
+      return () => clearTimeout(timer)
+    },
+    killChild: (signal) => state.child?.kill(signal),
   })
   SIGNALS.forEach((signal) => process.off(signal, onSignal))
 }
