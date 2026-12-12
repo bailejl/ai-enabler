@@ -81,8 +81,14 @@ test.describe('the DevTools help page', () => {
     await expect(body).toContainText('You need Chrome.')
     await expect(body).toContainText("The app's tab must stay open")
     await expect(body).toContainText('Records are cleared when the tab reloads.')
+    await expect(body).toContainText('The published app writes these records too.')
+    await expect(body).toContainText('never map content')
     const steps = body.locator('ol')
+    await expect(steps.locator('li').first()).toHaveText(
+      'Open the app in Chrome and reproduce the problem.',
+    )
     await expect(steps.locator('code', { hasText: '"source":"aie"' })).toBeVisible()
+    await expect(steps.locator('code', { hasText: 'get_repair_guide' })).toBeVisible()
     await expect(body).toContainText('window.aie')
     await expect(body).toContainText('published app has no window.aie')
   })

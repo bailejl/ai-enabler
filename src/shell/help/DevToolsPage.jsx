@@ -29,18 +29,24 @@ export default function DevToolsPage({ announce }) {
           <li>You need Chrome.</li>
           <li>The app's tab must stay open while the agent reads it.</li>
           <li>Records are cleared when the tab reloads.</li>
+          <li>
+            The published app writes these records too. They hold codes, severities, the app
+            version, a session id and times, never map content.
+          </li>
         </ul>
       </section>
       <section>
         <h2>Steps for the agent</h2>
         <ol>
+          <li>Open the app in Chrome and reproduce the problem.</li>
           <li>List the console messages of the app's tab.</li>
           <li>
             Keep the messages whose text contains <code>"source":"aie"</code>. Each one is a record.
           </li>
           <li>
             Read the code in each record. To see what a code means and what to do, open{' '}
-            <HelpLink slug={HELP_SLUG.PROBLEMS}>Problems</HelpLink>.
+            <HelpLink slug={HELP_SLUG.PROBLEMS}>Problems</HelpLink>, or call{' '}
+            <code>get_repair_guide</code> with the code.
           </li>
         </ol>
       </section>
