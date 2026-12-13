@@ -38,8 +38,9 @@ body,
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Blue rings are too faint on the navy header (1.9:1); the header uses its own white ring. */
-.header :focus-visible {
+/* Blue rings are too faint on the navy header and footer (1.9:1); they use their own white ring. */
+.header :focus-visible,
+.footer :focus-visible {
   outline-color: var(--header-focus-ring);
 }
 
@@ -302,8 +303,9 @@ body,
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Blue rings are too faint on the navy header (1.9:1); the header uses its own white ring. */
-.header :focus-visible {
+/* Blue rings are too faint on the navy header and footer (1.9:1); they use their own white ring. */
+.header :focus-visible,
+.footer :focus-visible {
   outline-color: var(--header-focus-ring);
 }
 

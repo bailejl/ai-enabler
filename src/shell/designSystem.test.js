@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import designSystem from '../../design/tokens.json'
+import designSystem from '../../design/tokens.json' with { type: 'json' }
 import { contrastRatio } from './contrast.js'
 
 // The design system in design/ is the source of truth for colour. These tests keep it honest:

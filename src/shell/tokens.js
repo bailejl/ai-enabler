@@ -1,4 +1,4 @@
-import designSystem from '../../design/tokens.json'
+import designSystem from '../../design/tokens.json' with { type: 'json' }
 
 // The design system in design/ drives every colour. The app's own token names below alias
 // design-system tokens, so the contrast tests keep checking real hex values, for both themes.
