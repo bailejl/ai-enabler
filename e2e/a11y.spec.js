@@ -248,20 +248,22 @@ test.describe('the keyboard reaches every control', () => {
   })
 })
 
-// Checks the ring on the focused control: solid, 2px or more, in the focus colour, and 3:1 against
-// the surface token behind it.
+// The navy header and footer use their own ring colour: the blue focus ring is too faint there.
+const ringTokenFor = (surface) => (surface === 'headerBackground' ? 'headerFocusRing' : 'focusRing')
+
+// Checks the ring on the focused control: solid, 2px or more, in the focus colour for its surface,
+// and 3:1 against the surface token behind it.
 const expectVisibleFocusRing = async (page, surface, find) => {
   const outline = await readOutline(find(page))
   const surfaceBehind = await readSurfaceBehind(find(page))
+  const ring = tokens[ringTokenFor(surface)]
 
   expect(outline.isFocusVisible).toBe(true)
   expect(outline.style).toBe('solid')
   expect(outline.width).toBeGreaterThanOrEqual(MIN_FOCUS_OUTLINE_PX)
-  expect(outline.color).toBe(toRgbString(tokens.focusRing))
+  expect(outline.color).toBe(toRgbString(ring))
   expect(surfaceBehind).toBe(toRgbString(tokens[surface]))
-  expect(contrastRatio(tokens.focusRing, tokens[surface])).toBeGreaterThanOrEqual(
-    MIN_NON_TEXT_CONTRAST,
-  )
+  expect(contrastRatio(ring, tokens[surface])).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST)
 }
 
 // The help section's links and buttons. Each stop names the page it lives on and the surface

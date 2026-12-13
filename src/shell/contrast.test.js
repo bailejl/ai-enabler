@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { contrastRatio } from './contrast.js'
-import { toCssCustomProperties, tokens } from './tokens.js'
+import {
+  APP_ALIASES,
+  THEMES,
+  designColors,
+  toCssCustomProperties,
+  tokens,
+  tokensFor,
+} from './tokens.js'
 
 describe('contrastRatio', () => {
   it.each([
@@ -29,7 +36,7 @@ const TEXT_MINIMUM = 4.5
 const NON_TEXT_MINIMUM = 3
 const contrastPairs = [
   ['headerText', 'headerBackground', TEXT_MINIMUM],
-  ['focusRing', 'headerBackground', NON_TEXT_MINIMUM],
+  ['headerFocusRing', 'headerBackground', NON_TEXT_MINIMUM],
   ['focusRing', 'pageBackground', NON_TEXT_MINIMUM],
   ['focusRing', 'menuBackground', NON_TEXT_MINIMUM],
   ['focusRing', 'cardBackground', NON_TEXT_MINIMUM],
@@ -50,13 +57,23 @@ const contrastPairs = [
   ['handleDot', 'pageBackground', NON_TEXT_MINIMUM],
 ]
 
-describe('theme token contrast', () => {
+describe.each(THEMES)('theme token contrast, %s', (theme) => {
+  const themed = tokensFor(theme)
+
   it.each(contrastPairs)('%s on %s is at least %d:1', (foreground, background, minimum) => {
-    expect(contrastRatio(tokens[foreground], tokens[background])).toBeGreaterThanOrEqual(minimum)
+    expect(contrastRatio(themed[foreground], themed[background])).toBeGreaterThanOrEqual(minimum)
   })
 
   it('card border is decorative and subdued, below 3:1', () => {
-    expect(contrastRatio(tokens.cardBorder, tokens.cardBackground)).toBeLessThan(NON_TEXT_MINIMUM)
+    expect(contrastRatio(themed.cardBorder, themed.cardBackground)).toBeLessThan(NON_TEXT_MINIMUM)
+  })
+})
+
+describe('theme token names', () => {
+  it.each(THEMES)('every app token aliases a design-system colour in the %s theme', (theme) => {
+    const colors = designColors(theme)
+    const missing = Object.entries(APP_ALIASES).filter(([, alias]) => !(alias in colors))
+    expect(missing).toEqual([])
   })
 
   it('has a token for every name in the pair table', () => {
