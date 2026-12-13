@@ -88,10 +88,10 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 
 - _Prototype first_: one prototype covers E3a and E3b; the handoff feeds both specs, and prototype code is not merged. The prototype builds from `design/`, in Edit mode (ValueStreamMapEdit) with StepEditPanel.
 - **UI surfaces:** none new. Current cards and tiles keep working: they read `wt` and show LT = WT + PT. The import outcome names any box whose WT was clamped by the upgrade.
-- **Save file:** major bump 0.2.0 → 1.0.0. `pt`, `wt`, `ca` become metric objects `{ typical, low?, high?, source?, confidence? }`. `wt` replaces `lt` (hop: `wt = lt − pt`). Nodes and edges move into `maps[]`, the first map with state `current`. `edges[].type` is added. Boxes gain `unit` (text, so custom units need no bump), `trigger { type, interval }` and `batchSize`, plus description, owner role, team, headcount, performer, WIP and oldest item. From the design system (2026-12-13):
+- **Save file:** major bump 0.2.0 → 1.0.0. `pt`, `wt`, `ca` become metric objects `{ typical?, low?, high?, source?, confidence? }` (typical is required only with low or high; see below). `wt` replaces `lt` (hop: `wt = lt − pt`). Nodes and edges move into `maps[]`, the first map with state `current`. `edges[].type` is added. Boxes gain `unit` (the unit of work; text, so custom units need no bump), `trigger { type, interval, event }` and `batchSize`, plus description, owner role, team, headcount, performer, WIP and oldest item. From the design system (2026-12-13):
   - `performer` takes the design's five step types: Human, Human + AI, AI, Automated, Gate (the product plan's `agent` becomes AI). No separate `kind` field.
-  - Three optional strings: AI model, AI tool, and software or system. A gate's owner is its owner role and team.
-  - `trigger.type` takes `push`, `pull`, `event` or `schedule`; `interval` applies only to `schedule`; an `event` text field says what starts the step. Items per run is `batchSize`.
+  - Three optional strings: AI model, AI tool, and software (the one system an Automated step runs on; E4's `systems` list is the tools a step uses, and stays separate). A gate's owner is its owner role and team; N6's Gate entity later extends a box whose performer is Gate.
+  - `trigger.type` takes `push`, `pull`, `event` or `schedule`; `interval` applies only to `schedule`; an `event` text field says what starts the step. Items per run is `batchSize`. A trigger says what starts a step; `edges[].type` says how work moves between steps. The two are independent: a pull trigger does not need a pull edge.
   - Five project delivery metrics (DORA): deployment frequency, change lead time, failed deployment recovery time, change fail rate, deployment rework rate. Each is `{ value, unit, source, confidence, baseline }`. Humans or an AI enter them; the app never rates them. Row 15a builds their UI.
   - Name is the only required box field. The validator accepts a box with only a name; the UI shows `—` for an empty field. `data-complete` and N1 warn about missing data; the validator never blocks on it.
   - A metric's `typical` is required only when `low` or `high` is given, for durations and %C&A; a metric may be empty. Reserved for later rows: `edges[].rate` (E6), `edges[].ratio` (N15), `maps[].endMarkers` (N4), `maps[].name` and `maps[].basedOn` (E7). Durations are integer minutes. Fixture `1.0.0.json`, hop, `project-1.0.0.json`, plugin rebuild.
@@ -116,7 +116,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Commands, MCP, `llms.txt`:** the UI edits through E3a's commands via R4. Drag positions stay UI-only.
 - **Catalog and guides:** no new codes expected; command problems show inline by field through R4's problems surface.
 - **Usage and routes:** event `map-edited`, once per project open.
-- **Shared files:** `App.jsx`, `StepCard.jsx` (becomes box plus data box), `MetricsBar.jsx`, `metrics.js` (critical path), `useProject.js`, `connections.js`, `glossary.js`, help pages, `e2e/shell.spec.js`, `e2e/views.js`. Merge first: E3a, R4, N17 frame, N14.
+- **Shared files:** `App.jsx`, `StepCard.jsx` (becomes NodeCard, the step box plus data box; with new ValueStreamMapEdit, StepEditPanel and MetricTile components), `MetricsBar.jsx`, `metrics.js` (critical path), `useProject.js`, `connections.js`, `glossary.js`, help pages, `e2e/shell.spec.js`, `e2e/views.js`. Merge first: E3a, R4, N17 frame, N14.
 - **Needs:** 13, 6, 10, 11 (adds its event to N14's list). **Parallel with:** —.
 - **Decisions:**
   - The time ladder view. Decided 2026-12-13: not in E3b; it moves to Map view (row 24a).
@@ -131,7 +131,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** new `SETTINGS_` area: variability or trials out of range, unknown measure, bands out of order, override without a source. Each gets a guide.
 - **Usage and routes:** no route. Event `threshold-edited`.
 - **Shared files:** new `src/flow/thresholds.js` (default table and rating), `metrics.js` (its `THRESHOLDS` and `rateMetric` move out), `MetricsBar.jsx`, `glossary.js`, `project.js`, `projectFile.js`, `src/flow/schema/*`, `src/flow/commands/`, `mcp/tools.js`, `public/schema/`, `public/llms.txt`, `plugin/`. Merge first: E3b. First schema bump after E3a.
-- **Needs:** 14. **Parallel with:** 17.
+- **Needs:** 14. **Parallel with:** 15a, 17.
 - **Decisions:**
   - Store the whole table or overrides only. Accepted 2026-11-22: overrides only, so a quarterly change to a default reaches every project that did not override it.
   - Values between Good and Warning (activity ratio 10–25%, for example). Accepted 2026-11-22: rate them "Watch", like the Warning band; only Critical is "Needs attention".
@@ -147,7 +147,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** none new expected; E3a owns the invalid-metric code.
 - **Usage and routes:** no route. Event `delivery-metric-edited`.
 - **Shared files:** `MetricsBar.jsx` (a Delivery group), help pages, `glossary.js`. Merge first: E3b.
-- **Needs:** 13, 14, 10. **Parallel with:** 15, 16, 17.
+- **Needs:** 13, 14, 10, 11 (adds its event to N14's list). **Parallel with:** 15, 16, 17. Rows 15, 16 and 15a all touch `MetricsBar.jsx`, so they merge one at a time, after row 15.
 - **Decisions:**
   - Where the tiles sit. Accepted 2026-12-13: a Delivery group in the metrics bar, beside the Flow group.
   - Event name. Accepted 2026-12-13: `delivery-metric-edited`.
@@ -161,7 +161,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** new `MAP_` codes: box missing WT, queue, %C&A or owner; automated box with no queue; too many boxes (reads "Boxes on one map": over 15, over 30). Missing data is a `warning`; a threshold breach is a `warning` in the Critical band and a `hint` in the Warning band. Guides in `aie-guide` and `aie-review`; D3 pages generate from the catalog.
 - **Usage and routes:** no route. Event `map-health-viewed`, once per project open.
 - **Shared files:** `src/flow/gates/index.js`, new `src/flow/gates/mapHealth.js`, `thresholds.js` (row 15), `catalog.json`, R4's problems surface, `MetricsBar.jsx`, `public/llms.txt`, `plugin/skills/`. Merge first: row 15, R4. E6, N4, N7, N15 and N2 add their own `MAP_` checks later.
-- **Needs:** 14, 15, 6. **Parallel with:** 17.
+- **Needs:** 14, 15, 6. **Parallel with:** 15a, 17.
 - **Decisions:**
   - Score formula. Accepted 2026-11-22: the share of boxes with no `warning` finding, as a percent; map-level findings show in the panel but do not move the score.
   - Gate `ok` when only warnings are found. Accepted 2026-11-22: keep today's contract (`ok` is false when any problem is listed); only the app treats map health as advisory.
@@ -176,7 +176,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** none expected; an empty history disables the button rather than raising a problem.
 - **Usage and routes:** no route. Event `undo-used`, once per project open.
 - **Shared files:** new `src/flow/history.js`, `session.js` (change count), `useProject.js`, E1's store write, the E3b toolbar, `App.jsx` (shortcuts), help pages, `e2e/`. Merge first: E3b, R4, E1.
-- **Needs:** 14, 6, 8. **Parallel with:** 15, 16.
+- **Needs:** 14, 6, 8. **Parallel with:** 15, 15a, 16.
 - **Decisions:**
   - History across sessions. Accepted 2026-11-22: current session only (issue default); opening, importing or switching a project clears it.
   - History depth. Accepted 2026-11-22: 100 steps.

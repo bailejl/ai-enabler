@@ -46,7 +46,7 @@ See [`worked-example-vsm.html`](worked-example-vsm.html): current-state map, 10 
 
 Read it left to right along one row. The bands above the boxes mark each segment and its unit of work, and the split (1→8) and join (8→1) markers show where the unit changes. Queues sit in front of every box, automated ones included. Rework runs below the boxes as dashed arrows, and the red line shows the hotfix bypass. The ladder and summary strip at the bottom carry the totals that the next section explains.
 
-**Reference layout for the canvas.** The [horizontal version of this map](worked-example-vsm.html) is how AIE's canvas should look: one row, left to right, with process boxes over data boxes (PT, WT, %C&A, batch, trigger), batch cadence and size on push arrows, rework and bypass below, the lead-time ladder under the boxes, and a legend. Its HTML and SVG source is `docs/product/worked-example-vsm.html`, so Claude Code can read the exact visual conventions from it.
+**Reference layout for the canvas.** The [horizontal version of this map](worked-example-vsm.html) is how AIE's canvas should look: one row, left to right, with process boxes over data boxes (PT, WT, %C&A, batch, trigger), batch size drawn under the connector in front of each step, rework and bypass below, and a legend. The lead-time ladder under the boxes belongs to Map view (the read-only page, row 24a in `plans/mvp-order.md`), not the editable canvas. Its HTML and SVG source is `docs/product/worked-example-vsm.html`, so Claude Code can read the exact visual conventions from it.
 
 ## Worked example: the numbers AIE shows
 
@@ -209,7 +209,7 @@ Each phase ships its own skills and help pages, so AI support arrives with the f
 - **Why:** A box without wait time, queue and %C&A turns the map into a process flow.
 - **Scope:** Canvas CRUD for boxes, edges, queues and markers. Box fields: Name (verb + noun, the only required field; an empty field shows —), Description, Owner role, Team, Headcount, Performer type (Human, Human + AI, AI, Automated, Gate), AI model and AI tool, software or system, PT, WT, %C&A (as ranges, N16), WIP and oldest item, batch size (items per run), trigger (push, pull, event with its text, or schedule with interval), unit of work (N15), data source and confidence (N8). A gate's owner is its owner role and team. E3 starts with single values; N16, N15 and N8 extend these fields. Lead time is computed as WT + PT, never typed. A soft warning past 15 boxes.
 - **Skills:** aie-facilitate (optional, fills boxes through an interview).
-- **Open questions:** Free-form canvas, ordered time ladder, or both? Proposed default: both views of the same data, canvas first, laid out like the horizontal worked example.
+- **Open questions:** Free-form canvas, ordered time ladder, or both? Decided 2026-12-13: both views of the same data. The editable canvas (Edit mode, E3b) comes first, laid out like the horizontal worked example; the time ladder is in Map view (row 24a in `plans/mvp-order.md`).
 - **Labels:** `ui` `size:prototype`
 
 ### N16 · Users enter low, typical and high values instead of one number
@@ -274,7 +274,7 @@ Each phase ships its own skills and help pages, so AI support arrives with the f
 ### N7 · Batches and fixed schedules show up as wait time automatically
 
 - **Why:** Weekly CABs, nightly builds and release trains are the biggest hidden waits.
-- **Scope:** A scheduled trigger with an interval adds about half the interval as average wait (Monte Carlo samples 0 to the interval). Batch size shows on a push arrow. The push arrow uses the striped VSM icon.
+- **Scope:** A step's trigger is push, pull, event or schedule. A schedule's interval adds about half the interval as average wait (Monte Carlo samples 0 to the interval). Batch size (items per run) is drawn under the connector in front of the step, with the striped VSM icon; the data stays on the box.
 - **Skills:** none.
 - **Open questions:** none.
 - **Labels:** `ui` `small`
@@ -544,7 +544,7 @@ One model serves both project types; the domain profile switches extras on. It c
 | DemandClass      | type (value, failure), category (feature, defect, risk, debt), volume                                                                                                                                                                                                                  | N9                   |
 | CostOfDelay      | work type or queue, $ per week                                                                                                                                                                                                                                                         | N10                  |
 | MetricDefinition | metric, start event, stop event                                                                                                                                                                                                                                                        | N8                   |
-| MetricSnapshot   | lead time and range, PT, activity ratio, %VA, rolled %C&A, DORA five, flow metrics, period, sources                                                                                                                                                                                    | E8, E10              |
+| MetricSnapshot   | lead time and range, PT, activity ratio, %VA, rolled %C&A, DORA five (a dated copy of the Project's delivery metrics), flow metrics, period, sources                                                                                                                                   | E8, E10              |
 | EventLogBinding  | box ↔ stage mapping, item id definition, source (GitHub, CSV, Jira)                                                                                                                                                                                                                    | E12, N12             |
 | Scenario         | AI preset, arrival multiplier, PR size factor, results (utilization, waits, quality outcome)                                                                                                                                                                                           | E15, N18             |
 
