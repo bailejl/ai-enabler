@@ -149,7 +149,8 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Shared files:** `MetricsBar.jsx` (a Delivery group), help pages, `glossary.js`. Merge first: E3b.
 - **Needs:** 13, 14, 10. **Parallel with:** 15, 16, 17.
 - **Decisions:**
-  - Where the tiles sit. Default: a Delivery group in the metrics bar, beside the Flow group.
+  - Where the tiles sit. Accepted 2026-12-13: a Delivery group in the metrics bar, beside the Flow group.
+  - Event name. Accepted 2026-12-13: `delivery-metric-edited`.
   - Change lead time once N4 lands. Default: the entered value stays; row 20's computed tile is separate and labelled computed.
 
 ## Row 16 · N1 (#39) Map-health core
@@ -296,8 +297,9 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Shared files:** `routes.js`, `useRoute.js`, `App.jsx`, `metrics.js`, help pages. Merge first: rows 18 and 23.
 - **Needs:** 14, 18, 23, 11. **Parallel with:** —.
 - **Decisions:**
-  - Which state it shows. Default: the state selected in Edit mode, with the switcher beside the map.
-  - Export. Default: the browser's print to PDF, driven by the print styles; no image export in MVP.
+  - Which state it shows. Accepted 2026-12-13: the state selected in Edit mode, with the switcher beside the map.
+  - Export. Accepted 2026-12-13: the browser's print to PDF, driven by the print styles; no image export in MVP.
+  - Event name. Accepted 2026-12-13: `map-view-opened`.
 
 ## Row 25 · N17 (#41) Worked-example sample
 
