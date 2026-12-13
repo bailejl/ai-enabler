@@ -38,6 +38,11 @@ body,
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Blue rings are too faint on the navy header (1.9:1); the header uses its own white ring. */
+.header :focus-visible {
+  outline-color: var(--header-focus-ring);
+}
+
 .shell {
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
@@ -295,6 +300,11 @@ body,
 .react-flow__edge:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* Blue rings are too faint on the navy header (1.9:1); the header uses its own white ring. */
+.header :focus-visible {
+  outline-color: var(--header-focus-ring);
 }
 
 /* An outline on an SVG <g> is not reliably painted, so the focused edge also recolors its stroke.
