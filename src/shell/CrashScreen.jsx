@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { APP_RENDER_FAILED } from './crashCodes.js'
-import { tokens, toCssCustomProperties } from './tokens.js'
+import { themeStyle } from './tokens.js'
 
 const EXPLANATION =
   "The app hit an error and can't continue. Reload to start again; your unsaved map will be lost. If this keeps happening, report the code below."
@@ -9,7 +9,7 @@ const EXPLANATION =
 // because no stylesheet rule may depend on the crashed shell.
 const styles = {
   page: {
-    ...toCssCustomProperties(tokens),
+    ...themeStyle(),
     boxSizing: 'border-box',
     minHeight: '100%',
     display: 'flex',
@@ -18,7 +18,7 @@ const styles = {
     padding: '1rem',
     background: 'var(--page-background)',
     color: 'var(--card-text)',
-    fontFamily: 'system-ui, sans-serif',
+    fontFamily: 'var(--font-sans)',
   },
   panel: {
     boxSizing: 'border-box',
