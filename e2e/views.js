@@ -85,6 +85,14 @@ export const openStarterProject = async (page, { base = '/', id = STARTER_ID } =
   await page.goto(`${base}#/projects/${encodeURIComponent(id)}`)
 }
 
+// Opening a project focuses the map's heading without scrolling. Waits for that focus, so layout
+// checks run after the project has settled.
+export const waitForMapHeadingFocus = async (page) => {
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'ai-enabler value stream map' }),
+  ).toBeFocused()
+}
+
 export const openStarterView = async (page) => {
   await openStarterProject(page)
   await expect(cards(page)).toHaveCount(STARTER_STEP_COUNT)

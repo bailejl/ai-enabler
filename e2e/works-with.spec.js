@@ -5,7 +5,12 @@ import { scan } from './axe.js'
 import { HELP_PAGES, HELP_SLUG, helpPage } from '../src/shell/help/pages.js'
 import { skillByName } from '../src/shell/help/skills.js'
 import { helpHeading, openHelp, openStarterWithWritesRefused } from './help.js'
-import { STARTER_STEP_COUNT, confirmDialog, openStarterView } from './views.js'
+import {
+  STARTER_STEP_COUNT,
+  confirmDialog,
+  openStarterView,
+  waitForMapHeadingFocus,
+} from './views.js'
 import { cardByTitle, cards } from './canvas.js'
 
 const WORKS_WITH = 'Works with'
@@ -120,6 +125,7 @@ test('the project route with chips and footer has no axe violations', async ({ p
 const WIDER_TEXT = '0.15em'
 
 const expectHeaderInViewport = async (page) => {
+  await waitForMapHeadingFocus(page)
   for (const skill of helpPage(HELP_SLUG.MAP).skills) {
     await expect(chipOf(page, skill)).toBeInViewport({ ratio: 1 })
   }

@@ -59,10 +59,11 @@ function Shell({ routeName, initial }) {
   const leaveGuard = useLeaveGuard({ shouldAsk })
   const importButtonRef = useRef(null)
   const canvasElementRef = useRef(null)
-  // The page's heading takes focus when the project opens, as on every route.
+  // The page's heading takes focus when the project opens, as on every route. The page stays at
+  // its top: the heading sits in the map, which a tall header pushes below the fold.
   const headingRef = useRef(null)
   useEffect(() => {
-    headingRef.current?.focus()
+    headingRef.current?.focus({ preventScroll: true })
   }, [])
   const {
     projectName,
