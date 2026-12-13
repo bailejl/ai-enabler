@@ -91,6 +91,7 @@ don't overload the machine:
 - `src/App.jsx` - the React Flow canvas.
 - `src/flow/` - value stream data and logic, kept as plain functions so it can be unit tested.
 - `src/shell/` - app shell code, including hash routes (`routes.js`) and the `useRoute` hook.
+- `design/` - the AI Enabler design system, the source of truth for the UI: brand book (`README.md`), tokens (`tokens.json`), component guidelines and previews, shared styles (`components/bundle.css`), logos, and the spec changes and adoption plan. Agents read `design/README.md` first.
 - Unit tests sit next to the code as `*.test.js` or `*.test.jsx`.
 - `e2e/` - Playwright end-to-end tests. Playwright starts its own dev server, and a production
   preview under `/ai-enabler/` for the `pages` project. Each checkout gets its own ports, derived

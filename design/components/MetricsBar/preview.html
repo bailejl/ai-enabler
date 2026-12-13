@@ -1,0 +1,177 @@
+<!-- @dsCard group="Metrics" height=330 width=1200 subtitle="Edit mode metrics: show, hide, summary" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface-subtle);
+  }
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    font: 600 12px/16px var(--font-sans);
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root">
+  <p class="cap">Shown (default) <span class="aie-rec">Recommended · show/hide</span></p>
+  <section class="aie-metrics" aria-label="Metrics">
+    <div class="aie-metrics__bar">
+      <span class="aie-metrics__summary">Metrics</span
+      ><button class="aie-btn aie-btn--quiet aie-btn--sm" aria-expanded="true">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+        >Hide metrics
+      </button>
+    </div>
+    <div class="aie-metrics__groups">
+      <div class="aie-mgroup">
+        <p class="aie-mgroup__title">Flow <span>· typical values · computed from 6 steps</span></p>
+        <div class="aie-mgroup__tiles">
+          <div class="aie-mtile aie-mtile--compact">
+            <p class="aie-mtile__label">Total lead time</p>
+            <p class="aie-mtile__value">2w 2d 4h</p>
+            <p class="aie-mtile__status"></p>
+            <p class="aie-mtile__hint">End to end</p>
+          </div>
+          <div class="aie-mtile aie-mtile--danger aie-mtile--compact">
+            <p class="aie-mtile__label">Flow efficiency</p>
+            <p class="aie-mtile__value">18.5%</p>
+            <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+            <p class="aie-mtile__hint">Room to improve</p>
+          </div>
+          <div class="aie-mtile aie-mtile--warning aie-mtile--compact">
+            <p class="aie-mtile__label">First pass yield</p>
+            <p class="aie-mtile__value">53.1%</p>
+            <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+            <p class="aie-mtile__hint">Items without rework</p>
+          </div>
+          <div class="aie-mtile aie-mtile--warning aie-mtile--compact">
+            <p class="aie-mtile__label">Total queue</p>
+            <p class="aie-mtile__value">34</p>
+            <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+            <p class="aie-mtile__hint">Items waiting</p>
+          </div>
+        </div>
+      </div>
+      <div class="aie-mgroup">
+        <p class="aie-mgroup__title">Delivery <span>· entered</span></p>
+        <div class="aie-mgroup__tiles">
+          <div class="aie-mtile aie-mtile--compact">
+            <p class="aie-mtile__label">Deployment frequency</p>
+            <p class="aie-mtile__value">1<span class="aie-mtile__unit">/ week</span></p>
+            <span class="aie-mtile__source"
+              >Entered by Joe ·
+              <span class="aie-conf" aria-label="High confidence"
+                ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Deployment frequency"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile aie-mtile--compact">
+            <p class="aie-mtile__label">Change lead time</p>
+            <p class="aie-mtile__value">2w 5h<span class="aie-mtile__unit">merge → prod</span></p>
+            <span class="aie-mtile__source"
+              >From the map ·
+              <span class="aie-conf" aria-label="High confidence"
+                ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Change lead time"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile aie-mtile--compact">
+            <p class="aie-mtile__label">Recovery time</p>
+            <p class="aie-mtile__value">6h<span class="aie-mtile__unit">failed deploy</span></p>
+            <span class="aie-mtile__source"
+              >Entered by Joe ·
+              <span class="aie-conf" aria-label="Low confidence"
+                ><i class="on"></i><i class=""></i><i class=""></i></span></span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Recovery time"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile aie-mtile--compact">
+            <p class="aie-mtile__label">Change fail rate</p>
+            <p class="aie-mtile__value">18<span class="aie-mtile__unit">%</span></p>
+            <span class="aie-mtile__source"
+              >Entered by aie-review ·
+              <span class="aie-conf" aria-label="Medium confidence"
+                ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Change fail rate"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile aie-mtile--compact">
+            <p class="aie-mtile__label">Deployment rework rate</p>
+            <p class="aie-mtile__value">12<span class="aie-mtile__unit">%</span></p>
+            <span class="aie-mtile__source"
+              >Entered by aie-review ·
+              <span class="aie-conf" aria-label="Medium confidence"
+                ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Deployment rework rate"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="cap">Hidden: a one-line summary stays</p>
+  <section class="aie-metrics" aria-label="Metrics">
+    <div class="aie-metrics__bar">
+      <span class="aie-metrics__summary"
+        ><b>Lead time</b> 2w 2d 4h · <b>Flow</b> 18.5% · <b>FPY</b> 53.1% · <b>Deploys</b> 1/week ·
+        <b>Change fail</b> 18% · <b>Rework</b> 12%</span
+      ><button class="aie-btn aie-btn--quiet aie-btn--sm" aria-expanded="false">
+        <span style="display: inline-flex; transform: rotate(180deg)"
+          ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" /></svg></span
+        >Show metrics
+      </button>
+    </div>
+  </section>
+</div>

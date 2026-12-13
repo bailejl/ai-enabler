@@ -1,0 +1,346 @@
+<!-- @dsCard group="Value stream" height=520 width=760 subtitle="A process step on the editor canvas (compact VSM step)" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--ink);
+  }
+  .canvas {
+    padding: var(--space-8) var(--space-6);
+    background-color: var(--surface-subtle);
+    background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1.2px);
+    background-size: 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+  }
+  .row {
+    display: flex;
+    align-items: flex-start;
+  }
+  .node {
+    position: relative;
+    width: 176px;
+    flex: none;
+  }
+  .step {
+    box-sizing: border-box;
+    height: 64px;
+    padding: var(--space-2) var(--space-3);
+    text-align: center;
+    background: var(--surface-raised);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .title {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+  .meta {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+  .data {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin: 0;
+    padding: 0 var(--space-3);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    border-top: 0;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    font-size: 12px;
+    line-height: 24px;
+  }
+  .data dt {
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .data dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--border);
+  }
+  .data dt:nth-last-of-type(1),
+  .data dd:last-child {
+    border-bottom: 0;
+  }
+  /* step types */
+  .ai .step {
+    background: var(--ai-tint);
+    border: 2.5px solid var(--accent-text);
+  }
+  .auto .step {
+    background: var(--step-automated);
+  }
+  .gate .step::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--ink);
+    transform: rotate(45deg);
+  }
+  /* states */
+  .constraint .step {
+    background: var(--danger-tint);
+    border: 3px solid var(--danger);
+  }
+  .breaks .step {
+    border: 2.5px dashed var(--warning);
+  }
+  .selected {
+    border-radius: var(--radius-md);
+    box-shadow:
+      0 0 0 2px var(--brand),
+      0 0 0 6px var(--brand-tint);
+  }
+  /* connector with inventory triangle */
+  .conn {
+    position: relative;
+    width: 72px;
+    flex: none;
+    height: 64px;
+  }
+  .conn .line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 32px;
+    border-top: 1.5px solid var(--border-strong);
+  }
+  .conn .line::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -5.5px;
+    border: 4px solid transparent;
+    border-left: 6px solid var(--border-strong);
+  }
+  .conn svg {
+    position: absolute;
+    left: 22px;
+    top: -6px;
+    overflow: visible;
+  }
+  .tri {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .tri-t {
+    fill: var(--ink);
+    font: 700 10px var(--font-sans);
+  }
+  .wip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 38px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .conn.hot .tri {
+    fill: var(--danger-tint);
+    stroke: var(--danger);
+  }
+  .conn.hot .tri-t {
+    fill: var(--danger);
+  }
+  .batch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 54px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .conn.hot .wip {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  /* kaizen burst */
+  .kz {
+    position: absolute;
+    right: -14px;
+    top: -14px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .kz svg {
+    overflow: visible;
+  }
+  .burst {
+    fill: var(--brand);
+    stroke: var(--brand-hover);
+    stroke-width: 1.5;
+  }
+  .burst-t {
+    fill: var(--on-brand);
+    font: 700 11px var(--font-sans);
+  }
+  .kz-note {
+    position: absolute;
+    left: 0;
+    top: calc(100% + var(--space-2));
+    width: 176px;
+    box-sizing: border-box;
+    padding: var(--space-2);
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .kz-note b {
+    color: var(--brand);
+  }
+  .legend {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+    margin: -40px 0 0;
+  }
+</style>
+<div class="canvas">
+  <div class="row">
+    <div class="node selected">
+      <div class="step">
+        <p class="title">Refine into stories</p>
+        <p class="meta">Human · Team</p>
+      </div>
+      <dl class="data">
+        <dt>PT</dt>
+        <dd>1d</dd>
+        <dt>WT</dt>
+        <dd>1w</dd>
+        <dt>%C&amp;A</dt>
+        <dd>75%</dd>
+      </dl>
+    </div>
+    <div class="conn">
+      <div class="line"></div>
+      <svg width="28" height="26" viewBox="0 0 28 26">
+        <polygon class="tri" points="0,26 28,26 14,0" />
+        <text class="tri-t" x="14" y="22" text-anchor="middle">I</text>
+      </svg>
+      <div class="wip">WIP 10</div>
+    </div>
+    <div class="node ai">
+      <div class="step">
+        <p class="title">Develop story</p>
+        <p class="meta">Human + AI · Developer</p>
+      </div>
+      <dl class="data">
+        <dt>PT</dt>
+        <dd>1d</dd>
+        <dt>WT</dt>
+        <dd>2d</dd>
+        <dt>%C&amp;A</dt>
+        <dd>80%</dd>
+      </dl>
+    </div>
+    <div class="conn hot">
+      <div class="line"></div>
+      <div class="batch">~40 / week</div>
+      <svg width="28" height="26" viewBox="0 0 28 26">
+        <polygon class="tri" points="0,26 28,26 14,0" />
+        <text class="tri-t" x="14" y="22" text-anchor="middle">I</text>
+      </svg>
+      <div class="wip">WIP 40</div>
+    </div>
+    <div class="node constraint">
+      <div class="step">
+        <p class="title">Regression testing</p>
+        <p class="meta">Human · QA team</p>
+      </div>
+      <dl class="data">
+        <dt>PT</dt>
+        <dd>1d</dd>
+        <dt>WT</dt>
+        <dd>2d 4h</dd>
+        <dt>%C&amp;A</dt>
+        <dd>75%</dd>
+      </dl>
+      <div class="kz">
+        <svg width="32" height="32" viewBox="-16 -16 32 32">
+          <polygon
+            class="burst"
+            points="16,0 7.4,3.1 11.3,11.3 3.1,7.4 0,16 -3.1,7.4 -11.3,11.3 -7.4,3.1 -16,0 -7.4,-3.1 -11.3,-11.3 -3.1,-7.4 0,-16 3.1,-7.4 11.3,-11.3 7.4,-3.1"
+          />
+          <text class="burst-t" x="0" y="4" text-anchor="middle">2</text>
+        </svg>
+      </div>
+      <div class="kz-note"><b>AI:</b> automated acceptance stage, −20 h wait</div>
+    </div>
+  </div>
+  <div class="row" style="gap: 72px">
+    <div class="node auto">
+      <div class="step">
+        <p class="title">Commit stage</p>
+        <p class="meta">Automated · Pipeline</p>
+      </div>
+      <dl class="data">
+        <dt>PT</dt>
+        <dd>30m</dd>
+        <dt>WT</dt>
+        <dd>18m</dd>
+        <dt>%C&amp;A</dt>
+        <dd>85%</dd>
+      </dl>
+    </div>
+    <div class="node gate">
+      <div class="step">
+        <p class="title">CAB approval</p>
+        <p class="meta">Gate · Change board</p>
+      </div>
+      <dl class="data">
+        <dt>PT</dt>
+        <dd>30m</dd>
+        <dt>WT</dt>
+        <dd>2d 4h</dd>
+        <dt>%C&amp;A</dt>
+        <dd>95%</dd>
+      </dl>
+    </div>
+    <div class="node breaks">
+      <div class="step">
+        <p class="title">Code review</p>
+        <p class="meta">Human · Peer</p>
+      </div>
+      <dl class="data">
+        <dt>PT</dt>
+        <dd>1h</dd>
+        <dt>WT</dt>
+        <dd>2d</dd>
+        <dt>%C&amp;A</dt>
+        <dd>85%</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="legend">
+    Row 1: human (selected) · human + AI · constraint with kaizen burst. Row 2: automated · gate ·
+    breaks first under AI.
+  </p>
+</div>

@@ -1,0 +1,260 @@
+<!-- @dsCard group="Value stream" height=840 width=880 subtitle="Edit mode: same map plus editing tools" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .lbl {
+    position: absolute;
+    left: var(--space-4);
+    top: var(--space-3);
+    margin: 0;
+    font: 600 11px/16px var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .row {
+    display: flex;
+    align-items: flex-start;
+  }
+</style>
+<div
+  class="aie-root"
+  style="display: flex; flex-direction: column; gap: 1px; background: var(--border)"
+>
+  <div class="aie-canvas" style="height: 440px">
+    <p class="lbl">Edit mode · 100% zoom · full detail</p>
+    <div class="row" style="position: absolute; left: 28px; top: 64px">
+      <div class="aie-step aie-step--selected">
+        <div class="aie-step__box">
+          <p class="aie-step__title">Security triage</p>
+          <p class="aie-step__meta">Human · AppSec</p>
+        </div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>1h <span class="rng">(30m–2h)</span></dd>
+          <dt>WT</dt>
+          <dd>2d <span class="rng">(1d–1w)</span></dd>
+          <dt>%C&amp;A</dt>
+          <dd>70% <span class="rng">(60–80)</span></dd>
+          <dt>Batch</dt>
+          <dd>1 PR</dd>
+          <dt>Trigger</dt>
+          <dd>Push</dd>
+        </dl>
+      </div>
+      <div class="aie-link-vsm aie-link-vsm--hot" aria-label="40 items waiting, batch weekly ~40">
+        <svg width="88" height="64">
+          <line class="push" x1="0" y1="32" x2="74" y2="32" />
+          <polygon class="head" points="74,25 88,32 74,39" />
+          <polygon class="tri" points="32,24 56,24 44,4" />
+          <text class="tri-i" x="44" y="21" text-anchor="middle">I</text>
+          <text class="wip" x="44" y="-2" text-anchor="middle">WIP 40</text>
+          <text class="batch" x="44" y="52" text-anchor="middle">weekly ~40</text>
+        </svg>
+      </div>
+      <div class="aie-step aie-step--constraint">
+        <div class="aie-step__box">
+          <p class="aie-step__title">Regression testing</p>
+          <p class="aie-step__meta">Human · QA team</p>
+        </div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>1d <span class="rng">(4h–1d 4h)</span></dd>
+          <dt>WT</dt>
+          <dd>2d 4h <span class="rng">(1d–1w)</span></dd>
+          <dt>%C&amp;A</dt>
+          <dd>75% <span class="rng">(70–85)</span></dd>
+          <dt>Batch</dt>
+          <dd>~40 / week</dd>
+          <dt>Trigger</dt>
+          <dd>Weekly</dd>
+        </dl>
+        <svg
+          class="aie-step__kaizen"
+          width="30"
+          height="30"
+          viewBox="-16 -16 32 32"
+          aria-label="Kaizen 2"
+        >
+          <polygon
+            points="16,0 7.4,3.1 11.3,11.3 3.1,7.4 0,16 -3.1,7.4 -11.3,11.3 -7.4,3.1 -16,0 -7.4,-3.1 -11.3,-11.3 -3.1,-7.4 0,-16 3.1,-7.4 11.3,-11.3 7.4,-3.1"
+          />
+          <text y="4" text-anchor="middle">2</text>
+        </svg>
+      </div>
+      <div class="aie-link-vsm" aria-label="25 items waiting, batch weekly ~25">
+        <svg width="88" height="64">
+          <line class="push" x1="0" y1="32" x2="74" y2="32" />
+          <polygon class="head" points="74,25 88,32 74,39" />
+          <polygon class="tri" points="32,24 56,24 44,4" />
+          <text class="tri-i" x="44" y="21" text-anchor="middle">I</text>
+          <text class="wip" x="44" y="-2" text-anchor="middle">WIP 25</text>
+          <text class="batch" x="44" y="52" text-anchor="middle">weekly ~25</text>
+        </svg>
+      </div>
+      <div class="aie-step aie-step--gate">
+        <div class="aie-step__box">
+          <p class="aie-step__title">CAB approval</p>
+          <p class="aie-step__meta">Gate · Change board</p>
+        </div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>30m</dd>
+          <dt>WT</dt>
+          <dd>2d 4h <span class="rng">(4h–1w)</span></dd>
+          <dt>%C&amp;A</dt>
+          <dd>95%</dd>
+          <dt>Batch</dt>
+          <dd>~25 / week</dd>
+          <dt>Trigger</dt>
+          <dd>Weekly mtg</dd>
+        </dl>
+      </div>
+    </div>
+    <span class="aie-handle" style="left: 28px; top: 96px"></span
+    ><span class="aie-handle" style="left: 228px; top: 96px"></span>
+    <svg
+      style="position: absolute; left: 0; top: 0; overflow: visible"
+      width="1"
+      height="1"
+      aria-hidden="true"
+    >
+      <path class="aie-edge aie-edge--drag" d="M804 96 C850 96 856 170 870 200" />
+    </svg>
+    <span class="aie-handle" style="left: 804px; top: 96px"></span>
+    <div class="aie-canvas__controls" role="toolbar" aria-label="Canvas controls">
+      <button aria-label="Zoom in">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </svg></button
+      ><button aria-label="Zoom out">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg></button
+      ><button aria-label="Fit view">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+          <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg></button
+      ><button aria-label="Lock positions">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+        </svg>
+      </button>
+    </div>
+    <div class="aie-minimap" aria-hidden="true">
+      <span class="aie-minimap__node" style="left: 10px; top: 52px; width: 22px"></span
+      ><span
+        class="aie-minimap__node aie-minimap__node--ai"
+        style="left: 36px; top: 40px; width: 22px"
+      ></span
+      ><span class="aie-minimap__node" style="left: 62px; top: 40px; width: 22px"></span
+      ><span class="aie-minimap__node" style="left: 88px; top: 40px; width: 22px"></span
+      ><span
+        class="aie-minimap__node aie-minimap__node--constraint"
+        style="left: 114px; top: 40px; width: 22px"
+      ></span
+      ><span class="aie-minimap__node" style="left: 140px; top: 40px; width: 22px"></span
+      ><span
+        class="aie-minimap__view"
+        style="left: 84px; top: 22px; width: 80px; height: 58px"
+      ></span>
+    </div>
+  </div>
+  <div class="aie-canvas" style="height: 220px">
+    <p class="lbl">Edit mode · zoomed out · compact</p>
+    <div class="row" style="position: absolute; left: 28px; top: 56px">
+      <div class="aie-step aie-step--ai aie-step--compact">
+        <div class="aie-step__box"><p class="aie-step__title">Develop story</p></div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>1d</dd>
+          <dt>WT</dt>
+          <dd>2d</dd>
+          <dt>%C&amp;A</dt>
+          <dd>80%</dd>
+        </dl>
+      </div>
+      <div class="aie-link-vsm aie-link-vsm--compact" aria-label="8 items waiting">
+        <svg width="56" height="48">
+          <line class="flow" x1="0" y1="24" x2="48" y2="24" />
+          <polygon class="head" points="46,20 56,24 46,28" />
+          <polygon class="tri" points="20,18 36,18 28,3" />
+          <text class="tri-i" x="28" y="16" text-anchor="middle">I</text>
+          <text class="wip" x="28" y="40" text-anchor="middle">8</text>
+        </svg>
+      </div>
+      <div class="aie-step aie-step--breaks aie-step--compact">
+        <div class="aie-step__box"><p class="aie-step__title">Code review</p></div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>1h</dd>
+          <dt>WT</dt>
+          <dd>2d</dd>
+          <dt>%C&amp;A</dt>
+          <dd>85%</dd>
+        </dl>
+      </div>
+      <div class="aie-link-vsm aie-link-vsm--compact" aria-label="2 items waiting">
+        <svg width="56" height="48">
+          <line class="flow" x1="0" y1="24" x2="48" y2="24" />
+          <polygon class="head" points="46,20 56,24 46,28" />
+          <polygon class="tri" points="20,18 36,18 28,3" />
+          <text class="tri-i" x="28" y="16" text-anchor="middle">I</text>
+          <text class="wip" x="28" y="40" text-anchor="middle">2</text>
+        </svg>
+      </div>
+      <div class="aie-step aie-step--auto aie-step--compact">
+        <div class="aie-step__box"><p class="aie-step__title">Commit stage</p></div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>30m</dd>
+          <dt>WT</dt>
+          <dd>18m</dd>
+          <dt>%C&amp;A</dt>
+          <dd>85%</dd>
+        </dl>
+      </div>
+      <div class="aie-link-vsm aie-link-vsm--compact" aria-label="9 items waiting">
+        <svg width="56" height="48">
+          <line class="flow" x1="0" y1="24" x2="48" y2="24" />
+          <polygon class="head" points="46,20 56,24 46,28" />
+          <polygon class="tri" points="20,18 36,18 28,3" />
+          <text class="tri-i" x="28" y="16" text-anchor="middle">I</text>
+          <text class="wip" x="28" y="40" text-anchor="middle">9</text>
+        </svg>
+      </div>
+      <div class="aie-step aie-step--compact">
+        <div class="aie-step__box"><p class="aie-step__title">Security triage</p></div>
+        <dl class="aie-step__data">
+          <dt>PT</dt>
+          <dd>1h</dd>
+          <dt>WT</dt>
+          <dd>2d</dd>
+          <dt>%C&amp;A</dt>
+          <dd>70%</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="aie-canvas" style="height: 150px">
+    <p class="lbl">Edit mode · empty map</p>
+    <p class="aie-canvas__hint" role="status" style="top: 56px">
+      <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4" />
+        <path d="M12 8h.01" /></svg
+      >This map has no steps yet. Import a project file to fill it.
+    </p>
+  </div>
+</div>

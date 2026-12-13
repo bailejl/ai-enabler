@@ -1,0 +1,96 @@
+<!-- @dsCard group="App frame" height=180 width=1100 subtitle="Navy bar with logo, project and actions" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .demo {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .col {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cap {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+</style>
+<div
+  class="aie-root"
+  style="display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) 0"
+>
+  <header class="aie-header">
+    <a class="aie-header__brand" href="#" aria-label="AI Enabler home"
+      ><img src="../../assets/Logos/ai-enabler-wordmark-on-dark.svg" alt=""
+    /></a>
+    <span class="aie-header__divider"></span>
+    <div class="aie-header__project">
+      <span class="aie-header__name" title="Checkout revamp">Checkout revamp</span
+      ><span class="aie-chip aie-chip--on-deep">Software</span>
+    </div>
+    <div class="aie-header__actions">
+      <a class="aie-chip aie-chip--on-deep" href="#">Works with aie-guide</a>
+      <a class="aie-header__help" href="#"
+        ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <path d="M12 17h.01" /></svg
+        >Help</a
+      >
+      <button class="aie-btn aie-btn--on-deep">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" x2="12" y1="3" y2="15" /></svg
+        >Import
+      </button>
+      <button class="aie-btn aie-btn--on-deep-primary">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" /></svg
+        >Export
+      </button>
+    </div>
+  </header>
+  <header class="aie-header" style="width: 720px">
+    <a class="aie-header__brand" href="#" aria-label="AI Enabler home"
+      ><img src="../../assets/Logos/ai-enabler-wordmark-on-dark.svg" alt=""
+    /></a>
+    <span class="aie-header__divider"></span>
+    <div class="aie-header__project">
+      <span
+        class="aie-header__name"
+        title="Enterprise checkout and payments platform modernisation, phase two"
+        >Enterprise checkout and payments platform modernisation, phase two</span
+      >
+    </div>
+    <div class="aie-header__actions">
+      <button class="aie-btn aie-btn--on-deep aie-btn--icon" aria-label="Import">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" x2="12" y1="3" y2="15" />
+        </svg></button
+      ><button class="aie-btn aie-btn--on-deep-primary">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" /></svg
+        >Export
+      </button>
+    </div>
+  </header>
+</div>

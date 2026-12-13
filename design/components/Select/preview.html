@@ -1,0 +1,40 @@
+<!-- @dsCard group="Controls" height=120 subtitle="Sort and other short choices" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .demo {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .col {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cap {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root demo">
+  <div class="aie-field">
+    <label class="aie-label" for="s1">Sort by</label>
+    <span class="aie-select-wrap"
+      ><select class="aie-select" id="s1">
+        <option>Last modified</option>
+        <option>Name</option></select
+      ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+    ></span>
+  </div>
+</div>

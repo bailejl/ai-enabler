@@ -1,0 +1,65 @@
+<!-- @dsCard group="Feedback" height=250 subtitle="Info, warning, danger, and the store bar" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .demo {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .col {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cap {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+</style>
+<div
+  class="aie-root"
+  style="display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6)"
+>
+  <div class="aie-notice aie-notice--info" role="status">
+    <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" /></svg
+    ><span>Imported <b>checkout.ai-enabler.json</b>. It was last changed by an AI tool.</span>
+  </div>
+  <div class="aie-notice aie-notice--warning" role="status">
+    <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" /></svg
+    ><span
+      ><b>Can't open Checkout revamp.</b> The file has 2 problems.
+      <a class="aie-link" href="#">Back to projects</a></span
+    >
+  </div>
+  <div class="aie-notice aie-notice--danger" role="alert">
+    <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" x2="12" y1="8" y2="12" />
+      <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+    ><span><b>Couldn't save.</b> Your change is kept in this tab. Export to keep your work.</span>
+  </div>
+  <div class="aie-notice aie-notice--warning aie-notice--bar" role="status">
+    <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" /></svg
+    ><span>Not saved in this browser. Export to keep your work.</span>
+  </div>
+</div>

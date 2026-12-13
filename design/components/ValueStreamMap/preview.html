@@ -1,0 +1,1463 @@
+<!-- @dsCard group="Value stream" height=1320 subtitle="Map view: read-only, export-ready" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .head {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-6);
+    border-bottom: 1px solid var(--border);
+  }
+  .head h1 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .head p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--ink-muted);
+  }
+  .ctrl {
+    margin-left: auto;
+    display: flex;
+    gap: var(--space-2);
+  }
+  button {
+    font: inherit;
+    font-size: 13px;
+    line-height: 20px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-raised);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--brand);
+    background: var(--brand-tint);
+    color: var(--brand);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .mv {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6) var(--space-2);
+  }
+  .mv .head {
+    padding: 0;
+    border: 0;
+    align-items: flex-start;
+  }
+  .mv .head h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .mv__label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    font: 600 11px/16px var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .mv__strip {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .mv__second {
+    border-top: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+  .wrap {
+    margin: 0;
+    overflow: auto;
+  }
+  .wrap svg {
+    display: block;
+  }
+  .fit svg {
+    width: 100%;
+    height: auto;
+  }
+  svg text {
+    fill: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  svg .sub,
+  svg .q,
+  svg .lbl {
+    fill: var(--ink-muted);
+  }
+  svg .crit {
+    fill: var(--danger);
+  }
+  svg .bl,
+  svg .mk {
+    fill: var(--ink);
+  }
+  .box {
+    fill: var(--surface-raised);
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .box.ai {
+    fill: var(--ai-tint);
+    stroke: var(--accent-text);
+    stroke-width: 2.5;
+  }
+  .box.warn {
+    stroke: var(--warning);
+    stroke-width: 2.5;
+    stroke-dasharray: 7 4;
+  }
+  .box.auto {
+    fill: var(--step-automated);
+  }
+  .box.aionly {
+    fill: var(--accent);
+    stroke: var(--accent-text);
+    stroke-width: 2.5;
+  }
+  .box.con {
+    fill: var(--danger-tint);
+    stroke: var(--danger);
+    stroke-width: 3;
+  }
+  .data {
+    fill: var(--surface-subtle);
+    stroke: var(--border-strong);
+    stroke-width: 1;
+  }
+  .grid {
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .band {
+    fill: var(--brand-tint);
+    stroke: none;
+  }
+  .bandt {
+    fill: var(--brand);
+  }
+  .sys {
+    fill: var(--surface-subtle);
+    stroke: var(--border-strong);
+    stroke-width: 1.2;
+  }
+  .ln {
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .info {
+    stroke: var(--border-strong);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 4;
+    fill: none;
+  }
+  .manual {
+    stroke: var(--border-strong);
+    stroke-width: 1.4;
+    fill: none;
+  }
+  .push {
+    stroke: var(--border-strong);
+    stroke-width: 7;
+    stroke-dasharray: 6 4;
+    fill: none;
+  }
+  .fillc {
+    fill: var(--border-strong);
+  }
+  .fillcrit {
+    fill: var(--danger);
+  }
+  .tri {
+    fill: var(--surface-raised);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .rework {
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 7 5;
+    fill: none;
+  }
+  .bypass {
+    stroke: var(--danger);
+    stroke-width: 2;
+    stroke-dasharray: 8 5;
+    fill: none;
+  }
+  .burst {
+    fill: var(--brand);
+    stroke: var(--brand-hover);
+    stroke-width: 1.5;
+  }
+  .burst-t {
+    fill: var(--on-brand) !important;
+  }
+  .gatei {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .marker {
+    fill: var(--ink);
+  }
+  .lad {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .box {
+    filter: drop-shadow(0 1px 2px rgba(11, 27, 51, 0.06));
+  }
+  .tri.hot {
+    fill: var(--danger-tint);
+    stroke: var(--danger);
+  }
+  svg .q.hot {
+    fill: var(--danger);
+    font-weight: 600;
+  }
+  .data {
+    stroke: var(--border-strong);
+    stroke-width: 1;
+  }
+  svg .pl {
+    font-weight: 700;
+  }
+  .sum {
+    fill: var(--surface-subtle);
+    stroke: var(--border-strong);
+    stroke-width: 1.2;
+  }
+  .panel {
+    fill: var(--surface-subtle);
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+</style>
+<div class="mv">
+  <div class="head">
+    <div>
+      <h1>Current-state value stream map · idea to released</h1>
+      <p>
+        Illustrative enterprise web team (12 developers, ~20 PRs/week). Typical values with low–high
+        ranges, working hours.
+      </p>
+    </div>
+    <div class="ctrl">
+      <button id="b100" aria-pressed="true">Actual size</button
+      ><button id="bfit" aria-pressed="false">Fit width</button>
+    </div>
+  </div>
+  <div class="mv__label">
+    What matters most · typical values <span class="aie-rec">Recommended · headline strip</span>
+  </div>
+  <div class="aie-metrics aie-metrics--readonly mv__strip">
+    <div class="aie-mgroup__tiles">
+      <div class="aie-mtile aie-mtile--headline">
+        <p class="aie-mtile__label">Lead time</p>
+        <p class="aie-mtile__value">1mo 3w 3h</p>
+        <p class="aie-mtile__status"></p>
+        <p class="aie-mtile__hint">Idea → released · Low 3w 2h · High 3mo 3w 2d</p>
+      </div>
+      <div class="aie-mtile aie-mtile--danger aie-mtile--headline">
+        <p class="aie-mtile__label">Flow efficiency</p>
+        <p class="aie-mtile__value">12.4%</p>
+        <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+        <p class="aie-mtile__hint">Activity ratio</p>
+      </div>
+      <div class="aie-mtile aie-mtile--danger aie-mtile--headline">
+        <p class="aie-mtile__label">First pass yield</p>
+        <p class="aie-mtile__value">13%</p>
+        <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+        <p class="aie-mtile__hint">Rolled %C&amp;A · range 5–33%</p>
+      </div>
+      <div class="aie-mtile aie-mtile--headline">
+        <p class="aie-mtile__label">Change fail rate</p>
+        <p class="aie-mtile__value">18<span class="aie-mtile__unit">%</span></p>
+        <span class="aie-mtile__source"
+          >Entered by aie-review ·
+          <span class="aie-conf" aria-label="Medium confidence"
+            ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Change fail rate"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="aie-mgroup__tiles mv__second">
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Process time</p>
+        <p class="aie-mtile__value">4d 3h</p>
+        <p class="aie-mtile__status"></p>
+        <p class="aie-mtile__hint"></p>
+      </div>
+      <div class="aie-mtile aie-mtile--danger aie-mtile--compact">
+        <p class="aie-mtile__label">Total queue</p>
+        <p class="aie-mtile__value">160</p>
+        <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+        <p class="aie-mtile__hint"></p>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Deploy frequency</p>
+        <p class="aie-mtile__value">1<span class="aie-mtile__unit">/ week</span></p>
+        <span class="aie-mtile__source"
+          >Entered by Joe ·
+          <span class="aie-conf" aria-label="High confidence"
+            ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Deploy frequency"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Change lead time</p>
+        <p class="aie-mtile__value">2w 5h<span class="aie-mtile__unit"></span></p>
+        <span class="aie-mtile__source"
+          >From the map ·
+          <span class="aie-conf" aria-label="High confidence"
+            ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Change lead time"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Recovery time</p>
+        <p class="aie-mtile__value">6h<span class="aie-mtile__unit"></span></p>
+        <span class="aie-mtile__source"
+          >Entered by Joe ·
+          <span class="aie-conf" aria-label="Low confidence"
+            ><i class="on"></i><i class=""></i><i class=""></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Recovery time"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Rework rate</p>
+        <p class="aie-mtile__value">12<span class="aie-mtile__unit">%</span></p>
+        <span class="aie-mtile__source"
+          >Entered by aie-review ·
+          <span class="aie-conf" aria-label="Medium confidence"
+            ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Rework rate"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="mv__label">Key findings <span class="aie-rec">Recommended · highlights</span></div>
+  <div class="aie-highlights">
+    <div class="aie-highlight">
+      <p class="aie-highlight__kind"><i class="k-con"></i>Constraint today</p>
+      <p class="aie-highlight__title">Regression testing</p>
+      <p>Weekly 40-PR batch and monthly intake drive the wait. 2d 4h queue, 75% %C&amp;A.</p>
+    </div>
+    <div class="aie-highlight">
+      <p class="aie-highlight__kind"><i class="k-brk"></i>Breaks first under AI</p>
+      <p class="aie-highlight__title">Code review</p>
+      <p>
+        At the AI preset, review runs at 189% utilization: wait grows from 2d to 2w 1d 3h, or
+        quality slips.
+      </p>
+    </div>
+    <div class="aie-highlight">
+      <p class="aie-highlight__kind"><i class="k-kz"></i>Top kaizen</p>
+      <p class="aie-highlight__title">2 · Automate regression</p>
+      <p>Weekly manual batch → automated acceptance stage. Future state ~1w 1h lead time.</p>
+    </div>
+  </div>
+  <div class="mv__label">The map</div>
+</div>
+<figure class="wrap" id="wrap">
+  <svg
+    id="vsm"
+    viewBox="0 72 2780 850"
+    width="2780"
+    height="850"
+    role="img"
+    aria-label="Current-state value stream map: 35 business days from idea to released, only 13% passes without rework"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <marker
+        id="arr"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path d="M0 0L10 5L0 10z" class="fillc" />
+      </marker>
+      <marker
+        id="arrc"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path d="M0 0L10 5L0 10z" class="fillcrit" />
+      </marker>
+    </defs>
+    <rect x="220.0" y="84.0" width="930.0" height="26.0" rx="4" class="band" />
+    <text
+      x="685.0"
+      y="102.0"
+      text-anchor="middle"
+      class="bandt"
+      style="font-size: 12.5px; font-weight: 600"
+    >
+      Idea to merge · unit: feature → stories
+    </text>
+    <rect x="1140.0" y="84.0" width="1160.0" height="26.0" rx="4" class="band" />
+    <text
+      x="1720.0"
+      y="102.0"
+      text-anchor="middle"
+      class="bandt"
+      style="font-size: 12.5px; font-weight: 600"
+    >
+      Merge to deployed · unit: change (PR)
+    </text>
+    <rect x="2370.0" y="84.0" width="240.0" height="26.0" rx="4" class="band" />
+    <text
+      x="2490.0"
+      y="102.0"
+      text-anchor="middle"
+      class="bandt"
+      style="font-size: 12.5px; font-weight: 600"
+    >
+      Deployed to released · unit: feature
+    </text>
+    <path d="M40 260 V220 L65 205 V220 L90 205 V220 L115 205 V220 L140 205 V260 Z" class="box" />
+    <text x="90.0" y="280.0" text-anchor="middle" style="font-size: 12.5px; font-weight: 600">
+      Business
+    </text>
+    <text x="90.0" y="296.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      stakeholders
+    </text>
+    <path
+      d="M2630 260 V220 L2655 205 V220 L2680 205 V220 L2705 205 V220 L2730 205 V260 Z"
+      class="box"
+    />
+    <text x="2680.0" y="280.0" text-anchor="middle" style="font-size: 12.5px; font-weight: 600">
+      End users
+    </text>
+    <text x="2680.0" y="296.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      customers
+    </text>
+    <rect x="260.0" y="128.0" width="620.0" height="30.0" rx="4" class="sys" />
+    <text x="570.0" y="148.0" text-anchor="middle" style="font-size: 12.5px; font-weight: 600">
+      Jira · planning system
+    </text>
+    <rect x="950.0" y="128.0" width="390.0" height="30.0" rx="4" class="sys" />
+    <text x="1145.0" y="148.0" text-anchor="middle" style="font-size: 12.5px; font-weight: 600">
+      GitHub · repo and Actions
+    </text>
+    <rect x="1850.0" y="128.0" width="200.0" height="30.0" rx="4" class="sys" />
+    <text x="1950.0" y="148.0" text-anchor="middle" style="font-size: 12.5px; font-weight: 600">
+      ServiceNow · change ticket
+    </text>
+    <rect x="2400.0" y="128.0" width="180.0" height="30.0" rx="4" class="sys" />
+    <text x="2490.0" y="148.0" text-anchor="middle" style="font-size: 12.5px; font-weight: 600">
+      Feature-flag service
+    </text>
+    <path d="M90 205 V143 H258" class="info" marker-end="url(#arr)" />
+    <text x="100.0" y="136.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      feature requests
+    </text>
+    <line x1="340.0" y1="158.0" x2="340.0" y2="230.0" class="info" marker-end="url(#arr)" />
+    <text x="346.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      monthly plan
+    </text>
+    <line x1="570.0" y1="158.0" x2="570.0" y2="230.0" class="info" marker-end="url(#arr)" />
+    <text x="576.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">backlog</text>
+    <line x1="800.0" y1="158.0" x2="800.0" y2="230.0" class="info" marker-end="url(#arr)" />
+    <text x="806.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      sprint board
+    </text>
+    <line x1="1030.0" y1="158.0" x2="1030.0" y2="230.0" class="info" marker-end="url(#arr)" />
+    <text x="1036.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      PR events
+    </text>
+    <line x1="1260.0" y1="158.0" x2="1260.0" y2="230.0" class="info" marker-end="url(#arr)" />
+    <text x="1266.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      CI runs
+    </text>
+    <line x1="1950.0" y1="158.0" x2="1950.0" y2="230.0" class="manual" marker-end="url(#arr)" />
+    <text x="1956.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      manual entry
+    </text>
+    <line x1="2490.0" y1="158.0" x2="2490.0" y2="230.0" class="info" marker-end="url(#arr)" />
+    <text x="2496.0" y="204.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      flag state
+    </text>
+    <path d="M260.0 302 V238 A8 8 0 0 1 268.0 230 H412.0 A8 8 0 0 1 420.0 238 V302 Z" class="box" />
+    <text x="340.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Intake &amp; prioritize
+    </text>
+    <text x="340.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">Human</text>
+    <text x="340.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Product · feature
+    </text>
+    <path
+      d="M260.0 302 V420 A8 8 0 0 0 268.0 428 H412.0 A8 8 0 0 0 420.0 420 V302 Z"
+      class="data"
+    />
+    <text x="268.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="412.0" y="324.0" text-anchor="end" style="font-size: 12px">4h (2h–1d)</text>
+    <text x="268.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="412.0" y="346.0" text-anchor="end" style="font-size: 12px">2w (1w–1mo)</text>
+    <text x="268.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="412.0" y="368.0" text-anchor="end" style="font-size: 12px">70% (60–80)</text>
+    <text x="268.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="412.0" y="390.0" text-anchor="end" style="font-size: 12px">~4 / month</text>
+    <text x="268.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">Trigger</text>
+    <text x="412.0" y="412.0" text-anchor="end" style="font-size: 12px">Monthly review</text>
+    <line x1="260.0" y1="329.0" x2="420.0" y2="329.0" class="grid" />
+    <line x1="260.0" y1="351.0" x2="420.0" y2="351.0" class="grid" />
+    <line x1="260.0" y1="373.0" x2="420.0" y2="373.0" class="grid" />
+    <line x1="260.0" y1="395.0" x2="420.0" y2="395.0" class="grid" />
+    <path d="M490.0 302 V238 A8 8 0 0 1 498.0 230 H642.0 A8 8 0 0 1 650.0 238 V302 Z" class="box" />
+    <text x="570.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Refine into stories
+    </text>
+    <text x="570.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">Human</text>
+    <text x="570.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Team · feature
+    </text>
+    <path
+      d="M490.0 302 V420 A8 8 0 0 0 498.0 428 H642.0 A8 8 0 0 0 650.0 420 V302 Z"
+      class="data"
+    />
+    <text x="498.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="642.0" y="324.0" text-anchor="end" style="font-size: 12px">1d (4h–2d)</text>
+    <text x="498.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="642.0" y="346.0" text-anchor="end" style="font-size: 12px">1w (2d–2w)</text>
+    <text x="498.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="642.0" y="368.0" text-anchor="end" style="font-size: 12px">75% (60–85)</text>
+    <text x="498.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="642.0" y="390.0" text-anchor="end" style="font-size: 12px">1 feature</text>
+    <text x="498.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">Trigger</text>
+    <text x="642.0" y="412.0" text-anchor="end" style="font-size: 12px">On demand</text>
+    <line x1="490.0" y1="329.0" x2="650.0" y2="329.0" class="grid" />
+    <line x1="490.0" y1="351.0" x2="650.0" y2="351.0" class="grid" />
+    <line x1="490.0" y1="373.0" x2="650.0" y2="373.0" class="grid" />
+    <line x1="490.0" y1="395.0" x2="650.0" y2="395.0" class="grid" />
+    <path
+      d="M720.0 302 V238 A8 8 0 0 1 728.0 230 H872.0 A8 8 0 0 1 880.0 238 V302 Z"
+      class="box ai"
+    />
+    <text x="800.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Develop story
+    </text>
+    <text x="800.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Human + AI
+    </text>
+    <text x="800.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Developer · story
+    </text>
+    <path
+      d="M720.0 302 V420 A8 8 0 0 0 728.0 428 H872.0 A8 8 0 0 0 880.0 420 V302 Z"
+      class="data"
+    />
+    <text x="728.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="872.0" y="324.0" text-anchor="end" style="font-size: 12px">1d (4h–2d)</text>
+    <text x="728.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="872.0" y="346.0" text-anchor="end" style="font-size: 12px">2d (1d–1w)</text>
+    <text x="728.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="872.0" y="368.0" text-anchor="end" style="font-size: 12px">80% (70–90)</text>
+    <text x="728.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="872.0" y="390.0" text-anchor="end" style="font-size: 12px">1 story (flow)</text>
+    <text x="728.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">Trigger</text>
+    <text x="872.0" y="412.0" text-anchor="end" style="font-size: 12px">Pull</text>
+    <line x1="720.0" y1="329.0" x2="880.0" y2="329.0" class="grid" />
+    <line x1="720.0" y1="351.0" x2="880.0" y2="351.0" class="grid" />
+    <line x1="720.0" y1="373.0" x2="880.0" y2="373.0" class="grid" />
+    <line x1="720.0" y1="395.0" x2="880.0" y2="395.0" class="grid" />
+    <path
+      d="M950.0 302 V238 A8 8 0 0 1 958.0 230 H1102.0 A8 8 0 0 1 1110.0 238 V302 Z"
+      class="box warn"
+    />
+    <text x="1030.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Code review
+    </text>
+    <text x="1030.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">Human</text>
+    <text x="1030.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Peer · change
+    </text>
+    <path
+      d="M950.0 302 V420 A8 8 0 0 0 958.0 428 H1102.0 A8 8 0 0 0 1110.0 420 V302 Z"
+      class="data"
+    />
+    <text x="958.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="1102.0" y="324.0" text-anchor="end" style="font-size: 12px">1h (30m–2h)</text>
+    <text x="958.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="1102.0" y="346.0" text-anchor="end" style="font-size: 12px">2d (4h–4d)</text>
+    <text x="958.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="1102.0" y="368.0" text-anchor="end" style="font-size: 12px">85% (80–95)</text>
+    <text x="958.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="1102.0" y="390.0" text-anchor="end" style="font-size: 12px">1 PR</text>
+    <text x="958.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">Trigger</text>
+    <text x="1102.0" y="412.0" text-anchor="end" style="font-size: 12px">Push</text>
+    <line x1="950.0" y1="329.0" x2="1110.0" y2="329.0" class="grid" />
+    <line x1="950.0" y1="351.0" x2="1110.0" y2="351.0" class="grid" />
+    <line x1="950.0" y1="373.0" x2="1110.0" y2="373.0" class="grid" />
+    <line x1="950.0" y1="395.0" x2="1110.0" y2="395.0" class="grid" />
+    <path
+      d="M1180.0 302 V238 A8 8 0 0 1 1188.0 230 H1332.0 A8 8 0 0 1 1340.0 238 V302 Z"
+      class="box auto"
+    />
+    <text x="1260.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Commit stage
+    </text>
+    <text x="1260.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Automated
+    </text>
+    <text x="1260.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Pipeline · change
+    </text>
+    <path
+      d="M1180.0 302 V420 A8 8 0 0 0 1188.0 428 H1332.0 A8 8 0 0 0 1340.0 420 V302 Z"
+      class="data"
+    />
+    <text x="1188.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="1332.0" y="324.0" text-anchor="end" style="font-size: 12px">30m (18m–45m)</text>
+    <text x="1188.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="1332.0" y="346.0" text-anchor="end" style="font-size: 12px">18m (6m–1h)</text>
+    <text x="1188.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="1332.0" y="368.0" text-anchor="end" style="font-size: 12px">85% (80–92)</text>
+    <text x="1188.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="1332.0" y="390.0" text-anchor="end" style="font-size: 12px">1 PR (flow)</text>
+    <text x="1188.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">
+      Trigger
+    </text>
+    <text x="1332.0" y="412.0" text-anchor="end" style="font-size: 12px">Every merge</text>
+    <line x1="1180.0" y1="329.0" x2="1340.0" y2="329.0" class="grid" />
+    <line x1="1180.0" y1="351.0" x2="1340.0" y2="351.0" class="grid" />
+    <line x1="1180.0" y1="373.0" x2="1340.0" y2="373.0" class="grid" />
+    <line x1="1180.0" y1="395.0" x2="1340.0" y2="395.0" class="grid" />
+    <path
+      d="M1410.0 302 V238 A8 8 0 0 1 1418.0 230 H1562.0 A8 8 0 0 1 1570.0 238 V302 Z"
+      class="box"
+    />
+    <text x="1490.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Security triage
+    </text>
+    <text x="1490.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">Human</text>
+    <text x="1490.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      AppSec · change
+    </text>
+    <path
+      d="M1410.0 302 V420 A8 8 0 0 0 1418.0 428 H1562.0 A8 8 0 0 0 1570.0 420 V302 Z"
+      class="data"
+    />
+    <text x="1418.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="1562.0" y="324.0" text-anchor="end" style="font-size: 12px">1h (30m–2h)</text>
+    <text x="1418.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="1562.0" y="346.0" text-anchor="end" style="font-size: 12px">2d (1d–1w)</text>
+    <text x="1418.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="1562.0" y="368.0" text-anchor="end" style="font-size: 12px">70% (60–80)</text>
+    <text x="1418.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="1562.0" y="390.0" text-anchor="end" style="font-size: 12px">1 PR</text>
+    <text x="1418.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">
+      Trigger
+    </text>
+    <text x="1562.0" y="412.0" text-anchor="end" style="font-size: 12px">Push</text>
+    <line x1="1410.0" y1="329.0" x2="1570.0" y2="329.0" class="grid" />
+    <line x1="1410.0" y1="351.0" x2="1570.0" y2="351.0" class="grid" />
+    <line x1="1410.0" y1="373.0" x2="1570.0" y2="373.0" class="grid" />
+    <line x1="1410.0" y1="395.0" x2="1570.0" y2="395.0" class="grid" />
+    <path
+      d="M1640.0 302 V238 A8 8 0 0 1 1648.0 230 H1792.0 A8 8 0 0 1 1800.0 238 V302 Z"
+      class="box con"
+    />
+    <text x="1720.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Regression testing
+    </text>
+    <text x="1720.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">Human</text>
+    <text x="1720.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      QA team · change
+    </text>
+    <path
+      d="M1640.0 302 V420 A8 8 0 0 0 1648.0 428 H1792.0 A8 8 0 0 0 1800.0 420 V302 Z"
+      class="data"
+    />
+    <text x="1648.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="1792.0" y="324.0" text-anchor="end" style="font-size: 12px">1d (4h–1d 4h)</text>
+    <text x="1648.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="1792.0" y="346.0" text-anchor="end" style="font-size: 12px">2d 4h (1d–1w)</text>
+    <text x="1648.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="1792.0" y="368.0" text-anchor="end" style="font-size: 12px">75% (70–85)</text>
+    <text x="1648.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="1792.0" y="390.0" text-anchor="end" style="font-size: 12px">~40 PRs / week</text>
+    <text x="1648.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">
+      Trigger
+    </text>
+    <text x="1792.0" y="412.0" text-anchor="end" style="font-size: 12px">Weekly, 40 PRs</text>
+    <line x1="1640.0" y1="329.0" x2="1800.0" y2="329.0" class="grid" />
+    <line x1="1640.0" y1="351.0" x2="1800.0" y2="351.0" class="grid" />
+    <line x1="1640.0" y1="373.0" x2="1800.0" y2="373.0" class="grid" />
+    <line x1="1640.0" y1="395.0" x2="1800.0" y2="395.0" class="grid" />
+    <path
+      d="M1870.0 302 V238 A8 8 0 0 1 1878.0 230 H2022.0 A8 8 0 0 1 2030.0 238 V302 Z"
+      class="box"
+    />
+    <text x="1950.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      CAB approval
+    </text>
+    <text x="1950.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">Gate</text>
+    <text x="1950.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Change board · change
+    </text>
+    <polygon points="1884,236 1892,244 1884,252 1876,244" class="gatei" />
+    <path
+      d="M1870.0 302 V420 A8 8 0 0 0 1878.0 428 H2022.0 A8 8 0 0 0 2030.0 420 V302 Z"
+      class="data"
+    />
+    <text x="1878.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="2022.0" y="324.0" text-anchor="end" style="font-size: 12px">30m</text>
+    <text x="1878.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="2022.0" y="346.0" text-anchor="end" style="font-size: 12px">2d 4h (4h–1w)</text>
+    <text x="1878.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="2022.0" y="368.0" text-anchor="end" style="font-size: 12px">95% · 2% rej.</text>
+    <text x="1878.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="2022.0" y="390.0" text-anchor="end" style="font-size: 12px">~25 / week</text>
+    <text x="1878.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">
+      Trigger
+    </text>
+    <text x="2022.0" y="412.0" text-anchor="end" style="font-size: 12px">Weekly meeting</text>
+    <line x1="1870.0" y1="329.0" x2="2030.0" y2="329.0" class="grid" />
+    <line x1="1870.0" y1="351.0" x2="2030.0" y2="351.0" class="grid" />
+    <line x1="1870.0" y1="373.0" x2="2030.0" y2="373.0" class="grid" />
+    <line x1="1870.0" y1="395.0" x2="2030.0" y2="395.0" class="grid" />
+    <path
+      d="M2100.0 302 V238 A8 8 0 0 1 2108.0 230 H2252.0 A8 8 0 0 1 2260.0 238 V302 Z"
+      class="box"
+    />
+    <text x="2180.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Production deploy
+    </text>
+    <text x="2180.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Human + script
+    </text>
+    <text x="2180.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Ops · release
+    </text>
+    <path
+      d="M2100.0 302 V420 A8 8 0 0 0 2108.0 428 H2252.0 A8 8 0 0 0 2260.0 420 V302 Z"
+      class="data"
+    />
+    <text x="2108.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="2252.0" y="324.0" text-anchor="end" style="font-size: 12px">3h (2h–4h)</text>
+    <text x="2108.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="2252.0" y="346.0" text-anchor="end" style="font-size: 12px">2d (1d–1w)</text>
+    <text x="2108.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="2252.0" y="368.0" text-anchor="end" style="font-size: 12px">90% (85–95)</text>
+    <text x="2108.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="2252.0" y="390.0" text-anchor="end" style="font-size: 12px">~40 PRs / week</text>
+    <text x="2108.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">
+      Trigger
+    </text>
+    <text x="2252.0" y="412.0" text-anchor="end" style="font-size: 12px">Sat. window</text>
+    <line x1="2100.0" y1="329.0" x2="2260.0" y2="329.0" class="grid" />
+    <line x1="2100.0" y1="351.0" x2="2260.0" y2="351.0" class="grid" />
+    <line x1="2100.0" y1="373.0" x2="2260.0" y2="373.0" class="grid" />
+    <line x1="2100.0" y1="395.0" x2="2260.0" y2="395.0" class="grid" />
+    <path
+      d="M2410.0 302 V238 A8 8 0 0 1 2418.0 230 H2562.0 A8 8 0 0 1 2570.0 238 V302 Z"
+      class="box"
+    />
+    <text x="2490.0" y="254.0" text-anchor="middle" style="font-size: 13px; font-weight: 700">
+      Release (flag ramp)
+    </text>
+    <text x="2490.0" y="274.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Business decision
+    </text>
+    <text x="2490.0" y="290.0" text-anchor="middle" class="sub" style="font-size: 12px">
+      Product · feature
+    </text>
+    <path
+      d="M2410.0 302 V420 A8 8 0 0 0 2418.0 428 H2562.0 A8 8 0 0 0 2570.0 420 V302 Z"
+      class="data"
+    />
+    <text x="2418.0" y="324.0" text-anchor="start" class="sub" style="font-size: 12px">PT</text>
+    <text x="2562.0" y="324.0" text-anchor="end" style="font-size: 12px">1h (30m–2h)</text>
+    <text x="2418.0" y="346.0" text-anchor="start" class="sub" style="font-size: 12px">WT</text>
+    <text x="2562.0" y="346.0" text-anchor="end" style="font-size: 12px">3d (1d–2w)</text>
+    <text x="2418.0" y="368.0" text-anchor="start" class="sub" style="font-size: 12px">
+      %C&amp;A
+    </text>
+    <text x="2562.0" y="368.0" text-anchor="end" style="font-size: 12px">95%</text>
+    <text x="2418.0" y="390.0" text-anchor="start" class="sub" style="font-size: 12px">Batch</text>
+    <text x="2562.0" y="390.0" text-anchor="end" style="font-size: 12px">8 stories (join)</text>
+    <text x="2418.0" y="412.0" text-anchor="start" class="sub" style="font-size: 12px">
+      Trigger
+    </text>
+    <text x="2562.0" y="412.0" text-anchor="end" style="font-size: 12px">Flag ramp</text>
+    <line x1="2410.0" y1="329.0" x2="2570.0" y2="329.0" class="grid" />
+    <line x1="2410.0" y1="351.0" x2="2570.0" y2="351.0" class="grid" />
+    <line x1="2410.0" y1="373.0" x2="2570.0" y2="373.0" class="grid" />
+    <line x1="2410.0" y1="395.0" x2="2570.0" y2="395.0" class="grid" />
+    <polygon points="206.0,220 234.0,220 220.0,194" class="tri" />
+    <text x="220.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="220.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 12</text>
+    <text
+      x="220.0"
+      y="288.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      monthly
+    </text>
+    <text
+      x="220.0"
+      y="302.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      ~4
+    </text>
+    <line x1="180" y1="266.0" x2="248" y2="266.0" class="push" />
+    <polygon points="246,257.0 260,266.0 246,275.0" class="fillc" />
+    <polygon points="441.0,220 469.0,220 455.0,194" class="tri" />
+    <text x="455.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="455.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 6</text>
+    <line x1="420" y1="266.0" x2="478" y2="266.0" class="push" />
+    <polygon points="476,257.0 490,266.0 476,275.0" class="fillc" />
+    <polygon points="671.0,220 699.0,220 685.0,194" class="tri" />
+    <text x="685.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="685.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 10</text>
+    <line x1="650.0" y1="266.0" x2="672.0" y2="266.0" class="ln" />
+    <line x1="672.0" y1="266.0" x2="718.0" y2="254.0" class="ln" marker-end="url(#arr)" />
+    <line x1="672.0" y1="266.0" x2="718.0" y2="266.0" class="ln" marker-end="url(#arr)" />
+    <line x1="672.0" y1="266.0" x2="718.0" y2="278.0" class="ln" marker-end="url(#arr)" />
+    <text
+      x="685.0"
+      y="296.0"
+      text-anchor="middle"
+      class="lbl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      split 1→8
+    </text>
+    <text x="685.0" y="254.0" text-anchor="middle" class="lbl" style="font-size: 10.5px">pull</text>
+    <polygon points="901.0,220 929.0,220 915.0,194" class="tri" />
+    <text x="915.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="915.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 8</text>
+    <line x1="880" y1="266.0" x2="938" y2="266.0" class="push" />
+    <polygon points="936,257.0 950,266.0 936,275.0" class="fillc" />
+    <polygon points="1131.0,220 1159.0,220 1145.0,194" class="tri" />
+    <text x="1145.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="1145.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 2</text>
+    <line x1="1110.0" y1="266.0" x2="1180.0" y2="266.0" class="ln" marker-end="url(#arr)" />
+    <polygon points="1361.0,220 1389.0,220 1375.0,194" class="tri" />
+    <text x="1375.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="1375.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 9</text>
+    <line x1="1340" y1="266.0" x2="1398" y2="266.0" class="push" />
+    <polygon points="1396,257.0 1410,266.0 1396,275.0" class="fillc" />
+    <polygon points="1591.0,220 1619.0,220 1605.0,194" class="tri hot" />
+    <text x="1605.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="1605.0" y="188.0" text-anchor="middle" class="q hot" style="font-size: 11px">
+      WIP 40
+    </text>
+    <text
+      x="1605.0"
+      y="288.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      weekly
+    </text>
+    <text
+      x="1605.0"
+      y="302.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      ~40
+    </text>
+    <line x1="1570" y1="266.0" x2="1628" y2="266.0" class="push" />
+    <polygon points="1626,257.0 1640,266.0 1626,275.0" class="fillc" />
+    <polygon points="1821.0,220 1849.0,220 1835.0,194" class="tri" />
+    <text x="1835.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="1835.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 25</text>
+    <text
+      x="1835.0"
+      y="288.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      weekly
+    </text>
+    <text
+      x="1835.0"
+      y="302.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      ~25
+    </text>
+    <line x1="1800" y1="266.0" x2="1858" y2="266.0" class="push" />
+    <polygon points="1856,257.0 1870,266.0 1856,275.0" class="fillc" />
+    <polygon points="2051.0,220 2079.0,220 2065.0,194" class="tri" />
+    <text x="2065.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="2065.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 40</text>
+    <text
+      x="2065.0"
+      y="288.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      Sat.
+    </text>
+    <text
+      x="2065.0"
+      y="302.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      ~40
+    </text>
+    <line x1="2030" y1="266.0" x2="2088" y2="266.0" class="push" />
+    <polygon points="2086,257.0 2100,266.0 2086,275.0" class="fillc" />
+    <rect x="2287" y="220" width="6" height="92" class="marker" />
+    <text
+      x="2290.0"
+      y="214.0"
+      text-anchor="middle"
+      class="mk"
+      style="font-size: 12.5px; font-weight: 700"
+    >
+      Deployed
+    </text>
+    <line x1="2260.0" y1="266.0" x2="2286.0" y2="266.0" class="ln" />
+    <line x1="2298.0" y1="256.0" x2="2330.0" y2="266.0" class="ln" />
+    <line x1="2298.0" y1="266.0" x2="2330.0" y2="266.0" class="ln" />
+    <line x1="2298.0" y1="276.0" x2="2330.0" y2="266.0" class="ln" />
+    <text
+      x="2302.0"
+      y="294.0"
+      text-anchor="start"
+      class="lbl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      join 8→1 = batch
+    </text>
+    <text x="2302.0" y="310.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      feature waits for
+    </text>
+    <text x="2302.0" y="324.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      its last story
+    </text>
+    <polygon points="2356,220 2384,220 2370,194" class="tri" />
+    <text x="2370.0" y="216.0" text-anchor="middle" style="font-size: 11px; font-weight: 700">
+      I
+    </text>
+    <text x="2370.0" y="188.0" text-anchor="middle" class="q" style="font-size: 11px">WIP 8</text>
+    <line x1="2330" y1="266.0" x2="2398" y2="266.0" class="push" />
+    <polygon points="2396,257.0 2410,266.0 2396,275.0" class="fillc" />
+    <rect x="2597" y="220" width="6" height="92" class="marker" />
+    <text
+      x="2600.0"
+      y="214.0"
+      text-anchor="middle"
+      class="mk"
+      style="font-size: 12.5px; font-weight: 700"
+    >
+      Released
+    </text>
+    <line x1="2570.0" y1="266.0" x2="2596.0" y2="266.0" class="ln" />
+    <line x1="2604.0" y1="266.0" x2="2628.0" y2="266.0" class="ln" marker-end="url(#arr)" />
+    <polygon
+      points="432.0,228.0 423.4,231.1 427.3,239.3 419.1,235.4 416.0,244.0 412.9,235.4 404.7,239.3 408.6,231.1 400.0,228.0 408.6,224.9 404.7,216.7 412.9,220.6 416.0,212.0 419.1,220.6 427.3,216.7 423.4,224.9"
+      class="burst"
+    />
+    <text
+      x="416.0"
+      y="232.0"
+      text-anchor="middle"
+      class="burst-t"
+      style="font-size: 11px; font-weight: 700"
+    >
+      1
+    </text>
+    <polygon
+      points="1812.0,228.0 1803.4,231.1 1807.3,239.3 1799.1,235.4 1796.0,244.0 1792.9,235.4 1784.7,239.3 1788.6,231.1 1780.0,228.0 1788.6,224.9 1784.7,216.7 1792.9,220.6 1796.0,212.0 1799.1,220.6 1807.3,216.7 1803.4,224.9"
+      class="burst"
+    />
+    <text
+      x="1796.0"
+      y="232.0"
+      text-anchor="middle"
+      class="burst-t"
+      style="font-size: 11px; font-weight: 700"
+    >
+      2
+    </text>
+    <polygon
+      points="2042.0,228.0 2033.4,231.1 2037.3,239.3 2029.1,235.4 2026.0,244.0 2022.9,235.4 2014.7,239.3 2018.6,231.1 2010.0,228.0 2018.6,224.9 2014.7,216.7 2022.9,220.6 2026.0,212.0 2029.1,220.6 2037.3,216.7 2033.4,224.9"
+      class="burst"
+    />
+    <text
+      x="2026.0"
+      y="232.0"
+      text-anchor="middle"
+      class="burst-t"
+      style="font-size: 11px; font-weight: 700"
+    >
+      3
+    </text>
+    <polygon
+      points="1582.0,228.0 1573.4,231.1 1577.3,239.3 1569.1,235.4 1566.0,244.0 1562.9,235.4 1554.7,239.3 1558.6,231.1 1550.0,228.0 1558.6,224.9 1554.7,216.7 1562.9,220.6 1566.0,212.0 1569.1,220.6 1577.3,216.7 1573.4,224.9"
+      class="burst"
+    />
+    <text
+      x="1566.0"
+      y="232.0"
+      text-anchor="middle"
+      class="burst-t"
+      style="font-size: 11px; font-weight: 700"
+    >
+      4
+    </text>
+    <path d="M1030.0 428 V452 H830 V430" class="rework" marker-end="url(#arr)" />
+    <text x="1036.0" y="446.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      20% rework · +1d 1h
+    </text>
+    <path d="M1490.0 428 V476 H790 V430" class="rework" marker-end="url(#arr)" />
+    <text x="1496.0" y="470.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      30% rework
+    </text>
+    <path d="M1720.0 428 V500 H755 V430" class="rework" marker-end="url(#arr)" />
+    <text x="1726.0" y="494.0" text-anchor="start" class="lbl" style="font-size: 11px">
+      25% rework
+    </text>
+    <path d="M732 428 V528 H2180.0 V430" class="bypass" marker-end="url(#arrc)" />
+    <text
+      x="1456.0"
+      y="546.0"
+      text-anchor="middle"
+      class="crit"
+      style="font-size: 12px; font-weight: 600"
+    >
+      Hotfix bypass: 12% of changes skip Security triage, Regression testing and CAB approval
+    </text>
+    <line x1="180.0" y1="578.0" x2="260.0" y2="578.0" class="lad" />
+    <line x1="260.0" y1="578.0" x2="260.0" y2="618.0" class="lad" />
+    <line x1="260.0" y1="618.0" x2="420.0" y2="618.0" class="lad" />
+    <line x1="420.0" y1="618.0" x2="420.0" y2="578.0" class="lad" />
+    <text x="220.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2w
+    </text>
+    <text x="340.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      4h
+    </text>
+    <line x1="420.0" y1="578.0" x2="490.0" y2="578.0" class="lad" />
+    <line x1="490.0" y1="578.0" x2="490.0" y2="618.0" class="lad" />
+    <line x1="490.0" y1="618.0" x2="650.0" y2="618.0" class="lad" />
+    <line x1="650.0" y1="618.0" x2="650.0" y2="578.0" class="lad" />
+    <text x="455.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1w
+    </text>
+    <text x="570.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1d
+    </text>
+    <line x1="650.0" y1="578.0" x2="720.0" y2="578.0" class="lad" />
+    <line x1="720.0" y1="578.0" x2="720.0" y2="618.0" class="lad" />
+    <line x1="720.0" y1="618.0" x2="880.0" y2="618.0" class="lad" />
+    <line x1="880.0" y1="618.0" x2="880.0" y2="578.0" class="lad" />
+    <text x="685.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2d
+    </text>
+    <text x="800.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1d
+    </text>
+    <line x1="880.0" y1="578.0" x2="950.0" y2="578.0" class="lad" />
+    <line x1="950.0" y1="578.0" x2="950.0" y2="618.0" class="lad" />
+    <line x1="950.0" y1="618.0" x2="1110.0" y2="618.0" class="lad" />
+    <line x1="1110.0" y1="618.0" x2="1110.0" y2="578.0" class="lad" />
+    <text x="915.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2d
+    </text>
+    <text x="1030.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1h
+    </text>
+    <line x1="1110.0" y1="578.0" x2="1180.0" y2="578.0" class="lad" />
+    <line x1="1180.0" y1="578.0" x2="1180.0" y2="618.0" class="lad" />
+    <line x1="1180.0" y1="618.0" x2="1340.0" y2="618.0" class="lad" />
+    <line x1="1340.0" y1="618.0" x2="1340.0" y2="578.0" class="lad" />
+    <text x="1145.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      18m
+    </text>
+    <text x="1260.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      30m
+    </text>
+    <line x1="1340.0" y1="578.0" x2="1410.0" y2="578.0" class="lad" />
+    <line x1="1410.0" y1="578.0" x2="1410.0" y2="618.0" class="lad" />
+    <line x1="1410.0" y1="618.0" x2="1570.0" y2="618.0" class="lad" />
+    <line x1="1570.0" y1="618.0" x2="1570.0" y2="578.0" class="lad" />
+    <text x="1375.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2d
+    </text>
+    <text x="1490.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1h
+    </text>
+    <line x1="1570.0" y1="578.0" x2="1640.0" y2="578.0" class="lad" />
+    <line x1="1640.0" y1="578.0" x2="1640.0" y2="618.0" class="lad" />
+    <line x1="1640.0" y1="618.0" x2="1800.0" y2="618.0" class="lad" />
+    <line x1="1800.0" y1="618.0" x2="1800.0" y2="578.0" class="lad" />
+    <text x="1605.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2d 4h
+    </text>
+    <text x="1720.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1d
+    </text>
+    <line x1="1800.0" y1="578.0" x2="1870.0" y2="578.0" class="lad" />
+    <line x1="1870.0" y1="578.0" x2="1870.0" y2="618.0" class="lad" />
+    <line x1="1870.0" y1="618.0" x2="2030.0" y2="618.0" class="lad" />
+    <line x1="2030.0" y1="618.0" x2="2030.0" y2="578.0" class="lad" />
+    <text x="1835.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2d 4h
+    </text>
+    <text x="1950.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      30m
+    </text>
+    <line x1="2030.0" y1="578.0" x2="2100.0" y2="578.0" class="lad" />
+    <line x1="2100.0" y1="578.0" x2="2100.0" y2="618.0" class="lad" />
+    <line x1="2100.0" y1="618.0" x2="2260.0" y2="618.0" class="lad" />
+    <line x1="2260.0" y1="618.0" x2="2260.0" y2="578.0" class="lad" />
+    <text x="2065.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      2d
+    </text>
+    <text x="2180.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      3h
+    </text>
+    <line x1="2260.0" y1="578.0" x2="2410.0" y2="578.0" class="lad" />
+    <line x1="2410.0" y1="578.0" x2="2410.0" y2="618.0" class="lad" />
+    <line x1="2410.0" y1="618.0" x2="2570.0" y2="618.0" class="lad" />
+    <text x="2335.0" y="570.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      3d
+    </text>
+    <text x="2490.0" y="636.0" text-anchor="middle" style="font-size: 12px; font-weight: 600">
+      1h
+    </text>
+    <line x1="2570.0" y1="618.0" x2="2570.0" y2="578.0" class="lad" />
+    <text x="150.0" y="582.0" text-anchor="end" class="sub" style="font-size: 12px">Wait</text>
+    <text x="150.0" y="622.0" text-anchor="end" class="sub" style="font-size: 12px">Process</text>
+    <rect x="2594.0" y="554.0" width="156.0" height="80.0" rx="6" class="sum" />
+    <text x="2608.0" y="574.0" text-anchor="start" style="font-size: 12.5px; font-weight: 700">
+      Lead time 1mo 3w 3h
+    </text>
+    <text x="2608.0" y="594.0" text-anchor="start" style="font-size: 12px">
+      Range 3w 2h – 3mo 3w 2d · PT 4d 3h
+    </text>
+    <text x="2608.0" y="612.0" text-anchor="start" style="font-size: 12px">
+      Activity ratio 12.4%
+    </text>
+    <text x="2608.0" y="630.0" text-anchor="start" style="font-size: 12px">
+      Rolled %C&amp;A 13% (5–33%)
+    </text>
+    <rect x="40.0" y="678.0" width="620.0" height="196.0" rx="8" class="panel" />
+    <text x="56.0" y="704.0" text-anchor="start" style="font-size: 14px; font-weight: 700">
+      Summary (typical, with ranges)
+    </text>
+    <text x="56.0" y="728.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Lead time idea → released:</tspan>
+      1mo 3w 3h (Low 3w 2h, High 3mo 3w 2d)
+    </text>
+    <text x="56.0" y="747.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Monte Carlo:</tspan>
+      P50 2mo 3d 6h · P85 2mo 2w 4d 6h · P95 3mo 2d 7h
+    </text>
+    <text x="56.0" y="766.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Change lead time, merge → deployed:</tspan>
+      2w 5h
+    </text>
+    <text x="56.0" y="785.0" text-anchor="start" style="font-size: 12.5px">
+      Activity ratio 12.4% · Rolled %C&amp;A 13% (5–33%)
+    </text>
+    <text x="56.0" y="804.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Bypass path:</tspan>
+      12% of changes ·
+      <tspan class="pl">Deploy frequency:</tspan>
+      weekly
+    </text>
+    <text x="56.0" y="823.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Wait:</tspan>
+      3w 2d batches and meetings, 2w 4d handoff queues, 18m automated
+    </text>
+    <rect x="680.0" y="678.0" width="560.0" height="196.0" rx="8" class="panel" />
+    <text x="696.0" y="704.0" text-anchor="start" style="font-size: 14px; font-weight: 700">
+      Constraint ladder and AI forecast
+    </text>
+    <text x="696.0" y="728.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Constraint today:</tspan>
+      monthly intake + weekly regression batch (wait-driven)
+    </text>
+    <text x="696.0" y="747.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Saturates next (&gt;85%):</tspan>
+      1 Regression 1.36× · 2 Security 1.53× · 3 Review 1.70×
+    </text>
+    <text x="696.0" y="766.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">AI preset</tspan>
+      (Faros 2025: PRs +98%, PR size +154%, review +91%):
+    </text>
+    <text x="696.0" y="785.0" text-anchor="start" style="font-size: 12.5px">
+      Code review 189% · Security 165% · Regression 161% utilization
+    </text>
+    <text x="696.0" y="804.0" text-anchor="start" style="font-size: 12.5px">
+      → queues grow (review wait 2d → 2w 1d 3h at 85%), or
+    </text>
+    <text x="696.0" y="823.0" text-anchor="start" style="font-size: 12.5px">
+      → quality collapses (rubber-stamping: escapes and change fail rate rise)
+    </text>
+    <rect x="1260.0" y="678.0" width="520.0" height="196.0" rx="8" class="panel" />
+    <text x="1276.0" y="704.0" text-anchor="start" style="font-size: 14px; font-weight: 700">
+      Kaizen bursts
+    </text>
+    <text x="1276.0" y="728.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">1 Intake:</tspan>
+      monthly batch → weekly replenishment
+    </text>
+    <text x="1276.0" y="747.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">2 Regression:</tspan>
+      weekly manual batch → automated acceptance stage
+    </text>
+    <text x="1276.0" y="766.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">3 CAB:</tspan>
+      weekly meeting → policy-as-code change record
+    </text>
+    <text x="1276.0" y="785.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">4 Security:</tspan>
+      triage queue → scans in pipeline, AppSec as enablers
+    </text>
+    <text x="1276.0" y="804.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Then:</tspan>
+      pairing replaces async review; progressive deploy, no window
+    </text>
+    <text x="1276.0" y="823.0" text-anchor="start" style="font-size: 12.5px">
+      <tspan class="pl">Future state:</tspan>
+      ~1w 1h lead time, rolled %C&amp;A ~60%
+    </text>
+    <rect x="1800.0" y="678.0" width="950.0" height="220.0" rx="8" class="panel" />
+    <text x="1816.0" y="704.0" text-anchor="start" style="font-size: 14px; font-weight: 700">
+      Legend
+    </text>
+    <rect x="1816.0" y="718.0" width="36.0" height="16.0" rx="3" class="box" />
+    <text x="1862.0" y="731.0" text-anchor="start" style="font-size: 12.5px">Human process</text>
+    <rect x="1816.0" y="742.0" width="36.0" height="16.0" rx="3" class="box ai" />
+    <text x="1862.0" y="755.0" text-anchor="start" style="font-size: 12.5px">Human + AI</text>
+    <rect x="1816.0" y="766.0" width="36.0" height="16.0" rx="3" class="box aionly" />
+    <text x="1862.0" y="779.0" text-anchor="start" style="font-size: 12.5px">AI</text>
+    <rect x="1816.0" y="790.0" width="36.0" height="16.0" rx="3" class="box auto" />
+    <text x="1862.0" y="803.0" text-anchor="start" style="font-size: 12.5px">Automated</text>
+    <rect x="1816.0" y="814.0" width="36.0" height="16.0" rx="3" class="box" />
+    <polygon points="1844,817 1849,822 1844,827 1839,822" class="gatei" />
+    <text x="1862.0" y="827.0" text-anchor="start" style="font-size: 12.5px">Gate / approval</text>
+    <rect x="1816.0" y="838.0" width="36.0" height="16.0" rx="3" class="box con" />
+    <text x="1862.0" y="851.0" text-anchor="start" style="font-size: 12.5px">Constraint today</text>
+    <rect x="1816.0" y="862.0" width="36.0" height="16.0" rx="3" class="box warn" />
+    <text x="1862.0" y="875.0" text-anchor="start" style="font-size: 12.5px">
+      Breaks first under AI
+    </text>
+    <polygon points="2104,734 2124,734 2114,716" class="tri" />
+    <text x="2142.0" y="731.0" text-anchor="start" style="font-size: 12.5px">
+      Queue / inventory (WIP)
+    </text>
+    <line x1="2096" y1="750" x2="2120" y2="750" class="push" />
+    <polygon points="2118,741 2132,750 2118,759" class="fillc" />
+    <text x="2142.0" y="755.0" text-anchor="start" style="font-size: 12.5px">
+      Push / batch handoff
+    </text>
+    <line x1="2096.0" y1="774.0" x2="2132.0" y2="774.0" class="rework" marker-end="url(#arr)" />
+    <text x="2142.0" y="779.0" text-anchor="start" style="font-size: 12.5px">
+      Rework loop (% of items)
+    </text>
+    <line x1="2096.0" y1="798.0" x2="2132.0" y2="798.0" class="bypass" marker-end="url(#arrc)" />
+    <text x="2142.0" y="803.0" text-anchor="start" style="font-size: 12.5px">Bypass path</text>
+    <line x1="2096.0" y1="822.0" x2="2132.0" y2="822.0" class="info" marker-end="url(#arr)" />
+    <text x="2142.0" y="827.0" text-anchor="start" style="font-size: 12.5px">
+      Electronic information flow
+    </text>
+    <line x1="2096.0" y1="846.0" x2="2132.0" y2="846.0" class="manual" marker-end="url(#arr)" />
+    <text x="2142.0" y="851.0" text-anchor="start" style="font-size: 12.5px">
+      Manual information flow
+    </text>
+    <polygon
+      points="2410.0,726.0 2401.4,729.1 2405.3,737.3 2397.1,733.4 2394.0,742.0 2390.9,733.4 2382.7,737.3 2386.6,729.1 2378.0,726.0 2386.6,722.9 2382.7,714.7 2390.9,718.6 2394.0,710.0 2397.1,718.6 2405.3,714.7 2401.4,722.9"
+      class="burst"
+    />
+    <text
+      x="2394.0"
+      y="730.0"
+      text-anchor="middle"
+      class="burst-t"
+      style="font-size: 11px; font-weight: 700"
+    >
+      #
+    </text>
+    <text x="2422.0" y="731.0" text-anchor="start" style="font-size: 12.5px">Kaizen burst</text>
+    <rect x="2391" y="740" width="6" height="20" class="marker" />
+    <text x="2422.0" y="755.0" text-anchor="start" style="font-size: 12.5px">
+      End marker (Deployed / Released)
+    </text>
+    <text
+      x="2376.0"
+      y="779.0"
+      text-anchor="start"
+      class="lbl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      1→8
+    </text>
+    <text x="2422.0" y="779.0" text-anchor="start" style="font-size: 12.5px">
+      Unit split / join
+    </text>
+    <line x1="2376.0" y1="792.0" x2="2394.0" y2="792.0" class="lad" />
+    <line x1="2394.0" y1="792.0" x2="2394.0" y2="804.0" class="lad" />
+    <line x1="2394.0" y1="804.0" x2="2412.0" y2="804.0" class="lad" />
+    <text x="2422.0" y="803.0" text-anchor="start" style="font-size: 12.5px">Lead-time ladder</text>
+    <rect x="2376.0" y="814.0" width="36.0" height="16.0" rx="0" class="data" />
+    <text x="2422.0" y="827.0" text-anchor="start" style="font-size: 12.5px">
+      Data box (PT, WT, %C&amp;A, batch)
+    </text>
+    <text
+      x="2394.0"
+      y="851.0"
+      text-anchor="middle"
+      class="bl"
+      style="font-size: 11px; font-weight: 700"
+    >
+      ~40
+    </text>
+    <text x="2422.0" y="851.0" text-anchor="start" style="font-size: 12.5px">
+      Batch cadence and size on arrow
+    </text>
+  </svg>
+</figure>
+<script>
+  const w = document.getElementById('wrap'),
+    a = document.getElementById('b100'),
+    f = document.getElementById('bfit')
+  function set(fit) {
+    w.classList.toggle('fit', fit)
+    a.setAttribute('aria-pressed', String(!fit))
+    f.setAttribute('aria-pressed', String(fit))
+  }
+  a.onclick = () => set(false)
+  f.onclick = () => set(true)
+</script>

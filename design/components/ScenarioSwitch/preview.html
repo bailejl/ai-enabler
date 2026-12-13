@@ -1,0 +1,115 @@
+<!-- @dsCard group="Metrics" height=560 subtitle="Which of Low, Typical, High computed numbers use" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+</style>
+<div
+  class="aie-root"
+  style="padding: var(--space-2) var(--space-6) var(--space-6); background: var(--surface)"
+>
+  <p
+    style="
+      margin: var(--space-4) 0 var(--space-2);
+      font: 600 12px/16px var(--font-sans);
+      color: var(--ink-muted);
+    "
+  >
+    The switch (edit toolbar, Map view header). Typical is the default.
+  </p>
+  <div style="display: flex; gap: var(--space-6); flex-wrap: wrap">
+    <span class="aie-showing"
+      >Showing<span class="aie-seg" role="group" aria-label="Values shown"
+        ><button type="button" aria-pressed="false">Low</button
+        ><button type="button" aria-pressed="true">Typical</button
+        ><button type="button" aria-pressed="false">High</button></span
+      ></span
+    ><span class="aie-showing"
+      >Showing<span class="aie-seg" role="group" aria-label="Values shown"
+        ><button type="button" aria-pressed="true">Low</button
+        ><button type="button" aria-pressed="false">Typical</button
+        ><button type="button" aria-pressed="false">High</button></span
+      ></span
+    >
+  </div>
+  <p
+    style="
+      margin: var(--space-4) 0 var(--space-2);
+      font: 600 12px/16px var(--font-sans);
+      color: var(--ink-muted);
+    "
+  >
+    Metrics bar, typical (default) and low (tinted so a best case is never mistaken for the usual)
+  </p>
+  <div
+    class="aie-metrics"
+    style="border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden"
+  >
+    <div class="aie-metrics__bar" style="border-bottom: 1px solid var(--border)">
+      <span class="aie-metrics__summary"
+        ><b>Showing typical values</b> · Lead time 2w 2d 4h · Flow 18.5% · FPY 53.1%</span
+      >
+    </div>
+    <div class="aie-metrics__bar aie-metrics__bar--alt" style="border-bottom: 0">
+      <span class="aie-metrics__summary"
+        ><b>Showing low values (best case)</b> · Lead time 1w 1d 2h 15m · Flow 24.1% · FPY
+        61.0%</span
+      >
+    </div>
+  </div>
+  <p
+    style="
+      margin: var(--space-4) 0 var(--space-2);
+      font: 600 12px/16px var(--font-sans);
+      color: var(--ink-muted);
+    "
+  >
+    Headline tile: the selected value, plus the full range
+  </p>
+  <div
+    class="aie-metrics"
+    style="
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      max-width: 340px;
+    "
+  >
+    <div class="aie-mtile aie-mtile--headline">
+      <p class="aie-mtile__label">Lead time</p>
+      <p class="aie-mtile__value">1mo 3w 3h</p>
+      <p class="aie-mtile__status"></p>
+      <p class="aie-mtile__hint">Idea → released · typical</p>
+      <p class="aie-mtile__range">Low 3w 2h · High 3mo 3w 2d</p>
+    </div>
+  </div>
+  <p
+    style="
+      margin: var(--space-4) 0 var(--space-2);
+      font: 600 12px/16px var(--font-sans);
+      color: var(--ink-muted);
+    "
+  >
+    Entered values always show all three: Typical (Low–High)
+  </p>
+  <dl
+    class="aie-step__data"
+    style="
+      max-width: 240px;
+      border-top: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    "
+  >
+    <dt>PT</dt>
+    <dd>1h 15m <span class="rng">(30m–2h 30m)</span></dd>
+    <dt>WT</dt>
+    <dd>2d 3h 30m <span class="rng">(1d–1w 2d)</span></dd>
+    <dt>Batch</dt>
+    <dd><span class="unset">—</span></dd>
+  </dl>
+</div>

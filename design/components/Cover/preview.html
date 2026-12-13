@@ -1,0 +1,128 @@
+<!-- @dsCard height=288 -->
+<style>
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+  }
+  .cover {
+    position: relative;
+    width: 960px;
+    height: 288px;
+    background: var(--surface, #fff);
+    overflow: hidden;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+  .art {
+    position: absolute;
+    left: 480px;
+    top: 0;
+  }
+  .brand {
+    fill: var(--brand, #2453d6);
+  }
+  .deep {
+    fill: var(--brand-deep, #0f2a5c);
+  }
+  .accent {
+    fill: var(--accent, #14b8a6);
+  }
+  .tint {
+    fill: var(--brand-tint, #eef3ff);
+  }
+  .dot {
+    fill: var(--on-brand-deep, #fff);
+    opacity: 0.55;
+  }
+  .lg {
+    rx: var(--radius-lg, 12px);
+  }
+  .md {
+    rx: var(--radius-md, 8px);
+  }
+  .text {
+    position: absolute;
+    left: 48px;
+    bottom: 40px;
+    max-width: 440px;
+  }
+  .name {
+    margin: 0;
+    font-size: 72px;
+    line-height: 0.95;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink, #0b1b33);
+  }
+  .tag {
+    margin: 16px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-muted, #5b6779);
+  }
+</style>
+<div class="cover">
+  <svg class="art" width="480" height="288" viewBox="0 0 480 288" aria-hidden="true">
+    <!--
+      blocks: brand 192×240 (slab, bleeds top), brand-deep 224×128 (bleeds top/right), accent 96×96, brand-tint 112×144 (bleeds bottom/right)
+      arrangement: one tall brand slab with satellites on a modular grid, gaps = space-4 (16px)
+      pattern: dot grid at space-6 (24px) over brand-deep — echoes the value-stream canvas dot grid; precise, not playful
+      scales: space-4, space-6, space-12; radius-lg on blocks, radius-md on accent
+    -->
+    <rect class="brand lg" x="48" y="-12" width="192" height="252" />
+    <rect class="deep lg" x="256" y="-12" width="236" height="140" />
+    <g>
+      <circle class="dot" cx="276" cy="20" r="1.75" />
+      <circle class="dot" cx="300" cy="20" r="1.75" />
+      <circle class="dot" cx="324" cy="20" r="1.75" />
+      <circle class="dot" cx="348" cy="20" r="1.75" />
+      <circle class="dot" cx="372" cy="20" r="1.75" />
+      <circle class="dot" cx="396" cy="20" r="1.75" />
+      <circle class="dot" cx="420" cy="20" r="1.75" />
+      <circle class="dot" cx="444" cy="20" r="1.75" />
+      <circle class="dot" cx="468" cy="20" r="1.75" />
+      <circle class="dot" cx="276" cy="44" r="1.75" />
+      <circle class="dot" cx="300" cy="44" r="1.75" />
+      <circle class="dot" cx="324" cy="44" r="1.75" />
+      <circle class="dot" cx="348" cy="44" r="1.75" />
+      <circle class="dot" cx="372" cy="44" r="1.75" />
+      <circle class="dot" cx="396" cy="44" r="1.75" />
+      <circle class="dot" cx="420" cy="44" r="1.75" />
+      <circle class="dot" cx="444" cy="44" r="1.75" />
+      <circle class="dot" cx="468" cy="44" r="1.75" />
+      <circle class="dot" cx="276" cy="68" r="1.75" />
+      <circle class="dot" cx="300" cy="68" r="1.75" />
+      <circle class="dot" cx="324" cy="68" r="1.75" />
+      <circle class="dot" cx="348" cy="68" r="1.75" />
+      <circle class="dot" cx="372" cy="68" r="1.75" />
+      <circle class="dot" cx="396" cy="68" r="1.75" />
+      <circle class="dot" cx="420" cy="68" r="1.75" />
+      <circle class="dot" cx="444" cy="68" r="1.75" />
+      <circle class="dot" cx="468" cy="68" r="1.75" />
+      <circle class="dot" cx="276" cy="92" r="1.75" />
+      <circle class="dot" cx="300" cy="92" r="1.75" />
+      <circle class="dot" cx="324" cy="92" r="1.75" />
+      <circle class="dot" cx="348" cy="92" r="1.75" />
+      <circle class="dot" cx="372" cy="92" r="1.75" />
+      <circle class="dot" cx="396" cy="92" r="1.75" />
+      <circle class="dot" cx="420" cy="92" r="1.75" />
+      <circle class="dot" cx="444" cy="92" r="1.75" />
+      <circle class="dot" cx="468" cy="92" r="1.75" />
+      <circle class="dot" cx="276" cy="116" r="1.75" />
+      <circle class="dot" cx="300" cy="116" r="1.75" />
+      <circle class="dot" cx="324" cy="116" r="1.75" />
+      <circle class="dot" cx="348" cy="116" r="1.75" />
+      <circle class="dot" cx="372" cy="116" r="1.75" />
+      <circle class="dot" cx="396" cy="116" r="1.75" />
+      <circle class="dot" cx="420" cy="116" r="1.75" />
+      <circle class="dot" cx="444" cy="116" r="1.75" />
+      <circle class="dot" cx="468" cy="116" r="1.75" />
+    </g>
+    <rect class="accent md" x="256" y="144" width="96" height="96" />
+    <rect class="tint lg" x="368" y="144" width="124" height="156" />
+  </svg>
+  <div class="text">
+    <h1 class="name">AI Enabler</h1>
+    <p class="tag">Lean thinking, applied to AI.</p>
+  </div>
+</div>
