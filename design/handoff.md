@@ -1,5 +1,7 @@
 # Handoff to the repo
 
+**Status (2026-12-13):** PRs 0 and 1 are merged. PRs 2–7 are superseded by `plans/mvp-order.md`: each MVP row builds its own UI from `design/`.
+
 The design system is the source of truth. Where it disagrees with a spec, update the spec (see the design system's **Spec changes** section). Each step below is one pull request, small enough to review and to run the full test gate.
 
 ## PR 0 · The design system in the repo (`pr0-design-system-folder.patch`)
