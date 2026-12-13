@@ -63,12 +63,18 @@ Then:
 2. Otherwise, run `git switch -c proto/<name> main`. Use local `main`. Do not fetch.
 3. Find the prototype server. If one is running, report its URL. Otherwise start it and report
    the URL it prints.
+4. Read `design/README.md` and the README of each design-system component the idea touches
+   (`design/components/<Comp>/README.md`). Prototypes look like the real product: import
+   `design/components/bundle.css`, use its `aie-` classes and the tokens, and never hard-code
+   colours.
 
 ## Iterate
 
 Use this section on a `proto/*` branch for any UI request, including bare `/prototype`.
 
-1. Edit the code directly.
+1. Edit the code directly. Build UI from the design system (see start, step 4). When the idea needs
+   something the design system lacks or contradicts, do it anyway, and note it for the handoff's
+   Decisions as a design-system change.
 2. Find the prototype server; if none is running, start it (see Prototype server). Check the
    change in the browser with the Playwright MCP tools: navigate to the prototype URL, take a
    screenshot into `.playwright-mcp/` (gitignored), and read

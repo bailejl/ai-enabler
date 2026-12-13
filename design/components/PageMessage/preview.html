@@ -1,0 +1,59 @@
+<!-- @dsCard group="Feedback" height=560 subtitle="Project not found, can't open, crash" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+</style>
+<div class="aie-root">
+  <main class="aie-pagemsg">
+    <h1 class="aie-pagemsg__title">Can't open Checkout revamp</h1>
+    <p>
+      The stored file has problems. You can still export or delete it from the homepage, or replace
+      it from a file.
+    </p>
+    <p><a class="aie-link" href="#">Go to the homepage</a></p>
+    <section class="aie-problems">
+      <div class="aie-problems__body">
+        <h2 class="aie-problems__heading">
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+          >1 problem
+        </h2>
+        <ul class="aie-problems__list">
+          <li>
+            <span>The stored file isn't a valid project.</span
+            ><span class="aie-problems__fix">Fix: replace it from an exported file.</span
+            ><span class="aie-problems__code"
+              ><code>STORE_FILE_INVALID</code><a class="aie-link" href="#">Help</a></span
+            >
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <div style="border-top: 1px solid var(--border)"></div>
+  <main class="aie-pagemsg" style="align-items: flex-start">
+    <h1 class="aie-pagemsg__title">Something went wrong</h1>
+    <p>
+      The app hit an error and can't continue. Reload to start again; your unsaved map will be lost.
+      If this keeps happening, report the code below.
+    </p>
+    <div class="aie-copy" style="width: 100%">
+      <code>APP_RENDER_FAILED · AI Enabler 0.1.0</code
+      ><button class="aie-btn aie-btn--quiet aie-btn--sm">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+        >Copy
+      </button>
+    </div>
+    <button class="aie-btn aie-btn--primary">Reload</button>
+  </main>
+</div>

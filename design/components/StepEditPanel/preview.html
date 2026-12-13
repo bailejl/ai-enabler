@@ -1,0 +1,332 @@
+<!-- @dsCard group="Value stream" height=1700 width=820 subtitle="Step type, trigger and duration rules (the full panel is on the Design canvas)" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<div
+  class="aie-root"
+  style="
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: var(--space-4);
+    padding: var(--space-4);
+    background: var(--surface-subtle);
+  "
+>
+  <div
+    class="aie-panel"
+    style="
+      width: auto;
+      box-shadow: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    "
+  >
+    <div class="aie-panel__section" style="padding: var(--space-4)">
+      <p class="aie-panel__sectitle">Step type: Human</p>
+      <div class="aie-seg aie-seg--sm" role="group">
+        <button type="button" aria-pressed="true">Human</button
+        ><button type="button" aria-pressed="false">Human + AI</button
+        ><button type="button" aria-pressed="false">AI</button
+        ><button type="button" aria-pressed="false">Automated</button
+        ><button type="button" aria-pressed="false">Gate</button>
+      </div>
+      <div class="aie-row2">
+        <div class="aie-field">
+          <label class="aie-label" for="a1">Owner role</label
+          ><input class="aie-input" id="a1" value="AppSec" />
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="a2">Team</label
+          ><input class="aie-input" id="a2" value="Security" />
+        </div>
+      </div>
+    </div>
+    <div class="aie-panel__section" style="padding: var(--space-4)">
+      <p class="aie-panel__sectitle">Step type: Human + AI</p>
+      <div class="aie-seg aie-seg--sm" role="group">
+        <button type="button" aria-pressed="false">Human</button
+        ><button type="button" aria-pressed="true">Human + AI</button
+        ><button type="button" aria-pressed="false">AI</button
+        ><button type="button" aria-pressed="false">Automated</button
+        ><button type="button" aria-pressed="false">Gate</button>
+      </div>
+      <div class="aie-row2">
+        <div class="aie-field">
+          <label class="aie-label" for="b1">Owner role</label
+          ><input class="aie-input" id="b1" value="Developer" />
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="b2">Team</label
+          ><input class="aie-input" id="b2" value="Squad A" />
+        </div>
+      </div>
+      <div class="aie-subgroup">
+        <div class="aie-row2">
+          <div class="aie-field">
+            <label class="aie-label" for="b3">AI model</label
+            ><input class="aie-input" id="b3" value="Claude Opus 5.5" />
+          </div>
+          <div class="aie-field">
+            <label class="aie-label" for="b4">AI tool</label
+            ><input class="aie-input" id="b4" value="aie-review skill" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="aie-panel__section" style="padding: var(--space-4)">
+      <p class="aie-panel__sectitle">Step type: AI</p>
+      <div class="aie-seg aie-seg--sm" role="group">
+        <button type="button" aria-pressed="false">Human</button
+        ><button type="button" aria-pressed="false">Human + AI</button
+        ><button type="button" aria-pressed="true">AI</button
+        ><button type="button" aria-pressed="false">Automated</button
+        ><button type="button" aria-pressed="false">Gate</button>
+      </div>
+      <div class="aie-subgroup">
+        <div class="aie-row2">
+          <div class="aie-field">
+            <label class="aie-label" for="c1">AI model</label
+            ><input class="aie-input" id="c1" value="Claude Opus 5.5" />
+          </div>
+          <div class="aie-field">
+            <label class="aie-label" for="c2">AI tool</label
+            ><input class="aie-input" id="c2" value="triage agent" />
+          </div>
+        </div>
+        <p class="aie-note">The tool is the plugin, skill or agent doing the work.</p>
+      </div>
+    </div>
+    <div class="aie-panel__section" style="padding: var(--space-4)">
+      <p class="aie-panel__sectitle">Step type: Automated</p>
+      <div class="aie-seg aie-seg--sm" role="group">
+        <button type="button" aria-pressed="false">Human</button
+        ><button type="button" aria-pressed="false">Human + AI</button
+        ><button type="button" aria-pressed="false">AI</button
+        ><button type="button" aria-pressed="true">Automated</button
+        ><button type="button" aria-pressed="false">Gate</button>
+      </div>
+      <div class="aie-field">
+        <label class="aie-label" for="d1">Software</label
+        ><input class="aie-input" id="d1" value="GitHub Actions" />
+      </div>
+    </div>
+    <div class="aie-panel__section" style="padding: var(--space-4)">
+      <p class="aie-panel__sectitle">Step type: Gate</p>
+      <div class="aie-seg aie-seg--sm" role="group">
+        <button type="button" aria-pressed="false">Human</button
+        ><button type="button" aria-pressed="false">Human + AI</button
+        ><button type="button" aria-pressed="false">AI</button
+        ><button type="button" aria-pressed="false">Automated</button
+        ><button type="button" aria-pressed="true">Gate</button>
+      </div>
+      <div class="aie-row2">
+        <div class="aie-field">
+          <label class="aie-label" for="e1">Gate owner role</label
+          ><input class="aie-input" id="e1" value="Change manager" />
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="e2">Team</label
+          ><input class="aie-input" id="e2" value="Change board" />
+        </div>
+      </div>
+      <div class="aie-panel__section" style="padding: var(--space-4)">
+        <p class="aie-panel__sectitle">Lead time and unit of work</p>
+        <div
+          class="aie-computed"
+          style="flex-direction: column; align-items: stretch; gap: var(--space-1)"
+        >
+          <span>Lead time (PT + WT)</span>
+          <dl class="aie-trio">
+            <dt>Low</dt>
+            <dt>Typical</dt>
+            <dt>High</dt>
+            <dd>1d 30m</dd>
+            <dd class="typ">2d 4h 45m</dd>
+            <dd>1w 2d 2h 30m</dd>
+          </dl>
+        </div>
+        <div class="aie-field" style="padding-bottom: 470px">
+          <label class="aie-label" for="unx">Unit of work</label>
+          <div class="aie-combo">
+            <input
+              class="aie-input"
+              id="unx"
+              value="Cha"
+              role="combobox"
+              aria-expanded="true"
+              aria-autocomplete="list"
+            /><button class="aie-combo__toggle" type="button" aria-label="Show unit presets">
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <ul class="aie-menu aie-combo__list" role="listbox">
+              <li class="aie-combo__group" role="presentation">Planning</li>
+              <li><button class="aie-menu__item" type="button" role="option">Idea</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Epic</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Feature</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Story</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Task</button></li>
+              <li class="aie-combo__group" role="presentation">Delivery</li>
+              <li>
+                <button
+                  class="aie-menu__item"
+                  type="button"
+                  role="option"
+                  data-active
+                  aria-selected="true"
+                >
+                  Change (PR)
+                </button>
+              </li>
+              <li><button class="aie-menu__item" type="button" role="option">Commit</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Build</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Release</button></li>
+              <li>
+                <button class="aie-menu__item" type="button" role="option">Deployment</button>
+              </li>
+              <li class="aie-combo__group" role="presentation">Operations</li>
+              <li><button class="aie-menu__item" type="button" role="option">Incident</button></li>
+              <li><button class="aie-menu__item" type="button" role="option">Request</button></li>
+              <li class="aie-menu__sep" role="separator"></li>
+              <li>
+                <button class="aie-menu__item" type="button" role="option">
+                  <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" /></svg
+                  >Use “Cha” as a new unit
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: var(--space-4)">
+    <div
+      class="aie-panel"
+      style="
+        width: auto;
+        box-shadow: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      "
+    >
+      <div class="aie-panel__section" style="padding: var(--space-4)">
+        <p class="aie-panel__sectitle">Trigger: Push</p>
+        <div class="aie-seg" role="group">
+          <button type="button" aria-pressed="true">Push</button
+          ><button type="button" aria-pressed="false">Pull</button
+          ><button type="button" aria-pressed="false">Event</button
+          ><button type="button" aria-pressed="false">Schedule</button>
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="p1">Batch size</label
+          ><input class="aie-input" id="p1" value="1" />
+        </div>
+      </div>
+      <div class="aie-panel__section" style="padding: var(--space-4)">
+        <p class="aie-panel__sectitle">Trigger: Pull</p>
+        <div class="aie-seg" role="group">
+          <button type="button" aria-pressed="false">Push</button
+          ><button type="button" aria-pressed="true">Pull</button
+          ><button type="button" aria-pressed="false">Event</button
+          ><button type="button" aria-pressed="false">Schedule</button>
+        </div>
+        <div class="aie-row2">
+          <div class="aie-field">
+            <label class="aie-label" for="q1">Batch size</label
+            ><input class="aie-input" id="q1" value="1" />
+          </div>
+          <div class="aie-field">
+            <label class="aie-label" for="q2">WIP limit</label
+            ><input class="aie-input" id="q2" value="3" />
+          </div>
+        </div>
+      </div>
+      <div class="aie-panel__section" style="padding: var(--space-4)">
+        <p class="aie-panel__sectitle">Trigger: Event</p>
+        <div class="aie-seg" role="group">
+          <button type="button" aria-pressed="false">Push</button
+          ><button type="button" aria-pressed="false">Pull</button
+          ><button type="button" aria-pressed="true">Event</button
+          ><button type="button" aria-pressed="false">Schedule</button>
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="r1">Event</label
+          ><input class="aie-input" id="r1" value="PR merged to trunk" />
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="r2">Batch size</label
+          ><input class="aie-input" id="r2" value="1" />
+        </div>
+      </div>
+      <div class="aie-panel__section" style="padding: var(--space-4)">
+        <p class="aie-panel__sectitle">Trigger: Schedule</p>
+        <div class="aie-seg" role="group">
+          <button type="button" aria-pressed="false">Push</button
+          ><button type="button" aria-pressed="false">Pull</button
+          ><button type="button" aria-pressed="false">Event</button
+          ><button type="button" aria-pressed="true">Schedule</button>
+        </div>
+        <div class="aie-subgroup">
+          <div class="aie-row2">
+            <div class="aie-field">
+              <label class="aie-label" for="s1">Schedule</label
+              ><input class="aie-input" id="s1" value="Weekly" />
+            </div>
+            <div class="aie-field">
+              <label class="aie-label" for="s2">Runs on</label
+              ><input class="aie-input" id="s2" value="Saturday 09:00" />
+            </div>
+          </div>
+          <p class="aie-note">Half the interval is added to wait time (N7): weekly adds 2d 4h.</p>
+        </div>
+        <div class="aie-field">
+          <label class="aie-label" for="s3">Items per run</label
+          ><input class="aie-input" id="s3" value="~40" />
+        </div>
+      </div>
+    </div>
+    <div
+      class="aie-panel"
+      style="
+        width: auto;
+        box-shadow: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      "
+    >
+      <div class="aie-panel__section" style="padding: var(--space-4)">
+        <p class="aie-panel__sectitle">Durations</p>
+        <div class="aie-field">
+          <span class="aie-label">Wait time (WT)</span>
+          <div class="aie-range">
+            <label class="lo">Low<input class="aie-input" value="1d" /></label
+            ><label class="typ">Typical<input class="aie-input" value="48h" /></label
+            ><label class="hi">High<input class="aie-input" value="2w" /></label>
+          </div>
+          <p class="aie-echo">Typical <b>1w 1d</b> · 48 working hours</p>
+        </div>
+        <div class="aie-field">
+          <span class="aie-label">Process time (PT)</span>
+          <div class="aie-range">
+            <label class="lo">Low<input class="aie-input" value="2h" /></label
+            ><label class="typ"
+              >Typical<input class="aie-input" value="1h" aria-invalid="true" /></label
+            ><label class="hi">High<input class="aie-input" value="4h" /></label>
+          </div>
+          <p class="aie-echo aie-echo--error">
+            <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" x2="12" y1="8" y2="12" />
+              <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+            >Low must be no more than typical.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

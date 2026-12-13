@@ -3,6 +3,13 @@
 <!-- Add your custom instructions below. Repowise will never modify anything outside the REPOWISE markers. -->
 <!-- Examples: coding style rules, test commands, workflow preferences, constraints -->
 
+## Design system
+
+- UI work follows the design system in `design/` (source of truth). Read `design/README.md` first, then the README of each component you touch.
+- Colours come from `src/shell/tokens.js` or CSS variables; markup uses the `aie-` classes in `design/components/bundle.css`. No hard-coded colours.
+- Durations are exact, every unit, largest first; never rounded.
+- Change the design system in `design/`, then run `/design-sync` to republish the claude.ai artifact. Never edit the artifact directly.
+
 ## Project: ai-enabler
 
 **Stack:** JavaScript (ES modules, `"type": "module"`), Node 24 (`.nvmrc`, `engines`), npm. Frontend web app: React 19 + React Flow (`@xyflow/react`) on Vite (dev server on :3000, prototype server on :3001, or next free port).

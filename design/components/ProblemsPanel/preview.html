@@ -1,0 +1,51 @@
+<!-- @dsCard group="Feedback" height=300 subtitle="Coded problems with fixes and help" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+</style>
+<div class="aie-root" style="padding: var(--space-6)">
+  <section class="aie-problems" aria-label="Import problems">
+    <div class="aie-problems__body">
+      <h2 class="aie-problems__heading">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+        >3 problems
+      </h2>
+      <ul class="aie-problems__list" tabindex="0">
+        <li>
+          <span>The file isn't valid JSON.</span
+          ><span class="aie-problems__fix"
+            >Fix: export the project again, or check the file wasn't edited by hand.</span
+          ><span class="aie-problems__code"
+            ><code>FILE_NOT_JSON</code><a class="aie-link" href="#">Help</a></span
+          >
+        </li>
+        <li>
+          <span>This file can't be upgraded to the current version.</span
+          ><span class="aie-problems__fix"
+            >Fix: reload to get the latest AI Enabler, then import again.</span
+          ><span class="aie-problems__code"
+            ><code>FILE_NO_UPGRADE_PATH</code><a class="aie-link" href="#">Help</a></span
+          >
+        </li>
+        <li>
+          <span>The browser refused to save the change.</span
+          ><span class="aie-problems__fix"
+            >Fix: export to keep your work, then free up site storage.</span
+          ><span class="aie-problems__code"
+            ><code>STORE_WRITE_FAILED</code><a class="aie-link" href="#">Help</a></span
+          >
+        </li>
+      </ul>
+    </div>
+    <button class="aie-btn aie-btn--secondary aie-btn--sm">Dismiss</button>
+  </section>
+</div>

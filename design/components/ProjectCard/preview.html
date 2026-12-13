@@ -1,0 +1,95 @@
+<!-- @dsCard group="Homepage" height=330 subtitle="Projects list with toolbar" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+</style>
+<main class="aie-root aie-home">
+  <div class="aie-home__top">
+    <h1 class="aie-home__title">Projects</h1>
+    <div class="aie-home__tools">
+      <div class="aie-field">
+        <label class="aie-label" for="s">Sort by</label
+        ><span class="aie-select-wrap"
+          ><select class="aie-select" id="s">
+            <option>Last modified</option>
+            <option>Name</option></select
+          ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" /></svg
+        ></span>
+      </div>
+      <button class="aie-btn aie-btn--secondary">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" x2="12" y1="3" y2="15" /></svg
+        >Import project
+      </button>
+      <button class="aie-btn aie-btn--primary">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14" />
+          <path d="M12 5v14" /></svg
+        >New project
+      </button>
+    </div>
+  </div>
+  <ul class="aie-projects">
+    <li class="aie-pcard">
+      <h3 class="aie-pcard__name"><a href="#">Checkout revamp</a></h3>
+      <div class="aie-pcard__meta">
+        <span class="aie-chip aie-chip--type">Software</span
+        ><span>Modified <time>13 Dec 2026, 14:20</time></span>
+      </div>
+      <button
+        class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-pcard__menu"
+        aria-label="Actions for Checkout revamp"
+      >
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </svg>
+      </button>
+    </li>
+    <li class="aie-pcard">
+      <h3 class="aie-pcard__name"><a href="#">Payments platform modernisation</a></h3>
+      <div class="aie-pcard__meta">
+        <span class="aie-chip aie-chip--type">Software</span
+        ><span class="aie-chip aie-chip--ai">Changed by aie-review</span
+        ><span>Modified <time>12 Dec 2026, 09:05</time></span>
+      </div>
+      <button
+        class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-pcard__menu"
+        aria-label="Actions for Payments platform modernisation"
+      >
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </svg>
+      </button>
+    </li>
+    <li class="aie-pcard">
+      <h3 class="aie-pcard__name"><a href="#">Mobile release train</a></h3>
+      <div class="aie-pcard__meta">
+        <span class="aie-chip aie-chip--type">Software</span
+        ><span>Modified <time>2 Dec 2026, 16:42</time></span>
+      </div>
+      <button
+        class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-pcard__menu"
+        aria-label="Actions for Mobile release train"
+      >
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </svg>
+      </button>
+    </li>
+  </ul>
+</main>

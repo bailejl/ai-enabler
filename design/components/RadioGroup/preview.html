@@ -1,0 +1,43 @@
+<!-- @dsCard group="Controls" height=230 subtitle="Project type picker" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .demo {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .col {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cap {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root demo">
+  <fieldset class="aie-radios">
+    <legend class="aie-label">Project type</legend>
+    <label class="aie-radio"
+      ><input type="radio" name="t" checked />
+      <div><b>Software</b><span>Idea to production for a software team.</span></div></label
+    >
+    <label class="aie-radio"
+      ><input type="radio" name="t" disabled />
+      <div><b>Office</b><span>Coming later.</span></div></label
+    >
+    <span class="aie-hint">Fixed after creation.</span>
+  </fieldset>
+</div>

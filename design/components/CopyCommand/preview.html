@@ -1,0 +1,47 @@
+<!-- @dsCard group="Controls" height=160 subtitle="Commands on the AI tools help page" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .demo {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .col {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cap {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root demo col">
+  <div class="aie-copy">
+    <code>/plugin marketplace add bailejl/ai-enabler</code
+    ><button class="aie-btn aie-btn--quiet aie-btn--sm">
+      <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+      >Copy
+    </button>
+  </div>
+  <div class="aie-copy">
+    <code>/plugin install aie@ai-enabler</code
+    ><button class="aie-btn aie-btn--quiet aie-btn--sm aie-copy__done">
+      <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg
+      >Copied
+    </button>
+  </div>
+</div>

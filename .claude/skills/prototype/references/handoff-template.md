@@ -33,6 +33,7 @@ Graduate fills this in and writes it to `docs/prototypes/<feat_name>.md`. Keep a
 ## Decisions
 
 - <Choice made>: <why>. Rejected: <option tried or considered, and why not>.
+- Design system: <each place the prototype departs from `design/` or needs a new component, and whether the design system or the spec should change> | None.
 
 ## Data shape
 

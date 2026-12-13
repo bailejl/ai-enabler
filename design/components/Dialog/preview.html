@@ -1,0 +1,75 @@
+<!-- @dsCard group="Dialogs" height=900 subtitle="Name, confirm delete, replace from file" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+</style>
+<div class="aie-root" style="display: flex; flex-direction: column; gap: 1px">
+  <div class="aie-backdrop">
+    <div class="aie-dialog" role="dialog" aria-labelledby="d1">
+      <h2 class="aie-dialog__title" id="d1">New project</h2>
+      <div class="aie-field" style="max-width: none">
+        <label class="aie-label" for="n">Project name</label
+        ><input class="aie-input" id="n" value="Checkout revamp" />
+      </div>
+      <fieldset class="aie-radios">
+        <legend class="aie-label">Project type</legend>
+        <label class="aie-radio" style="max-width: none"
+          ><input type="radio" name="t" checked />
+          <div><b>Software</b><span>Idea to production for a software team.</span></div></label
+        >
+        <span class="aie-hint"
+          >Fixed after creation. To switch later, duplicate the project as the other type.</span
+        >
+      </fieldset>
+      <div class="aie-dialog__actions">
+        <button class="aie-btn aie-btn--secondary">Cancel</button
+        ><button class="aie-btn aie-btn--primary">Create</button>
+      </div>
+    </div>
+  </div>
+  <div class="aie-backdrop">
+    <div class="aie-dialog" role="alertdialog" aria-labelledby="d2">
+      <h2 class="aie-dialog__title" id="d2">Delete Checkout revamp?</h2>
+      <p class="aie-dialog__body">
+        This can't be undone. Export it first if you might need it again.
+      </p>
+      <div class="aie-dialog__actions">
+        <button class="aie-btn aie-btn--secondary">Cancel</button
+        ><button class="aie-btn aie-btn--danger">
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" x2="10" y1="11" y2="17" />
+            <line x1="14" x2="14" y1="11" y2="17" /></svg
+          >Delete
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="aie-backdrop">
+    <div class="aie-dialog" role="alertdialog" aria-labelledby="d3">
+      <h2 class="aie-dialog__title" id="d3">
+        Replace Checkout revamp with checkout-v2.ai-enabler.json?
+      </h2>
+      <p class="aie-dialog__body">The map and name are replaced. The project keeps its link.</p>
+      <div class="aie-notice aie-notice--info">
+        <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" /></svg
+        ><span>This file was last changed by an AI tool, <b>aie-review</b>.</span>
+      </div>
+      <div class="aie-dialog__actions">
+        <button class="aie-btn aie-btn--secondary">Cancel</button
+        ><button class="aie-btn aie-btn--primary">Replace</button>
+      </div>
+    </div>
+  </div>
+</div>

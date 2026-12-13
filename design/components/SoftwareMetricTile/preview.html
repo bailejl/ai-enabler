@@ -1,0 +1,296 @@
+<!-- @dsCard group="Metrics" height=560 width=1100 subtitle="DORA delivery metrics, entered by people or AI skills" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface-subtle);
+  }
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    font: 600 12px/16px var(--font-sans);
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root">
+  <p class="cap">Delivery · DORA's five metrics <span class="aie-rec">Recommended · new</span></p>
+  <div class="aie-metrics">
+    <div class="aie-metrics__groups">
+      <div class="aie-mgroup">
+        <p class="aie-mgroup__title">Throughput</p>
+        <div class="aie-mgroup__tiles">
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">Deployment frequency</p>
+            <p class="aie-mtile__value">1<span class="aie-mtile__unit">/ week</span></p>
+            <span class="aie-mtile__source"
+              >Entered by Joe ·
+              <span class="aie-conf" aria-label="High confidence"
+                ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+            ><span class="aie-mtile__base">Baseline <b>1 / 2 weeks</b> · Jun 2026</span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Deployment frequency"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">Change lead time</p>
+            <p class="aie-mtile__value">2w 5h<span class="aie-mtile__unit">merge → prod</span></p>
+            <span class="aie-mtile__source"
+              >From the map ·
+              <span class="aie-conf" aria-label="High confidence"
+                ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+            ><span class="aie-mtile__base">Baseline <b>3w</b> · Jun 2026</span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Change lead time"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">Recovery time</p>
+            <p class="aie-mtile__value">6h<span class="aie-mtile__unit">failed deploy</span></p>
+            <span class="aie-mtile__source"
+              >Entered by Joe ·
+              <span class="aie-conf" aria-label="Low confidence"
+                ><i class="on"></i><i class=""></i><i class=""></i></span></span
+            ><span class="aie-mtile__base">No baseline yet</span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Recovery time"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="aie-mgroup">
+        <p class="aie-mgroup__title">Instability</p>
+        <div class="aie-mgroup__tiles">
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">Change fail rate</p>
+            <p class="aie-mtile__value">18<span class="aie-mtile__unit">%</span></p>
+            <span class="aie-mtile__source"
+              >Entered by aie-review ·
+              <span class="aie-conf" aria-label="Medium confidence"
+                ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+            ><span class="aie-mtile__base">Baseline <b>22%</b> · Jun 2026</span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Change fail rate"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">Deployment rework rate</p>
+            <p class="aie-mtile__value">12<span class="aie-mtile__unit">%</span></p>
+            <span class="aie-mtile__source"
+              >Entered by aie-review ·
+              <span class="aie-conf" aria-label="Medium confidence"
+                ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+            ><span class="aie-mtile__base">No baseline yet</span
+            ><button
+              class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+              aria-label="Edit Deployment rework rate"
+            >
+              <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                />
+                <path d="m15 5 4 4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Editing a value, and a value not entered yet</p>
+  <div class="aie-metrics">
+    <div class="aie-mgroup__tiles">
+      <div class="aie-mtile aie-mtile--editing">
+        <p class="aie-mtile__label">Recovery time</p>
+        <div class="aie-mtile__form">
+          <input class="aie-input" aria-label="Value" value="6" /><span class="aie-select-wrap"
+            ><select class="aie-select" aria-label="Unit">
+              <option>hours</option>
+              <option>days</option></select
+            ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" /></svg
+          ></span>
+          <span class="aie-select-wrap"
+            ><select class="aie-select" aria-label="Source">
+              <option>Entered by a person</option>
+              <option>Entered by an AI skill</option>
+              <option>Measured (imported)</option></select
+            ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" /></svg
+          ></span>
+          <span class="aie-select-wrap"
+            ><select class="aie-select" aria-label="Confidence">
+              <option>Low confidence</option>
+              <option>Medium</option>
+              <option>High</option></select
+            ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" /></svg
+          ></span>
+        </div>
+        <div
+          style="
+            display: flex;
+            gap: var(--space-2);
+            justify-content: flex-end;
+            margin-top: var(--space-2);
+          "
+        >
+          <button class="aie-btn aie-btn--secondary aie-btn--sm">Cancel</button
+          ><button class="aie-btn aie-btn--primary aie-btn--sm">Save</button>
+        </div>
+      </div>
+      <div class="aie-mtile aie-mtile--empty">
+        <p class="aie-mtile__label">Deployment rework rate</p>
+        <p class="aie-mtile__value">Not entered</p>
+        <button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Deployment rework rate"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Compact</p>
+  <div class="aie-metrics">
+    <div class="aie-mgroup__tiles">
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Deployment frequency</p>
+        <p class="aie-mtile__value">1<span class="aie-mtile__unit">/ week</span></p>
+        <span class="aie-mtile__source"
+          >Entered by Joe ·
+          <span class="aie-conf" aria-label="High confidence"
+            ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Deployment frequency"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Change lead time</p>
+        <p class="aie-mtile__value">2w 5h<span class="aie-mtile__unit">merge → prod</span></p>
+        <span class="aie-mtile__source"
+          >From the map ·
+          <span class="aie-conf" aria-label="High confidence"
+            ><i class="on"></i><i class="on"></i><i class="on"></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Change lead time"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Recovery time</p>
+        <p class="aie-mtile__value">6h<span class="aie-mtile__unit">failed deploy</span></p>
+        <span class="aie-mtile__source"
+          >Entered by Joe ·
+          <span class="aie-conf" aria-label="Low confidence"
+            ><i class="on"></i><i class=""></i><i class=""></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Recovery time"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Change fail rate</p>
+        <p class="aie-mtile__value">18<span class="aie-mtile__unit">%</span></p>
+        <span class="aie-mtile__source"
+          >Entered by aie-review ·
+          <span class="aie-conf" aria-label="Medium confidence"
+            ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Change fail rate"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="aie-mtile aie-mtile--compact">
+        <p class="aie-mtile__label">Deployment rework rate</p>
+        <p class="aie-mtile__value">12<span class="aie-mtile__unit">%</span></p>
+        <span class="aie-mtile__source"
+          >Entered by aie-review ·
+          <span class="aie-conf" aria-label="Medium confidence"
+            ><i class="on"></i><i class="on"></i><i class=""></i></span></span
+        ><button
+          class="aie-btn aie-btn--quiet aie-btn--icon aie-btn--sm aie-mtile__edit"
+          aria-label="Edit Deployment rework rate"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+            />
+            <path d="m15 5 4 4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

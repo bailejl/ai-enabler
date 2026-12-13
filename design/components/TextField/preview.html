@@ -1,0 +1,57 @@
+<!-- @dsCard group="Controls" height=230 subtitle="Label, input, hint and error" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface);
+  }
+  .demo {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .col {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cap {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root demo" style="align-items: flex-start; gap: var(--space-8)">
+  <div class="aie-field">
+    <label class="aie-label" for="n1">Project name</label>
+    <input class="aie-input" id="n1" value="Checkout revamp" aria-describedby="h1" /><span
+      class="aie-hint"
+      id="h1"
+      >Up to 100 characters.</span
+    >
+  </div>
+  <div class="aie-field">
+    <label class="aie-label" for="n2">Project name</label>
+    <input
+      class="aie-input"
+      id="n2"
+      value=""
+      placeholder="e.g. Checkout revamp"
+      aria-invalid="true"
+      aria-describedby="e2"
+    />
+    <span class="aie-error" id="e2"
+      ><svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" x2="12" y1="8" y2="12" />
+        <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+      >Enter a project name.</span
+    >
+  </div>
+</div>

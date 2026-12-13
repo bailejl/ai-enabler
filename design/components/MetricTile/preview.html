@@ -1,0 +1,100 @@
+<!-- @dsCard group="Metrics" height=330 subtitle="Flow metrics, computed from the map" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface-subtle);
+  }
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    font: 600 12px/16px var(--font-sans);
+    color: var(--ink-muted);
+  }
+</style>
+<div class="aie-root">
+  <p class="cap">Standard (edit mode metrics bar)</p>
+  <div class="aie-metrics">
+    <div class="aie-mgroup">
+      <p class="aie-mgroup__title">Flow <span>· typical values · computed from 6 steps</span></p>
+      <div class="aie-mgroup__tiles">
+        <div class="aie-mtile">
+          <p class="aie-mtile__label">Total lead time</p>
+          <p class="aie-mtile__value">2w 2d 4h</p>
+          <p class="aie-mtile__status"></p>
+          <p class="aie-mtile__hint">End to end</p>
+        </div>
+        <div class="aie-mtile aie-mtile--danger">
+          <p class="aie-mtile__label">Flow efficiency</p>
+          <p class="aie-mtile__value">18.5%</p>
+          <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+          <p class="aie-mtile__hint">Room to improve</p>
+        </div>
+        <div class="aie-mtile aie-mtile--warning">
+          <p class="aie-mtile__label">First pass yield</p>
+          <p class="aie-mtile__value">53.1%</p>
+          <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+          <p class="aie-mtile__hint">Items without rework</p>
+        </div>
+        <div class="aie-mtile aie-mtile--warning">
+          <p class="aie-mtile__label">Total queue</p>
+          <p class="aie-mtile__value">34</p>
+          <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+          <p class="aie-mtile__hint">Items waiting</p>
+        </div>
+        <div class="aie-mtile">
+          <p class="aie-mtile__label">Avg process time</p>
+          <p class="aie-mtile__value">1d 1h</p>
+          <p class="aie-mtile__status"></p>
+          <p class="aie-mtile__hint">Per step</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">
+    Compact (map view, narrow bars) <span class="aie-rec">Recommended · new size</span>
+  </p>
+  <div class="aie-metrics">
+    <div class="aie-mgroup">
+      <p class="aie-mgroup__title">Flow <span>· typical values · computed from 6 steps</span></p>
+      <div class="aie-mgroup__tiles">
+        <div class="aie-mtile aie-mtile--compact">
+          <p class="aie-mtile__label">Total lead time</p>
+          <p class="aie-mtile__value">2w 2d 4h</p>
+          <p class="aie-mtile__status"></p>
+          <p class="aie-mtile__hint">End to end</p>
+        </div>
+        <div class="aie-mtile aie-mtile--danger aie-mtile--compact">
+          <p class="aie-mtile__label">Flow efficiency</p>
+          <p class="aie-mtile__value">18.5%</p>
+          <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+          <p class="aie-mtile__hint">Room to improve</p>
+        </div>
+        <div class="aie-mtile aie-mtile--warning aie-mtile--compact">
+          <p class="aie-mtile__label">First pass yield</p>
+          <p class="aie-mtile__value">53.1%</p>
+          <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+          <p class="aie-mtile__hint">Items without rework</p>
+        </div>
+        <div class="aie-mtile aie-mtile--warning aie-mtile--compact">
+          <p class="aie-mtile__label">Total queue</p>
+          <p class="aie-mtile__value">34</p>
+          <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+          <p class="aie-mtile__hint">Items waiting</p>
+        </div>
+        <div class="aie-mtile aie-mtile--compact">
+          <p class="aie-mtile__label">Avg process time</p>
+          <p class="aie-mtile__value">1d 1h</p>
+          <p class="aie-mtile__status"></p>
+          <p class="aie-mtile__hint">Per step</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
