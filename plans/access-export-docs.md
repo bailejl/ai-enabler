@@ -62,7 +62,7 @@ Let a person hand their diagnostics to someone, and let people and agents find o
 - [ ] AC20 New pages, with no records and after a rejected import, report zero axe violations for the `e2e/axe.js` WCAG 2.0/2.1 A and AA tags; Tab reaches every control and each focused control shows a solid outline of at least 2 px (the `e2e/a11y.spec.js` check); at 320 CSS px the document's `scrollWidth` does not exceed its `clientWidth`; each copy outcome is text in a `role="status"` element.
 - [ ] AC21 New pages make no request to another origin, other than a navigation the user starts from the new-issue link.
 - [ ] AC22 `CHANGELOG.md` has Unreleased "Added" entries for D3: PR A adds a line naming "Report a problem" and copying or downloading diagnostics; PR B adds problem pages and DevTools access.
-- [ ] AC23 Usage: wired into N14's lists if N14 had merged at Step 0.1; otherwise `docs/specs/goatcounter.md` names `/help/problems/:code` and `diagnostics-copied`.
+- [ ] AC23 Usage: if N14 had merged at Step 0.1, N14 already wires `diagnostics-copied` and adds `USAGE_SEND_FAILED`, so PR B only maps its problem routes to `problemCountPath` (`src/shell/usage.js`, takes `(code, catalog)`) and adds a `USAGE` group ("Usage") to `groupProblems`; otherwise `docs/specs/goatcounter.md` names `/help/problems/:code` and `diagnostics-copied`.
 
 ## Slices
 
@@ -627,7 +627,7 @@ Feature: An AI agent can read the diagnostics
 **Depends-on:** 5, 6
 **Files:** `CHANGELOG.md`, `plans/access-export-docs.md`
 
-**Behavior:** N14 had not merged at Step 0.1, so the hand-off scenario is kept and the counting scenario is dropped.
+**Behavior:** N14 had not merged at Step 0.1, so the hand-off scenario is kept and the counting scenario is dropped. PR B then merged first (#74), so N14 wires the usage when it merges: it already wires `diagnostics-copied` and adds `USAGE_SEND_FAILED`, maps the problem routes to `problemCountPath` in `toCountPath(route, catalog)`, and adds a `USAGE` group ("Usage") to `groupProblems`.
 
 ```gherkin
 Feature: D3 is counted and recorded
@@ -646,7 +646,7 @@ Feature: D3 is counted and recorded
 #### Step 7.1: Usage per N14 state
 
 **Complexity**: standard
-**IMPLEMENT**: Not merged (Step 0.1). N14's spec lives only on `feat/goatcounter`; it already names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (sent once per successful copy) at `a83939a`, and says whichever of N14 and D3 merges second wires them in. D3 records the hand-off in Risks and does not create `docs/specs/goatcounter.md` (decided 2026-12-06).
+**IMPLEMENT**: Not merged (Step 0.1). N14's spec lives only on `feat/goatcounter`; it already names `/help/problems`, `/help/problems/:code` and `diagnostics-copied` (sent once per successful copy) at `a83939a`, and says whichever of N14 and D3 merges second wires them in. D3 records the hand-off in Risks and does not create `docs/specs/goatcounter.md` (decided 2026-12-06). PR B merged first, so N14 (`feat/goatcounter-spec`) does the wiring: problem routes through `problemCountPath`, and the `USAGE` group in `groupProblems`; PR B adds no usage code.
 **TEST**: Read N14's spec at `feat/goatcounter` `a83939a` for both names.
 **REFACTOR**: None needed.
 **Files**: `plans/access-export-docs.md`

@@ -8,6 +8,7 @@ import {
   diagnosticRecords,
   diagnosticSession,
   newSessionId,
+  onRecord,
   RECORD_BUFFER_SIZE,
   report,
   reportError,
@@ -395,6 +396,136 @@ describe('kept records', () => {
   })
 })
 
+describe('record listeners', () => {
+  it('passes only the code, for a problem with a message, a field and a step', () => {
+    const { report: write, onRecord: listen } = sinkWith()
+    const listener = vi.fn()
+    listen(listener)
+
+    write(problem('FILE_NOT_JSON', { field: 'name', stepId: 'step-1', params: { secret: SECRET } }))
+
+    expect(listener.mock.calls).toEqual([['FILE_NOT_JSON']])
+  })
+
+  it('passes only the code for reportError, not the error', () => {
+    const { reportError: writeError, onRecord: listen } = sinkWith()
+    const listener = vi.fn()
+    listen(listener)
+
+    writeError('APP_UNCAUGHT_ERROR', new Error(SECRET))
+
+    expect(listener.mock.calls).toEqual([['APP_UNCAUGHT_ERROR']])
+  })
+
+  it('runs after the console write and the buffer', () => {
+    const { report: write, onRecord: listen, records, calls } = sinkWith()
+    const seen = []
+    listen(() => seen.push({ written: calls.length, kept: records().length }))
+
+    write(problem('FILE_NOT_JSON'))
+
+    expect(seen).toEqual([{ written: 1, kept: 1 }])
+  })
+
+  it('calls every listener, in the order they were added', () => {
+    const { report: write, onRecord: listen } = sinkWith()
+    const order = []
+    listen(() => order.push('first'))
+    listen(() => order.push('second'))
+
+    write(problem('FILE_NOT_JSON'))
+
+    expect(order).toEqual(['first', 'second'])
+  })
+
+  it('calls nothing for a rate-limited record', () => {
+    const { report: write, onRecord: listen } = sinkWith()
+    for (let count = 0; count < MAX_RECORDS_PER_WINDOW; count += 1) write(problem('FILE_NOT_JSON'))
+    const listener = vi.fn()
+    listen(listener)
+
+    write(problem('FILE_NOT_JSON'))
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('calls nothing for an unknown code', () => {
+    const { report: write, onRecord: listen } = sinkWith()
+    const listener = vi.fn()
+    listen(listener)
+
+    expect(() => write({ code: 'NOT_A_CODE' })).toThrow('Unknown diagnostic code')
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('calls nothing when the console write throws', () => {
+    const failingConsole = () => {
+      throw new Error('console unavailable')
+    }
+    const { report: write, onRecord: listen } = sinkWith({
+      console: { error: failingConsole, warn: failingConsole, info: failingConsole },
+    })
+    const listener = vi.fn()
+    listen(listener)
+
+    expect(() => write(problem('FILE_NOT_JSON'))).toThrow('console unavailable')
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('leaves the record written and keeps calling the others when a listener throws', () => {
+    const { report: write, onRecord: listen, calls, records } = sinkWith()
+    const later = vi.fn()
+    listen(() => {
+      throw new Error('listener failed')
+    })
+    listen(later)
+
+    expect(() => write(problem('FILE_NOT_JSON'))).not.toThrow()
+
+    expect(calls).toHaveLength(1)
+    expect(records()).toHaveLength(1)
+    expect(later).toHaveBeenCalledWith('FILE_NOT_JSON')
+  })
+
+  it('stops calling a listener after it unsubscribes, and leaves the others', () => {
+    const { report: write, onRecord: listen } = sinkWith()
+    const removed = vi.fn()
+    const kept = vi.fn()
+    const unsubscribe = listen(removed)
+    listen(kept)
+
+    unsubscribe()
+    write(problem('FILE_NOT_JSON'))
+
+    expect(removed).not.toHaveBeenCalled()
+    expect(kept).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not call a listener of another sink', () => {
+    const first = sinkWith()
+    const second = sinkWith()
+    const listener = vi.fn()
+    first.onRecord(listener)
+
+    second.report(problem('FILE_NOT_JSON'))
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('keeps its listeners across reset', () => {
+    const { report: write, onRecord: listen, reset } = sinkWith()
+    const listener = vi.fn()
+    listen(listener)
+
+    reset()
+    write(problem('FILE_NOT_JSON'))
+
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('without crypto.randomUUID', () => {
   const stubCryptoWithoutRandomUuid = (fillByte) => {
     vi.stubGlobal('crypto', {
@@ -451,6 +582,20 @@ describe('the default sink', () => {
     report(problem('FILE_UNREADABLE'))
 
     expect(parseRecord(diagnosticRecords().at(-1)).code).toBe('FILE_UNREADABLE')
+  })
+
+  it('notifies a listener added to the module sink, until it unsubscribes', () => {
+    expectDiagnostics(['FILE_UNREADABLE'])
+    const listener = vi.fn()
+    const unsubscribe = onRecord(listener)
+
+    report(problem('FILE_UNREADABLE'))
+    unsubscribe()
+    resetDiagnostics()
+    expectDiagnostics(['FILE_UNREADABLE'])
+    report(problem('FILE_UNREADABLE'))
+
+    expect(listener.mock.calls).toEqual([['FILE_UNREADABLE']])
   })
 
   it('shares one UUID session between its records and its session export', () => {

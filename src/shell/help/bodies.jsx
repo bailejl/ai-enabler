@@ -9,6 +9,7 @@ import MapPage from './MapPage.jsx'
 import MetricsPage from './MetricsPage.jsx'
 import { HELP_SLUG } from './pages.js'
 import PrimerPage from './PrimerPage.jsx'
+import PrivacyPage from './PrivacyPage.jsx'
 import ProblemsBody from './ProblemsBody.jsx'
 import ProjectsPage from './ProjectsPage.jsx'
 import ReportProblemPage from './ReportProblemPage.jsx'
@@ -32,5 +33,6 @@ export const HELP_BODIES = Object.freeze({
   [HELP_SLUG.REPORT_A_PROBLEM]: ReportProblemPage,
   [HELP_SLUG.PROBLEMS]: ProblemsBody,
   [HELP_SLUG.DEVTOOLS]: DevToolsPage,
+  [HELP_SLUG.PRIVACY]: PrivacyPage,
   [HELP_SLUG.WHATS_NEW]: () => <WhatsNewPage changelog={changelog} />,
 })

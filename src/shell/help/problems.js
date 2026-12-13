@@ -14,6 +14,7 @@ export const PROBLEM_GROUPS = Object.freeze(
     ['GATE', 'Gate'],
     ['APP', 'App'],
     ['STORE', 'Storage'],
+    ['USAGE', 'Usage'],
   ].map(([prefix, name]) => Object.freeze({ prefix, name })),
 )
 

@@ -12,16 +12,25 @@ const CLIPBOARD_BLOCKED_CODE = 'APP_CLIPBOARD_BLOCKED'
 /**
  * The press handlers behind the Report a problem page, apart from React so they run without a
  * renderer. `copy()` answers with a new `{ text }` status for the latest press's outcome, and
- * `undefined` for a press that a later press overtook. `download()` answers with its status. `records()` gives the kept records, each
- * as the line the sink wrote.
+ * `undefined` for a press that a later press overtook. `download()` answers with its status.
+ * `records()` gives the kept records, each as the line the sink wrote.
  * @param {{
  *   records: () => string[], session: string,
  *   copyText: (text: string) => Promise<'copied' | 'failed'>,
  *   downloadFile: (fileName: string, text: string, mimeType: string) => void,
  *   report: (problem: { code: string }) => void,
- * }} deps
+ *   onCopied?: () => void,
+ * }} deps `onCopied` is called once for each press whose write worked, even one a later press
+ *   overtook. A refused copy and a download never call it.
  */
-export const createReportActions = ({ records, session, copyText, downloadFile, report }) => {
+export const createReportActions = ({
+  records,
+  session,
+  copyText,
+  downloadFile,
+  report,
+  onCopied,
+}) => {
   // Counts presses, so a slow answer to an earlier press never replaces a later press's outcome.
   let latestPress = 0
 
@@ -37,8 +46,10 @@ export const createReportActions = ({ records, session, copyText, downloadFile, 
     // A write that never settles holds back only its own press: browsers settle writeText by
     // resolving or rejecting, and later presses do not wait on it, so no timeout is added.
     const outcome = await copyText(toJsonl(lines)).catch(() => FAILED)
+    const isCopied = outcome === COPIED
+    if (isCopied) onCopied?.()
     // The block is a fact about this press even when a later press has taken over the status.
-    if (outcome !== COPIED) report({ code: CLIPBOARD_BLOCKED_CODE })
+    if (!isCopied) report({ code: CLIPBOARD_BLOCKED_CODE })
     return press === latestPress ? { text: describeCopy(outcome, lines.length) } : undefined
   }
 

@@ -35,6 +35,7 @@ const NO_TOOL_CODES = [
   'STORE_TAB_OUTDATED',
   'STORE_CHANGED_ELSEWHERE',
   'STORE_DELETED_ELSEWHERE',
+  'USAGE_SEND_FAILED',
 ]
 
 // The three codes project types add.
@@ -86,6 +87,12 @@ describe('the project type codes', () => {
 
   it('has a STORE_TYPE_MISMATCH guide that points to Import project', () => {
     expect(GUIDES.STORE_TYPE_MISMATCH).toContain('Import project')
+  })
+})
+
+describe('the usage count code', () => {
+  it('has a USAGE_SEND_FAILED guide that says no action is needed', () => {
+    expect(GUIDES.USAGE_SEND_FAILED).toMatch(/no action is needed/i)
   })
 })
 

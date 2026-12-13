@@ -59,6 +59,9 @@ export const newSessionId = () =>
  * the rate limit. A record's `severity` is always the catalog's, never the caller's.
  * `records()` returns a new array of the last RECORD_BUFFER_SIZE lines written to the console,
  * oldest first; `reset()` does not clear them. `session` is the session id the records carry.
+ * `onRecord(listener)` calls `listener(code)` with the code only, once per record written, after the
+ * console write and the buffer; a rate-limited record calls nothing, and a listener that throws
+ * does not stop the record or the other listeners. It returns an unsubscribe function.
  */
 export const createDiagnostics = ({
   console: sink = globalThis.console,
@@ -70,10 +73,22 @@ export const createDiagnostics = ({
 } = {}) => {
   let limiterState = EMPTY_LIMITER_STATE
   let keptLines = []
+  let listeners = []
 
   // Called after the console write, so a kept line is one that was emitted.
   const remember = (line) => {
     keptLines = [...keptLines, line].slice(-RECORD_BUFFER_SIZE)
+  }
+
+  // A listener is the caller's code, so its error never reaches the code that recorded the problem.
+  const notify = (code) => {
+    listeners.forEach(({ listener }) => {
+      try {
+        listener(code)
+      } catch {
+        // Nothing to do: a failing listener must not turn a written record into a throw.
+      }
+    })
   }
 
   // The limiter state is committed only after the record is built, so a build that throws does
@@ -95,6 +110,7 @@ export const createDiagnostics = ({
     const line = serializeRecord(record)
     sink[CONSOLE_METHOD_BY_SEVERITY[record.severity]](line)
     remember(line)
+    notify(code)
   }
 
   const report = (problem) =>
@@ -114,7 +130,15 @@ export const createDiagnostics = ({
 
   const records = () => [...keptLines]
 
-  return { report, reportError, reset, records, session }
+  const onRecord = (listener) => {
+    const entry = { listener }
+    listeners = [...listeners, entry]
+    return () => {
+      listeners = listeners.filter((kept) => kept !== entry)
+    }
+  }
+
+  return { report, reportError, reset, records, session, onRecord }
 }
 
 const diagnostics = createDiagnostics()
@@ -124,3 +148,4 @@ export const reportError = diagnostics.reportError
 export const resetDiagnostics = diagnostics.reset
 export const diagnosticRecords = diagnostics.records
 export const diagnosticSession = diagnostics.session
+export const onRecord = diagnostics.onRecord

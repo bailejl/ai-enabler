@@ -108,7 +108,7 @@ describe('catalog', () => {
     'status',
     'since',
   ]
-  const AREAS = ['FILE_', 'STEP_', 'CONN_', 'MARK_', 'CMD_', 'GATE_', 'APP_', 'STORE_']
+  const AREAS = ['FILE_', 'STEP_', 'CONN_', 'MARK_', 'CMD_', 'GATE_', 'APP_', 'STORE_', 'USAGE_']
   const SEVERITIES = ['error', 'warning', 'hint']
   const APP_CODES = ['APP_RENDER_FAILED', 'APP_UNCAUGHT_ERROR', 'APP_UNHANDLED_REJECTION']
   const entries = Object.entries(catalog)
@@ -149,6 +149,10 @@ describe('catalog', () => {
 
   it('uses error, warning or hint severity for every entry', () => {
     expect(entriesWithUnknownSeverity(entries)).toEqual([])
+  })
+
+  it('gives USAGE_SEND_FAILED hint severity, so it is never shown as an error', () => {
+    expect(catalog.USAGE_SEND_FAILED.severity).toBe('hint')
   })
 
   it('accepts entries with warning and hint severity', () => {

@@ -730,5 +730,17 @@
     "owner": "app",
     "status": "active",
     "since": "0.2.0"
+  },
+  "USAGE_SEND_FAILED": {
+    "code": "USAGE_SEND_FAILED",
+    "severity": "hint",
+    "title": "Usage count not sent",
+    "summary": "An anonymous usage count could not reach GoatCounter, often because a content blocker stopped it. Nothing else is affected.",
+    "message": "A usage count could not be sent.",
+    "fix": "No action is needed. The app works the same without usage counts.",
+    "docs": "#/help/problems/USAGE_SEND_FAILED",
+    "owner": "app",
+    "status": "active",
+    "since": "0.2.0"
   }
 }

@@ -35,3 +35,33 @@ export const deleteProject = async (page, name) => {
   await chooseAction(page, name, 'Delete')
   await deleteDialog(page, name).getByRole('button', { name: 'Delete' }).click()
 }
+
+export const newProjectButton = (page) => page.getByRole('button', { name: 'New project' })
+export const createDialog = (page) => page.getByRole('dialog', { name: 'New project' })
+export const createButton = (page) => createDialog(page).getByRole('button', { name: 'Create' })
+export const importProjectButton = (page) => page.getByRole('button', { name: 'Import project' })
+// An opened project's URL; the group is the project's ID.
+export const OPENED_PROJECT = /#\/projects\/([0-9a-f-]{36})$/
+
+// Opens the New project dialog on the homepage and fills the name and (when given) the type.
+export const fillCreateDialog = async (page, name, type) => {
+  await page.goto('/#/')
+  await newProjectButton(page).click()
+  await createDialog(page).getByLabel('Project name').fill(name)
+  if (type) await createDialog(page).getByRole('radio', { name: type, exact: true }).check()
+}
+
+// Creates a project named `name` from the homepage and answers its ID once it is open.
+export const createProject = async (page, name) => {
+  await fillCreateDialog(page, name)
+  await createButton(page).click()
+  await page.waitForURL(OPENED_PROJECT)
+  return OPENED_PROJECT.exec(page.url())[1]
+}
+
+// Chooses `file` through the control that `openChooser` presses to open the file chooser.
+export const chooseFileFrom = async (page, openChooser, file) => {
+  const chooser = page.waitForEvent('filechooser')
+  await openChooser()
+  await (await chooser).setFiles(file)
+}

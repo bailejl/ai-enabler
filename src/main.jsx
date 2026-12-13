@@ -6,10 +6,18 @@ import ErrorBoundary from './shell/ErrorBoundary.jsx'
 import { APP_RENDER_FAILED, APP_UNCAUGHT_ERROR } from './shell/crashCodes.js'
 import { toJsonl } from './flow/diagnostics/jsonl.js'
 import { installDevAccess } from './shell/devAccess.js'
-import { diagnosticRecords, reportError } from './shell/diagnostics.js'
+import { diagnosticRecords, onRecord, reportError } from './shell/diagnostics.js'
 import { installGlobalHandlers } from './shell/globalHandlers.js'
+import { followOtherTabs } from './shell/usagePreference.js'
+import { countProblem } from './shell/usageSender.js'
+import { wireProblemCounts } from './shell/usageWiring.js'
 import { APP_VERSION } from './shell/version.js'
 import './index.css'
+
+// First, so a problem recorded by anything below, including the global handlers, is counted.
+wireProblemCounts({ onRecord, countProblem })
+// For the page load, so another tab's saved choice replaces one this tab could not save.
+followOtherTabs()
 
 installGlobalHandlers(window, reportError)
 if (import.meta.env.DEV) {

@@ -3,7 +3,7 @@ import { CATALOG_CODES, catalogEntry } from '../../flow/diagnostics/problem.js'
 import { PROBLEM_GROUPS, groupProblems, problemHeading } from './problems.js'
 
 describe('PROBLEM_GROUPS', () => {
-  test('are the eight prefixes, in the fixed order, with their display names', () => {
+  test('are the nine prefixes, in the fixed order, with their display names', () => {
     expect(PROBLEM_GROUPS.map(({ prefix, name }) => [prefix, name])).toEqual([
       ['FILE', 'File'],
       ['STEP', 'Step'],
@@ -13,6 +13,7 @@ describe('PROBLEM_GROUPS', () => {
       ['GATE', 'Gate'],
       ['APP', 'App'],
       ['STORE', 'Storage'],
+      ['USAGE', 'Usage'],
     ])
   })
 })

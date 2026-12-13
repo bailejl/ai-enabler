@@ -28,6 +28,7 @@ export const PLANNED_SLUG_ORDER = Object.freeze([
   'report-a-problem',
   'problems',
   'devtools',
+  'privacy',
   'whats-new',
 ])
 
@@ -46,6 +47,7 @@ export const HELP_SLUG = Object.freeze({
   REPORT_A_PROBLEM: 'report-a-problem',
   PROBLEMS: 'problems',
   DEVTOOLS: 'devtools',
+  PRIVACY: 'privacy',
   WHATS_NEW: 'whats-new',
 })
 
@@ -135,6 +137,12 @@ export const HELP_PAGES = Object.freeze([
     slug: HELP_SLUG.DEVTOOLS,
     title: 'DevTools access',
     summary: 'Let an AI agent read the console records through Chrome DevTools.',
+    group: 'About',
+  }),
+  toPage({
+    slug: HELP_SLUG.PRIVACY,
+    title: 'Privacy',
+    summary: 'What AI Enabler counts, and how to turn it off.',
     group: 'About',
   }),
   toPage({

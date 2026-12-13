@@ -3,6 +3,7 @@ import { PAGES_BASE } from '../scripts/pages-base.js'
 import { RECORD_KEYS } from '../src/flow/diagnostics/record.js'
 import { DEV_COMMAND_EVENT, DEV_COMMAND_READY_ATTRIBUTE } from '../src/shell/devCommand.js'
 import { CRASH_KIND, DEV_CRASH_EVENT } from '../src/shell/devCrash.js'
+import { captureCounts } from './usage.js'
 import {
   flushConsole,
   ISO_UTC_TIMESTAMP,
@@ -175,4 +176,15 @@ test('the dev command event does nothing in production', async ({ page, capture 
   await expectStarterSteps(page)
   await expect(page.getByRole('region', { name: 'Edit problems' })).toHaveCount(0)
   expect(recordsIn(messages)).toEqual([])
+})
+
+test('the production build ignores the e2e force flag and sends no count', async ({ page }) => {
+  // On the dev server this flag turns counting on (usage.spec.js); a built bundle must not.
+  const counts = await captureCounts(page, { force: true })
+  await openStarterProject(page, { base: PAGES_BASE })
+  await expectStarterSteps(page)
+  await page.goto(`${PAGES_BASE}#/help/glossary`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Glossary' })).toBeVisible()
+  await settle(page)
+  expect(counts).toEqual([])
 })

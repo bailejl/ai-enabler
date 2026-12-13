@@ -8,6 +8,8 @@ import {
   reduceImport,
 } from '../flow/importFlow.js'
 import { report } from './diagnostics.js'
+import { EVENTS } from './usage.js'
+import { countEvent } from './usageSender.js'
 
 // A file the browser cannot read is reported like any other file that cannot be imported.
 export const readImport = async (file) => {
@@ -78,6 +80,7 @@ export const useImportFlow = ({ getCurrentProject, onReplace, announce, returnFo
       // A late refusal clears only the outcome it belongs to, never a newer import's state.
       Promise.resolve(onReplace(replacement)).then((kept) => {
         if (kept !== false) {
+          countEvent(EVENTS.PROJECT_IMPORTED)
           if (announcement) announce(announcement)
         } else if (latestImportState.current === state) resetImport()
       })

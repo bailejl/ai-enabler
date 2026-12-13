@@ -15939,7 +15939,8 @@ var GUIDES = {
 	"STORE_TAB_OUTDATED": "# STORE_TAB_OUTDATED: This tab is out of date\n\n## What it means\n\nA newer version of the AI Enabler web app opened in another browser tab. The older tab stops saving, so it cannot overwrite projects with fields it does not know. The change stays on the map in the older tab until the page is reloaded. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export the project from the older tab if they changed it since the last save, so the change is kept in a file.\n\nTell the user to reload the page, then import the exported file if they need that change.\n\n## Ask the user first\n\nNone.\n",
 	"STORE_TYPE_MISMATCH": "# STORE_TYPE_MISMATCH: File is a different project type\n\n## What it means\n\nA project file was chosen to replace a saved project, but the file's project type (`project.type`) is not the type of the project it would replace: one is software and the other is office. A project's type is fixed when it is created, so the replace is refused and nothing changes. Files saved before project types existed count as Software, so they can replace a Software project but not an Office one. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to choose Import project on the homepage to add the file as a new project. The new project keeps the file's own type.\n\nTell the user that to replace this project instead, they need a file of the same type as the project.\n\n## Ask the user first\n\nNone.\n",
 	"STORE_UNAVAILABLE": "# STORE_UNAVAILABLE: Browser storage is not available\n\n## What it means\n\nThe AI Enabler web app could not open or read the browser's project storage. Private browsing, a site-data block or a browser policy can cause it. The app keeps working, but projects live only in that browser tab and are gone when it closes. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export each project they want to keep before closing the tab.\n\nTell the user to allow site storage for the AI Enabler page in their browser's settings, then reload the page.\n\n## Ask the user first\n\nNone.\n",
-	"STORE_WRITE_FAILED": "# STORE_WRITE_FAILED: Change could not be saved in the browser\n\n## What it means\n\nThe AI Enabler web app could not write a change to the browser's project storage. A full storage quota or a browser error can cause it. The change stays in the open tab, and the next save that works stores the latest state. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export the project now so the change is kept in a file.\n\nTell the user to free some browser storage, for example by deleting projects they no longer need, and then make a change again so the app saves.\n\n## Ask the user first\n\nNone.\n"
+	"STORE_WRITE_FAILED": "# STORE_WRITE_FAILED: Change could not be saved in the browser\n\n## What it means\n\nThe AI Enabler web app could not write a change to the browser's project storage. A full storage quota or a browser error can cause it. The change stays in the open tab, and the next save that works stores the latest state. This happens in the browser, not in the MCP server.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user to export the project now so the change is kept in a file.\n\nTell the user to free some browser storage, for example by deleting projects they no longer need, and then make a change again so the app saves.\n\n## Ask the user first\n\nNone.\n",
+	"USAGE_SEND_FAILED": "# USAGE_SEND_FAILED: Usage count not sent\n\n## What it means\n\nThe AI Enabler web app could not send an anonymous usage count to GoatCounter, often because a content blocker stopped it or the network was down. This happens in the browser, not in the MCP server, and the project file is not changed by it.\n\n## Repair with the tools\n\nNo tool repairs this.\n\nTell the user that no action is needed: the app works the same without usage counts.\n\n## Ask the user first\n\nNone.\n"
 };
 var catalog_default = {
 	FILE_NOT_JSON: {
@@ -16670,6 +16671,18 @@ var catalog_default = {
 		"message": "This project was deleted in another tab. Export to keep this copy.",
 		"fix": "Export the project to keep this tab's copy, then use Import project on the homepage to save it again.",
 		"docs": "#/help/problems/STORE_DELETED_ELSEWHERE",
+		"owner": "app",
+		"status": "active",
+		"since": "0.2.0"
+	},
+	USAGE_SEND_FAILED: {
+		"code": "USAGE_SEND_FAILED",
+		"severity": "hint",
+		"title": "Usage count not sent",
+		"summary": "An anonymous usage count could not reach GoatCounter, often because a content blocker stopped it. Nothing else is affected.",
+		"message": "A usage count could not be sent.",
+		"fix": "No action is needed. The app works the same without usage counts.",
+		"docs": "#/help/problems/USAGE_SEND_FAILED",
 		"owner": "app",
 		"status": "active",
 		"since": "0.2.0"
