@@ -11,7 +11,8 @@ Read [llms.txt](public/llms.txt) first. It is the single source for the file for
 The AI Enabler design system lives in [design/](design/README.md) and is the source of truth for how the app looks.
 
 - Read [design/README.md](design/README.md) first, then the README of each component you touch under `design/components/`.
-- Take colours from `src/shell/tokens.js` or as CSS variables (`var(--brand)`), and build markup from the `aie-` classes in `design/components/bundle.css`. Never hard-code a colour; a test fails on hex values outside `design/` and `src/shell/tokens.js`.
+- Take colours, fonts, radii and shadows from `src/shell/tokens.js` or as CSS variables (`var(--brand)`), and build markup from the `aie-` classes in `design/components/bundle.css`. Never hard-code them; `src/shell/designSystem.test.js` fails on hard-coded ones outside `design/` and `src/shell/tokens.js`.
+- Agents don't edit `design/` unless the user asks; log a missing state, component or token in `design/requests.md` and build the closest match.
 - Show durations exactly, every unit, largest first (`1w 2d 3h 30m`); never round.
 - Where a spec and the design system disagree, the design system wins: see `design/spec-changes.md`. Items marked _Recommended_ need a spec before they are built.
 

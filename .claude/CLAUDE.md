@@ -5,10 +5,11 @@
 
 ## Design system
 
-- UI work follows the design system in `design/` (source of truth). Read `design/README.md` first, then the README of each component you touch.
-- Colours come from `src/shell/tokens.js` or CSS variables; markup uses the `aie-` classes in `design/components/bundle.css`. No hard-coded colours.
+- UI work, prototypes included, follows the design system in `design/` (source of truth). Read `design/README.md` first, then the README of each component you touch.
+- Colours, fonts, radii and shadows come from `src/shell/tokens.js` or CSS variables; markup uses the `aie-` classes in `design/components/bundle.css`. `src/shell/designSystem.test.js` fails on hard-coded ones in `src/`.
 - Durations are exact, every unit, largest first; never rounded.
-- Change the design system in `design/`, then run `/design-sync` to republish the claude.ai artifact. Never edit the artifact directly.
+- Where a spec and the design system disagree, the design system wins; update the spec.
+- Agents don't edit `design/` unless the user asks. A missing state, component or token goes in `design/requests.md`; build the closest match. The user changes `design/`, then runs `/design-sync` to republish the claude.ai artifact. Never edit the artifact directly.
 
 ## Project: ai-enabler
 
@@ -21,7 +22,6 @@
 - Linter: oxlint (fast, day-to-day); ESLint flat config as the deep pass.
 - React: function components and hooks only. Keep value stream logic in plain functions under `src/flow/` so it is unit tested without rendering.
 - React UI edits go through `src/flow/commands`; app-only commands are flagged `uiOnly` and are not MCP tools.
-- Design system: UI work, prototypes included, builds from `design/` (start at `design/README.md`): components, `design/components/bundle.css`, `aie-` classes and tokens. Where a spec and the design system disagree, the design system wins; update the spec. `design/` is read-only for agents; log a missing state, component or token in `design/requests.md` and build the closest match. `src/shell/designSystem.test.js` fails on hard-coded colours, fonts, radii and shadows in `src/`.
 - Unit tests: Vitest, colocated as `src/**/*.test.{js,jsx}`, `scripts/**/*.test.js` and `mcp/**/*.test.js`. E2E: Playwright in `e2e/` (starts the dev server itself).
 - Prototyping: `/prototype` (`.claude/skills/prototype`) skips tests and review on `proto/*` branches only. Both push guards, `proto-push-guard` (git pre-push) and `claude-push-guard` (Claude Code PreToolUse), keep proto branches local. See Prototype path.
 - `scripts/` holds Node tooling: a pure module plus a thin `*-cli.js` wrapper, colocated `scripts/**/*.test.js`. CLIs are excluded from coverage and mutation. No imports from `src/`.
