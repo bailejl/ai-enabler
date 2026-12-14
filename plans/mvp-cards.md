@@ -92,7 +92,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
   - `performer` takes the design's five step types: Human, Human + AI, AI, Automated, Gate (the product plan's `agent` becomes AI). No separate `kind` field.
   - Three optional strings: AI model, AI tool, and software (the one system an Automated step runs on; E4's `systems` list is the tools a step uses, and stays separate). A gate's owner is its owner role and team; N6's Gate entity later extends a box whose performer is Gate.
   - `trigger.type` takes `push`, `pull`, `event` or `schedule`; `interval` applies only to `schedule`; an `event` text field says what starts the step. Items per run is `batchSize`. A trigger says what starts a step; `edges[].type` says how work moves between steps. The two are independent: a pull trigger does not need a pull edge.
-  - Five project delivery metrics (DORA): deployment frequency, change lead time, failed deployment recovery time, change fail rate, deployment rework rate. Each is `{ value, unit, source, confidence, baseline }`. Humans or an AI enter them; the app never rates them. Row 15a builds their UI.
+  - Five project delivery metrics (DORA): deployment frequency, change lead time, failed deployment recovery time, change fail rate, deployment rework rate. Each is `{ value, unit, source, confidence, baseline }`. Humans or an AI enter them; the app never rates them. Row 15a builds their UI. A delivery metric is one entered figure, so it has `value`, not a `typical` range. Its `unit` is a measurement unit (per day, hours, %), not a box's unit of work; E3a's spec names the two apart (Default 2026-12-13: `unit` on a box, `measure` in the spec's prose for a delivery metric).
   - Name is the only required box field. The validator accepts a box with only a name; the UI shows `—` for an empty field. `data-complete` and N1 warn about missing data; the validator never blocks on it.
   - A metric's `typical` is required only when `low` or `high` is given, for durations and %C&A; a metric may be empty. Reserved for later rows: `edges[].rate` (E6), `edges[].ratio` (N15), `maps[].endMarkers` (N4), `maps[].name` and `maps[].basedOn` (E7). Durations are integer minutes. Fixture `1.0.0.json`, hop, `project-1.0.0.json`, plugin rebuild.
 - **Units module:** one pure module for 1h = 60, 1d = 480, 1w = 2400, 1mo = 9600, parse and format; it replaces `src/flow/duration.js`. E3b switches the display to it.
@@ -314,6 +314,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
   - Numbers the test pins. Accepted 2026-11-22: typical lead time 283 h, rolled %C&A 13%, activity ratio 12.4%, change lead time 85 h; E11 adds the forecast.
   - Keeping it current. Accepted 2026-11-22: it stays at the version it was written in and upgrades on open, so it doubles as an upgrade test; never hand-edited.
   - The hotfix bypass. Accepted 2026-11-22: left out until N5 (Phase 2).
+  - The plan's plain labels. Default 2026-12-13: the sample maps performer and trigger labels to the v1 schema as the note under the product plan's future-state table says.
 
 ## Row 26 · E11 (#40) Monte Carlo v2
 

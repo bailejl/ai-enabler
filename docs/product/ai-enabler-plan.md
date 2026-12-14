@@ -116,6 +116,8 @@ AIE's recommendation: before scaling AI coding, retire the weekly regression bat
 | 7   | Progressive deploy with auto-rollback → **Deployed**         | Automated         | 0.5    | 0.1    | 97%  |
 | 8   | Release by flag ramp → **Released**                          | Business decision | 1      | 8      | 97%  |
 
+These tables use plain labels. In the v1 schema (row 13 of `plans/mvp-cards.md`) they map as follows. Performer: Human (handoff) and Business decision become Human; Human+AI becomes Human + AI; Human + script becomes Human, with the script named in the description; Automated (grouped) becomes Automated with a `batchSize`; Automated gate becomes Gate. Trigger: Push and Pull keep their names; On demand becomes `pull`; a review, meeting, window or weekly batch becomes `schedule` with its interval; Every merge and Last story deployed become `event`.
+
 ## Build sequence
 
 Build in four phases, each ending in a test of whether the product works. Items stay large on purpose so each keeps its whole idea; break them down when they're picked up.

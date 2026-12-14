@@ -9,7 +9,7 @@ import { themeStyle } from './tokens.js'
 // The design system in design/ is the source of truth for colour, font, radius and shadow. These
 // tests keep it honest: every theme has every colour, the pairs the components rely on stay
 // readable, and no colour, font family, radius or shadow is hard-coded in the app outside the token
-// module.
+// module, apart from the PENDING values listed below.
 
 const THEMES = designSystem.color.themes.map(({ id }) => id)
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
@@ -113,20 +113,25 @@ describe('no hard-coded colours', () => {
   })
 })
 
-// Font family, corner radius and shadow come from the design system too, as var(--font-sans),
+// Font family, corner radius and shadow come from the design system too, as var(--font-*),
 // var(--radius-*) and var(--shadow-*), which themeStyle() defines. A declaration is hard-coded when
-// its value names a font, gives a non-zero radius as a length, or spells out a shadow; a var() with
-// a fallback is hard-coded too, since the fallback is a literal. Comments and `!important` are
-// ignored. Percentages, zero, `none` and CSS-wide keywords are not design values and pass.
+// its value names a font, gives a non-zero radius as a length, spells out a shadow, or uses a
+// variable outside the design system's own; a var() with a fallback is hard-coded too, since the
+// fallback is a literal. Block comments, `//` comments in JS and `!important` are ignored.
+// Percentages, zero, `none` and CSS-wide keywords are not design values and pass. In JS only
+// literal values are read: a value held in an identifier is not checked.
 const CSS_DECLARATION =
   /(?<![\w-])(font-family|font|border(?:-[a-z]+)*-radius|box-shadow)\s*:\s*([^;{}]+)/g
 const JS_DECLARATION =
-  /(?<![\w-])(fontFamily|font|border[A-Za-z]*Radius|boxShadow)\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|\d[\d.]*)/g
+  /(?<![\w-])['"]?(fontFamily|font-family|font|border[A-Za-z]*Radius|border(?:-[a-z]+)*-radius|boxShadow|box-shadow)['"]?\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|\d[\d.]*)/g
 const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g
+const LINE_COMMENT = /(^|\s)\/\/.*$/gm
 const IMPORTANT = /\s*!important$/
 const CSS_WIDE_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/
-const TOKEN_REFERENCE = /^var\(--[\w-]+\)$/
-const FONT_TOKEN = /var\(--font-[\w-]+\)/
+const FONT_TOKEN = /^var\(--font-[\w-]+\)$/
+const SHADOW_TOKEN = /^var\(--shadow-[\w-]+\)$/
+const FONT_SHORTHAND_TOKEN = /^(?:[^,]*\s)?var\(--font-[\w-]+\)$/
+const NON_RADIUS_VARIABLE = /var\((?!--radius-)/
 const LENGTH = /^(\d*\.?\d+)(px|rem|em|pt|pc|cm|mm|in|vw|vh|vmin|vmax|ch|ex)$/
 const UNITLESS_NUMBER = /^\d*\.?\d+$/
 const DESIGN_VARIABLE = /var\((--(?:font|radius|shadow)-[\w-]+)/g
@@ -146,17 +151,16 @@ const canonicalProperty = (name) => {
   throw new Error(`No hard-coded check for ${name}`)
 }
 
-const isTokenOrKeyword = (value) => TOKEN_REFERENCE.test(value) || CSS_WIDE_KEYWORD.test(value)
-
 const hasNonZeroLength = (value) =>
   (UNITLESS_NUMBER.test(value) && Number(value) > 0) ||
   value.split(/[\s,()/]+/).some((part) => LENGTH.test(part) && Number(part.match(LENGTH)[1]) > 0)
 
 const isHardCoded = {
-  'font-family': (value) => !isTokenOrKeyword(value),
-  font: (value) => !CSS_WIDE_KEYWORD.test(value) && !FONT_TOKEN.test(value),
-  'border-radius': hasNonZeroLength,
-  'box-shadow': (value) => value !== 'none' && !isTokenOrKeyword(value),
+  'font-family': (value) => !CSS_WIDE_KEYWORD.test(value) && !FONT_TOKEN.test(value),
+  font: (value) => !CSS_WIDE_KEYWORD.test(value) && !FONT_SHORTHAND_TOKEN.test(value),
+  'border-radius': (value) => hasNonZeroLength(value) || NON_RADIUS_VARIABLE.test(value),
+  'box-shadow': (value) =>
+    value !== 'none' && !CSS_WIDE_KEYWORD.test(value) && !SHADOW_TOKEN.test(value),
 }
 
 const cleanValue = (value) =>
@@ -166,22 +170,29 @@ const cleanValue = (value) =>
     .trim()
     .replace(IMPORTANT, '')
 
-const withoutComments = (text) => text.replace(BLOCK_COMMENT, '')
+const withoutComments = (file, text) => {
+  const withoutBlocks = text.replace(BLOCK_COMMENT, '')
+  return file.endsWith('.css') ? withoutBlocks : withoutBlocks.replace(LINE_COMMENT, '$1')
+}
 
 /** Hard-coded font, radius and shadow declarations in one file's text, as "property: value". */
 const hardCodedDeclarations = (file, text) =>
-  [...withoutComments(text).matchAll(file.endsWith('.css') ? CSS_DECLARATION : JS_DECLARATION)]
+  [
+    ...withoutComments(file, text).matchAll(
+      file.endsWith('.css') ? CSS_DECLARATION : JS_DECLARATION,
+    ),
+  ]
     .map(([, name, value]) => [canonicalProperty(name), cleanValue(value)])
     .filter(([property, value]) => isHardCoded[property](value))
     .map(([property, value]) => `${property}: ${value}`)
 
-const label = (file, declaration) => `${file} · ${declaration}`
+const formatOffender = (file, declaration) => `${file} · ${declaration}`
 
 // Values with no token yet. Each is a visible change, so it waits for the row that restyles it
 // (E3b, row 14: MetricTile and NodeCard). Remove an entry when its declaration goes.
 const PENDING = [
-  label('index.css', 'border-radius: 0.375rem'), // .metric
-  label('index.css', 'border-radius: 0.375rem'), // .step-card
+  formatOffender('index.css', 'border-radius: 0.375rem'), // .metric
+  formatOffender('index.css', 'border-radius: 0.375rem'), // .step-card
 ]
 
 /** Removes one occurrence of each item in `removals` from `list` (a multiset difference). */
@@ -193,15 +204,15 @@ const subtractOnce = (list, removals) =>
 
 const hardCodedIn = (sources) =>
   sources.flatMap(([file, text]) =>
-    hardCodedDeclarations(file, text).map((declaration) => label(file, declaration)),
+    hardCodedDeclarations(file, text).map((declaration) => formatOffender(file, declaration)),
   )
 
 const undefinedDesignVariablesIn = (sources, defined) =>
   sources.flatMap(([file, text]) =>
-    [...text.matchAll(DESIGN_VARIABLE)]
+    [...withoutComments(file, text).matchAll(DESIGN_VARIABLE)]
       .map(([, name]) => name)
       .filter((name) => !defined.has(name))
-      .map((name) => label(file, name)),
+      .map((name) => formatOffender(file, name)),
   )
 
 describe('hard-coded font, radius and shadow detection', () => {
@@ -215,6 +226,11 @@ describe('hard-coded font, radius and shadow detection', () => {
     ],
     ['a.css', 'font: 600 1rem/1.5 serif;', 'font: 600 1rem/1.5 serif'],
     ['a.css', 'font: 12px Arial;', 'font: 12px Arial'],
+    ['a.css', 'font: 1rem var(--font-sans), Arial;', 'font: 1rem var(--font-sans), Arial'],
+    ['a.css', 'font: 1rem Arial, var(--font-sans);', 'font: 1rem Arial, var(--font-sans)'],
+    ['a.css', 'font-family: var(--my-font);', 'font-family: var(--my-font)'],
+    ['a.css', 'border-radius: var(--card-radius);', 'border-radius: var(--card-radius)'],
+    ['a.css', 'box-shadow: var(--card-shadow);', 'box-shadow: var(--card-shadow)'],
     ['a.css', 'border-radius: 6px;', 'border-radius: 6px'],
     ['a.css', 'border-top-left-radius: 0.5rem;', 'border-radius: 0.5rem'],
     ['a.css', 'border-radius: 4px 0;', 'border-radius: 4px 0'],
@@ -233,6 +249,9 @@ describe('hard-coded font, radius and shadow detection', () => {
     ['a.jsx', 'borderRadius: 0.5,', 'border-radius: 0.5'],
     ['a.jsx', "borderRadius: '0.5rem',", 'border-radius: 0.5rem'],
     ['a.js', "boxShadow: '0 0 0 2px blue',", 'box-shadow: 0 0 0 2px blue'],
+    ['a.js', "'border-radius': '4px',", 'border-radius: 4px'],
+    ['a.js', '"fontFamily": "Arial",', 'font-family: Arial'],
+    ['a.js', "const url = 'https://x.test'; const s = { borderRadius: 4 }", 'border-radius: 4'],
   ])('flags %s: %s', (file, text, expected) => {
     expect(hardCodedDeclarations(file, text)).toEqual([expected])
   })
@@ -260,8 +279,27 @@ describe('hard-coded font, radius and shadow detection', () => {
     ['a.jsx', 'borderRadius: 0,'],
     ['a.jsx', "borderRadius: 'var(--radius-sm)',"],
     ['a.jsx', 'fontSize: 12,'],
+    ['a.jsx', '// was borderRadius: 4'],
+    ['a.jsx', "const s = { padding: 0 } // fontFamily: 'Arial'"],
+    ['a.css', 'background: url(//x.test/a.png); border-radius: var(--radius-sm);'],
   ])('passes %s: %s', (file, text) => {
     expect(hardCodedDeclarations(file, text)).toEqual([])
+  })
+})
+
+describe('undefined design variable detection', () => {
+  const defined = new Set(['--radius-md', '--font-sans'])
+
+  it.each([
+    ['a.css', 'border-radius: var(--radius-xl);', ['a.css · --radius-xl']],
+    ['a.jsx', "boxShadow: 'var(--shadow-huge)',", ['a.jsx · --shadow-huge']],
+    ['a.css', 'border-radius: var(--radius-md);', []],
+    ['a.css', 'font-family: var(--font-sans);', []],
+    ['a.css', '/* var(--radius-xl) */', []],
+    ['a.jsx', '// var(--radius-xl)', []],
+    ['a.css', 'color: var(--ink);', []],
+  ])('in %s, %s reports %j', (file, text, expected) => {
+    expect(undefinedDesignVariablesIn([[file, text]], defined)).toEqual(expected)
   })
 })
 
