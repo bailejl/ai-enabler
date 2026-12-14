@@ -43,6 +43,8 @@ Where this design system and the repo's specs disagree, **the design system wins
 - **Dark mode:** supported. Every token has a dark value; follow the system setting, with an optional switch.
 - **Styles:** `components/bundle.css` holds the shared `aie-` classes for controls and the app frame, built only on tokens.
 
+- **InfoTip:** every metric label gets an InfoTip. It replaces the prototype's `src/proto/InfoTip.jsx`: same placement and closing rules, plus tap to toggle, a 24 × 24px target, `aria-expanded`, and only the one-line lead as the button's description. The words come from one glossary entry per metric (meaning, how it's worked out, targets or source), shared with the help pages, N8's definitions panel and `llms.txt`. Targets read the thresholds table (row 15). Fits row 14 (E3b) for flow metrics and the delivery metrics row for DORA.
+
 ## New work these designs recommend
 
 These go beyond today's specs and plan. Each needs a spec of its own.

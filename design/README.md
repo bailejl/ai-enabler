@@ -53,7 +53,7 @@ The mark is a kaizen burst with a rising arrow: the lean symbol for a planned im
 ## Components and styles
 
 - **Value stream:** ValueStreamMap (**Map view**: read-only, export-ready), ValueStreamMapEdit (**Edit mode**), NodeCard (the step in both), StepEditPanel (editing a step).
-- **Metrics:** MetricTile (flow, computed), SoftwareMetricTile (DORA delivery, entered, never rated), MetricsBar (edit mode, can hide), ScenarioSwitch (low / typical / high).
+- **Metrics:** MetricTile (flow, computed), SoftwareMetricTile (DORA delivery, entered, never rated), MetricsBar (edit mode, can hide), ScenarioSwitch (low / typical / high), InfoTip (what a metric means, how it is worked out and its targets; opens on hover, focus or tap).
 - **Help:** HelpPage. **Controls:** Button, TextField, RadioGroup, Select, Menu, CopyCommand, Chip. **Homepage:** ProjectCard, EmptyState. **Dialogs:** Dialog. **Feedback:** Notice, ProblemsPanel, PageMessage. **App frame:** AppHeader, HelpNav, Footer.
 - Shared styles are in `components/bundle.css` as `aie-` classes built only on tokens, so the app can use them directly.
 - Icons: Lucide, 1.75px stroke (see Icons).
