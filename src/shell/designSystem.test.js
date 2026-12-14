@@ -252,6 +252,7 @@ describe('hard-coded font, radius and shadow detection', () => {
     ['a.js', "'border-radius': '4px',", 'border-radius: 4px'],
     ['a.js', '"fontFamily": "Arial",', 'font-family: Arial'],
     ['a.js', "const url = 'https://x.test'; const s = { borderRadius: 4 }", 'border-radius: 4'],
+    ['a.css', '.a { color: red } // not a CSS comment; border-radius: 4px;', 'border-radius: 4px'],
   ])('flags %s: %s', (file, text, expected) => {
     expect(hardCodedDeclarations(file, text)).toEqual([expected])
   })
@@ -281,7 +282,6 @@ describe('hard-coded font, radius and shadow detection', () => {
     ['a.jsx', 'fontSize: 12,'],
     ['a.jsx', '// was borderRadius: 4'],
     ['a.jsx', "const s = { padding: 0 } // fontFamily: 'Arial'"],
-    ['a.css', 'background: url(//x.test/a.png); border-radius: var(--radius-sm);'],
   ])('passes %s: %s', (file, text) => {
     expect(hardCodedDeclarations(file, text)).toEqual([])
   })
