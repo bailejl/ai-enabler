@@ -86,23 +86,27 @@ const SCANNED = /\.(css|js|jsx)$/
 const ALLOWED = new Set(['shell/tokens.js'])
 const HEX_LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi
 
-const sourceFiles = (dir) =>
+const isScanned = (name) => SCANNED.test(name) && !/\.test\.jsx?$/.test(name)
+
+// The file-system edge. Each test calls readSources() once and passes the [file, text] pairs to
+// the pure checks below, which never touch the disk themselves.
+const listSourceFiles = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
-      ? sourceFiles(join(dir, entry.name))
-      : SCANNED.test(entry.name) && !/\.test\.jsx?$/.test(entry.name)
+      ? listSourceFiles(join(dir, entry.name))
+      : isScanned(entry.name)
         ? [join(dir, entry.name)]
         : [],
   )
 
-const scannedSources = () =>
-  sourceFiles(SRC)
+const readSources = () =>
+  listSourceFiles(SRC)
     .map((file) => [relative(SRC, file), readFileSync(file, 'utf8')])
     .filter(([file]) => !ALLOWED.has(file))
 
 describe('no hard-coded colours', () => {
   it('keeps hex colours out of src/, except the token module', () => {
-    const offenders = scannedSources()
+    const offenders = readSources()
       .map(([file, text]) => [file, text.match(HEX_LITERAL)])
       .filter(([, found]) => found)
     expect(offenders).toEqual([])
@@ -187,9 +191,17 @@ const subtractOnce = (list, removals) =>
     return index === -1 ? rest : [...rest.slice(0, index), ...rest.slice(index + 1)]
   }, list)
 
-const hardCodedInSrc = () =>
-  scannedSources().flatMap(([file, text]) =>
+const hardCodedIn = (sources) =>
+  sources.flatMap(([file, text]) =>
     hardCodedDeclarations(file, text).map((declaration) => label(file, declaration)),
+  )
+
+const undefinedDesignVariablesIn = (sources, defined) =>
+  sources.flatMap(([file, text]) =>
+    [...text.matchAll(DESIGN_VARIABLE)]
+      .map(([, name]) => name)
+      .filter((name) => !defined.has(name))
+      .map((name) => label(file, name)),
   )
 
 describe('hard-coded font, radius and shadow detection', () => {
@@ -255,21 +267,15 @@ describe('hard-coded font, radius and shadow detection', () => {
 
 describe('no hard-coded font, radius or shadow', () => {
   it('takes font family, radius and shadow from tokens in src/, except the token module', () => {
-    expect(subtractOnce(hardCodedInSrc(), PENDING)).toEqual([])
+    expect(subtractOnce(hardCodedIn(readSources()), PENDING)).toEqual([])
   })
 
   it('lists only pending values that are still in src/', () => {
-    expect(subtractOnce(PENDING, hardCodedInSrc())).toEqual([])
+    expect(subtractOnce(PENDING, hardCodedIn(readSources()))).toEqual([])
   })
 
   it('uses only font, radius and shadow variables that themeStyle() defines', () => {
     const defined = new Set(Object.keys(themeStyle()))
-    const undefinedNames = scannedSources().flatMap(([file, text]) =>
-      [...text.matchAll(DESIGN_VARIABLE)]
-        .map(([, name]) => name)
-        .filter((name) => !defined.has(name))
-        .map((name) => label(file, name)),
-    )
-    expect(undefinedNames).toEqual([])
+    expect(undefinedDesignVariablesIn(readSources(), defined)).toEqual([])
   })
 })
