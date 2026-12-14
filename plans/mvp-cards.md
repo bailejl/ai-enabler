@@ -6,6 +6,8 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 
 **Updated**: 2026-11-22. Rows 15–27 added, and their defaults accepted by the user. E3a ships 1.0.0 with every slot rows 18–23 need, so after it only three rows bump, in table order: 15 → 1.1.0, 18 → 1.2.0, 24 → 1.3.0. Severities are `error`, `warning` and `hint`.
 
+**Updated**: 2026-12-13. The design system (`design/`) is folded in, approved by the user: row 13 gains the design's fields, row 14 builds Edit mode, rows 21 and 22 align with the designs, and cards 15a and 24a are added. See Decisions 2 and 12–15 in `plans/mvp-order.md`.
+
 ## Row 8 · E1 (#27) Homepage
 
 - **UI surfaces:** home route `#/` with the project list, sortable by name and date modified. Create dialog (name only). Per-card open, rename, duplicate, delete (confirm via `ConfirmDialog`), import and export. Header link back home. An unknown `#/projects/<id>` shows a "project not found" state with a link home.
@@ -37,7 +39,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
   - Type for files without one. Accepted 2026-11-22: the upgrade hop sets `software`; every map so far is idea to production.
   - `type` on `create_project`. Default: optional, defaulting to `software`, so 0.1.0 clients keep working.
   - Picker default. Accepted 2026-11-22: Software preselected.
-  - Profile extras now. Default: none. DORA, takt, FTE, systems-per-box and the office-to-software link ship with the items that use them.
+  - Profile extras now. Default: none. Takt, FTE, systems-per-box and the office-to-software link ship with the items that use them. Reversed for DORA 2026-12-13: the five DORA metrics are core value-stream metrics for software delivery, so E3a (row 13) adds them in 1.0.0.
 
 ## Row 10 · N17 (#41) Help frame
 
@@ -84,12 +86,18 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 
 ## Row 13 · E3a (#29) Schema v1 contract
 
-- _Prototype first_: one prototype covers E3a and E3b; the handoff feeds both specs, and prototype code is not merged.
+- _Prototype first_: one prototype covers E3a and E3b; the handoff feeds both specs, and prototype code is not merged. The prototype builds from `design/`, in Edit mode (ValueStreamMapEdit) with StepEditPanel.
 - **UI surfaces:** none new. Current cards and tiles keep working: they read `wt` and show LT = WT + PT. The import outcome names any box whose WT was clamped by the upgrade.
-- **Save file:** major bump 0.2.0 → 1.0.0. `pt`, `wt`, `ca` become metric objects `{ typical, low?, high?, source?, confidence? }`. `wt` replaces `lt` (hop: `wt = lt − pt`). Nodes and edges move into `maps[]`, the first map with state `current`. `edges[].type` is added. Boxes gain `unit` (text, so custom units need no bump), `trigger { type, interval }` and `batchSize`, plus description, owner role, team, headcount, performer, WIP and oldest item. Reserved for later rows: `edges[].rate` (E6), `edges[].ratio` (N15), `maps[].endMarkers` (N4), `maps[].name` and `maps[].basedOn` (E7). Durations are integer minutes. Fixture `1.0.0.json`, hop, `project-1.0.0.json`, plugin rebuild.
+- **Save file:** major bump 0.2.0 → 1.0.0. `pt`, `wt`, `ca` become metric objects `{ typical?, low?, high?, source?, confidence? }` (typical is required only with low or high; see below). `wt` replaces `lt` (hop: `wt = lt − pt`). Nodes and edges move into `maps[]`, the first map with state `current`. `edges[].type` is added. Boxes gain `unit` (the unit of work; text, so custom units need no bump), `trigger { type, interval, event }` and `batchSize`, plus description, owner role, team, headcount, performer, WIP and oldest item. From the design system (2026-12-13):
+  - `performer` takes the design's five step types: Human, Human + AI, AI, Automated, Gate (the product plan's `agent` becomes AI). No separate `kind` field.
+  - Three optional strings: AI model, AI tool, and software (the one system an Automated step runs on; E4's `systems` list is the tools a step uses, and stays separate). A gate's owner is its owner role and team; N6's Gate entity later extends a box whose performer is Gate.
+  - `trigger.type` takes `push`, `pull`, `event` or `schedule`; `interval` applies only to `schedule`; an `event` text field says what starts the step. Items per run is `batchSize`. A trigger says what starts a step; `edges[].type` says how work moves between steps. The two are independent: a pull trigger does not need a pull edge.
+  - Five project delivery metrics (DORA): deployment frequency, change lead time, failed deployment recovery time, change fail rate, deployment rework rate. Each is `{ value, unit, source, confidence, baseline }`. Humans or an AI enter them; the app never rates them. Row 15a builds their UI. A delivery metric is one entered figure, so it has `value`, not a `typical` range. Its `unit` is a measurement unit (per day, hours, %), not a box's unit of work. Default 2026-12-13: both fields keep the name `unit`, since each sits on its own object, and E3a's spec must call them "unit of work" and "measurement unit" in prose.
+  - Name is the only required box field. The validator accepts a box with only a name; the UI shows `—` for an empty field. `data-complete` and N1 warn about missing data; the validator never blocks on it.
+  - A metric's `typical` is required only when `low` or `high` is given, for durations and %C&A; a metric may be empty. Reserved for later rows: `edges[].rate` (E6), `edges[].ratio` (N15), `maps[].endMarkers` (N4), `maps[].name` and `maps[].basedOn` (E7). Durations are integer minutes. Fixture `1.0.0.json`, hop, `project-1.0.0.json`, plugin rebuild.
 - **Units module:** one pure module for 1h = 60, 1d = 480, 1w = 2400, 1mo = 9600, parse and format; it replaces `src/flow/duration.js`. E3b switches the display to it.
-- **Commands, MCP, `llms.txt`:** `set_step_metrics` takes `wt` in place of `lt`; `update_step` takes the new box fields; trigger and unit commands are added. Step commands take an optional `mapId`. The `data-complete` gate checks `pt`, `wt`, `ca`, `queue`. `llms.txt` and `aie-guide` rewritten for v1; skills declare major 1 and warn on 0.x files.
-- **Catalog and guides:** new codes for a non-integer duration, a range out of order (low ≤ typical ≤ high), an unknown edge type, an invalid trigger or unit, and an empty or malformed `maps[]`. `MAP_` stays reserved for N1, so `maps[]` problems use `FILE_`. Each gets a guide.
+- **Commands, MCP, `llms.txt`:** `set_step_metrics` takes `wt` in place of `lt`; `update_step` takes the new box fields; trigger and unit commands are added. Each new field (performer values, AI model, AI tool, software, trigger event, the five delivery metrics) has its command, MCP tool and `llms.txt` entry. Step commands take an optional `mapId`. The `data-complete` gate checks `pt`, `wt`, `ca`, `queue`. `llms.txt` and `aie-guide` rewritten for v1; skills declare major 1 and warn on 0.x files.
+- **Catalog and guides:** new codes for a non-integer duration, a range out of order (low ≤ typical ≤ high), low or high without typical (durations and %C&A), an unknown performer, an invalid delivery metric, an unknown edge type, an invalid trigger or unit, and an empty or malformed `maps[]`. `MAP_` stays reserved for N1, so `maps[]` problems use `FILE_`. Each gets a guide.
 - **Usage and routes:** none.
 - **Shared files:** `src/flow/schema/*`, `step.js`, `projectFile.js`, `metrics.js`, `duration.js`, `initialFlow.js`, `src/flow/commands/`, `src/flow/gates/`, `mcp/`, `public/schema/`, `public/llms.txt`, `plugin/`, `StepCard.jsx`. Merge first: E2 (schema order), R4, D2.
 - **Needs:** 6, 7, 9. **Parallel with:** 12.
@@ -98,22 +106,22 @@ A card lists what an item touches and what must land first. It is not a spec: `/
   - Upgrading a box whose `lt` is below its `pt`. Accepted 2026-11-22: WT becomes 0 and the import outcome names the box.
   - Default edge type for upgraded files. Accepted 2026-11-22: `push`, the VSM default arrow.
   - Plain box fields (owner, team, performer and so on) in 1.0.0. Accepted 2026-11-22: yes; N1 needs owner, and bundling avoids more bumps.
-  - Display rounding within a unit. Accepted 2026-11-22: round down, as today's formatter does; edit fields show the exact value.
+  - Duration display. Replaced 2026-12-13: exact in every unit, largest first, no rounding (`2w 2d 4h`); edit fields take mixed units and normalise on blur. Units unchanged. _Was: round down within a unit._
   - Slots for rows 19–23. Accepted 2026-11-22: reserve rework rate, split ratio, batch size, end markers, map name and copied-from here, so those rows add no bump.
 
 ## Row 14 · E3b Canvas and data box
 
-- **UI surfaces:** a toolbar (add box; E5 adds undo and redo here). Add, edit and delete boxes, connect and disconnect, a queue triangle in front of each box, and a data box under each process box, laid out like the horizontal worked example. LT is computed, never typed. Duration fields accept compact input ("90m", "2h", "3d") and labels use the new display rule. The total lead time tile shows the critical path. No 15-box warning. Canvas, data box and units help pages; glossary adds WT, week and month.
+- **UI surfaces:** Edit mode, built from `design/`: ValueStreamMapEdit, NodeCard (step box and data box), StepEditPanel (a side panel, replacing edit-in-place), MetricTile and MetricsBar. Typical values only; ranges are row 18. A toolbar (add box; E5 adds undo and redo here). Add, edit and delete boxes, connect and disconnect, a queue triangle in front of each box, and a data box under each process box, laid out like the horizontal worked example. LT is computed, never typed. Duration fields accept any mix of units ("1d 3h 30m", "90m") and normalise on blur; labels show exact values in every unit (`2w 2d 4h`). The total lead time tile shows the critical path. No 15-box warning. Canvas, data box and units help pages; glossary adds WT, week and month.
 - **Save file:** none; E3a defined every field.
 - **Commands, MCP, `llms.txt`:** the UI edits through E3a's commands via R4. Drag positions stay UI-only.
 - **Catalog and guides:** no new codes expected; command problems show inline by field through R4's problems surface.
 - **Usage and routes:** event `map-edited`, once per project open.
-- **Shared files:** `App.jsx`, `StepCard.jsx` (becomes box plus data box), `MetricsBar.jsx`, `metrics.js` (critical path), `useProject.js`, `connections.js`, `glossary.js`, help pages, `e2e/shell.spec.js`, `e2e/views.js`. Merge first: E3a, R4, N17 frame, N14.
+- **Shared files:** `App.jsx`, `StepCard.jsx` (becomes NodeCard, the step box plus data box; with new ValueStreamMapEdit, StepEditPanel and MetricTile components), `MetricsBar.jsx`, `metrics.js` (critical path), `useProject.js`, `connections.js`, `glossary.js`, help pages, `e2e/shell.spec.js`, `e2e/views.js`. Merge first: E3a, R4, N17 frame, N14.
 - **Needs:** 13, 6, 10, 11 (adds its event to N14's list). **Parallel with:** —.
 - **Decisions:**
-  - The time ladder view. Default: canvas only here; the prototype decides when the ladder comes.
+  - The time ladder view. Decided 2026-12-13: not in E3b; it moves to Map view (row 24a).
   - A keyboard path for connecting boxes (deferred from ui-shell). Accepted 2026-11-22: in this item, since canvas CRUD is the keyboard surface.
-  - Edit-in-place or a side panel for box fields. Default: the prototype decides.
+  - Edit-in-place or a side panel for box fields. Decided 2026-12-13: the StepEditPanel side panel.
 
 ## Row 15 · Project settings and default thresholds (no issue yet)
 
@@ -123,13 +131,27 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** new `SETTINGS_` area: variability or trials out of range, unknown measure, bands out of order, override without a source. Each gets a guide.
 - **Usage and routes:** no route. Event `threshold-edited`.
 - **Shared files:** new `src/flow/thresholds.js` (default table and rating), `metrics.js` (its `THRESHOLDS` and `rateMetric` move out), `MetricsBar.jsx`, `glossary.js`, `project.js`, `projectFile.js`, `src/flow/schema/*`, `src/flow/commands/`, `mcp/tools.js`, `public/schema/`, `public/llms.txt`, `plugin/`. Merge first: E3b. First schema bump after E3a.
-- **Needs:** 14. **Parallel with:** 17.
+- **Needs:** 14. **Parallel with:** 15a, 17.
 - **Decisions:**
   - Store the whole table or overrides only. Accepted 2026-11-22: overrides only, so a quarterly change to a default reaches every project that did not override it.
   - Values between Good and Warning (activity ratio 10–25%, for example). Accepted 2026-11-22: rate them "Watch", like the Warning band; only Critical is "Needs attention".
   - Tile status words. Accepted 2026-11-22: keep "On target / Watch / Needs attention"; rename only the two tiles above.
   - Trials as a setting. Accepted 2026-11-22: yes, here, so E11 adds no bump.
   - Thresholds per project type. Accepted 2026-11-22: one table; office hides the groups it does not use.
+
+## Row 15a · Delivery metrics UI (no issue yet)
+
+- **UI surfaces:** entry and display of the five DORA delivery metrics (SoftwareMetricTile): deployment frequency, change lead time, failed deployment recovery time, change fail rate, deployment rework rate. Each shows value, unit, source, confidence and baseline. Never rated: no status pill. Software projects only. A help page per metric.
+- **Save file:** none; E3a (row 13) adds the fields in 1.0.0.
+- **Commands, MCP, `llms.txt`:** the UI edits through E3a's delivery-metric command via R4.
+- **Catalog and guides:** none new expected; E3a owns the invalid-metric code.
+- **Usage and routes:** no route. Event `delivery-metric-edited`.
+- **Shared files:** `MetricsBar.jsx` (a Delivery group), help pages, `glossary.js`. Merge first: E3b.
+- **Needs:** 13, 14, 10, 11 (adds its event to N14's list). **Parallel with:** 15, 16, 17. Rows 15, 16 and 15a all touch `MetricsBar.jsx`, so they merge one at a time, after row 15.
+- **Decisions:**
+  - Where the tiles sit. Accepted 2026-12-13: a Delivery group in the metrics bar, beside the Flow group.
+  - Event name. Accepted 2026-12-13: `delivery-metric-edited`.
+  - Change lead time once N4 lands. Default: the entered value stays; row 20's computed tile is separate and labelled computed.
 
 ## Row 16 · N1 (#39) Map-health core
 
@@ -139,7 +161,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** new `MAP_` codes: box missing WT, queue, %C&A or owner; automated box with no queue; too many boxes (reads "Boxes on one map": over 15, over 30). Missing data is a `warning`; a threshold breach is a `warning` in the Critical band and a `hint` in the Warning band. Guides in `aie-guide` and `aie-review`; D3 pages generate from the catalog.
 - **Usage and routes:** no route. Event `map-health-viewed`, once per project open.
 - **Shared files:** `src/flow/gates/index.js`, new `src/flow/gates/mapHealth.js`, `thresholds.js` (row 15), `catalog.json`, R4's problems surface, `MetricsBar.jsx`, `public/llms.txt`, `plugin/skills/`. Merge first: row 15, R4. E6, N4, N7, N15 and N2 add their own `MAP_` checks later.
-- **Needs:** 14, 15, 6. **Parallel with:** 17.
+- **Needs:** 14, 15, 6. **Parallel with:** 15a, 17.
 - **Decisions:**
   - Score formula. Accepted 2026-11-22: the share of boxes with no `warning` finding, as a percent; map-level findings show in the panel but do not move the score.
   - Gate `ok` when only warnings are found. Accepted 2026-11-22: keep today's contract (`ok` is false when any problem is listed); only the app treats map health as advisory.
@@ -154,7 +176,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** none expected; an empty history disables the button rather than raising a problem.
 - **Usage and routes:** no route. Event `undo-used`, once per project open.
 - **Shared files:** new `src/flow/history.js`, `session.js` (change count), `useProject.js`, E1's store write, the E3b toolbar, `App.jsx` (shortcuts), help pages, `e2e/`. Merge first: E3b, R4, E1.
-- **Needs:** 14, 6, 8. **Parallel with:** 15, 16.
+- **Needs:** 14, 6, 8. **Parallel with:** 15, 15a, 16.
 - **Decisions:**
   - History across sessions. Accepted 2026-11-22: current session only (issue default); opening, importing or switching a project clears it.
   - History depth. Accepted 2026-11-22: 100 steps.
@@ -206,7 +228,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 
 ## Row 21 · N7 (#35) Batches and schedules
 
-- **UI surfaces:** the data box shows the trigger (continuous, scheduled with interval, on demand) and the wait it adds ("+½ wk"). A push arrow out of a batching box uses the striped VSM icon with the batch size. Batches and schedules help page.
+- **UI surfaces:** the data box shows the trigger (push, pull, event, or schedule with its interval) and, for a schedule, the wait it adds ("+½ wk"). The batch size is drawn under the connector in front of the step, with the striped VSM icon; the data stays on the box. Batches and schedules help page.
 - **Save file:** the trigger and `batchSize` (integer, 1 or more) are reserved by E3a, so no bump.
 - **Commands, MCP, `llms.txt`:** E3a's trigger command; add `set_batch_size`. `llms.txt` states the half-interval rule in working minutes (weekly, 2400, adds 1200).
 - **Catalog and guides:** an invalid batch size. `MAP_` checks: interval over the threshold (weekly, monthly), batch size over the threshold (5, 20), and a typed WT below half the interval (`hint`). Each gets a guide.
@@ -216,7 +238,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Decisions:**
   - Typed WT and the schedule. Accepted 2026-11-22: with no typed WT, WT defaults to half the interval, shown as derived; a typed WT wins. The worked example's monthly intake (80 h) and weekly CAB (20 h) fit.
   - Derived WT and the gates. Accepted 2026-11-22: it counts as present for `data-complete` and N1.
-  - Batch size on the box or the arrow. Accepted 2026-11-22: the box, drawn on its outgoing push arrow.
+  - Batch size on the box or the arrow. Accepted 2026-11-22, updated 2026-12-13: the data stays on the box; it is drawn under the connector in front of the step.
 
 ## Row 22 · N15 (#37) Units of work
 
@@ -229,7 +251,7 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Shared files:** `StepCard.jsx`, the canvas, `connections.js`, `layout.js`, `metrics.js`, `thresholds.js` (big-bang row), `gates/mapHealth.js`, `catalog.json`, `src/flow/schema/*`, `src/flow/commands/`, `public/llms.txt`, `plugin/`. Merge first: row 19 (forward-edge rules), row 20 (Released).
 - **Needs:** 14, 15, 19, 20. **Parallel with:** —.
 - **Decisions:**
-  - Default units. Accepted 2026-11-22: idea, feature, story, change (PR), release, plus custom (issue default). E3a stores unit as text, so custom needs no bump.
+  - Default units. Updated 2026-12-13: the design's presets in an editable combobox: Planning (Idea, Epic, Feature, Story, Task), Delivery (Change (PR), Commit, Build, Release, Deployment), Operations (Incident, Request), plus custom. E3a stores unit as text, so custom needs no bump.
   - Big-bang rule. Accepted 2026-11-22: a split ratio of 5 or more with a join wait over 1 week, added to the thresholds table as provisional.
   - Lead time across a split. Accepted 2026-11-22: the deterministic total adds the join wait once; E11 samples each child.
 
@@ -265,6 +287,20 @@ A card lists what an item touches and what must land first. It is not a spec: `/
   - The data-first path. Accepted 2026-11-22: hidden until E12's imports exist (Phase 3).
   - Stage progress in the file. Accepted 2026-11-22: no; it is read from the data.
 
+## Row 24a · Map view (no issue yet)
+
+- **UI surfaces:** a read-only, export-ready route for a project (ValueStreamMap): headline strip, the map, panels, the time ladder (moved from E3b), legend and print styles. A link between Edit mode and Map view.
+- **Save file:** none.
+- **Commands, MCP, `llms.txt`:** none; it reads the project.
+- **Catalog and guides:** none expected.
+- **Usage and routes:** a new route such as `#/projects/<id>/map`, with its N14 route template `/projects/:id/map`. Event `map-view-opened`.
+- **Shared files:** `routes.js`, `useRoute.js`, `App.jsx`, `metrics.js`, help pages. Merge first: rows 18 and 23.
+- **Needs:** 14, 18, 23, 11. **Parallel with:** —.
+- **Decisions:**
+  - Which state it shows. Accepted 2026-12-13: the state selected in Edit mode, with the switcher beside the map.
+  - Export. Accepted 2026-12-13: the browser's print to PDF, driven by the print styles; no image export in MVP.
+  - Event name. Accepted 2026-12-13: `map-view-opened`.
+
 ## Row 25 · N17 (#41) Worked-example sample
 
 - **UI surfaces:** "Start from the worked example" in E1's create dialog, which creates a new project from the sample. A help page walks through it beside `docs/product/worked-example-vsm.html`.
@@ -273,11 +309,12 @@ A card lists what an item touches and what must land first. It is not a spec: `/
 - **Catalog and guides:** none. The DoD test "sample still opens and computes" fails when the sample does not validate or its numbers drift.
 - **Usage and routes:** no route. Event `sample-opened`.
 - **Shared files:** E1's create dialog, help pages, `public/samples/`, a new test under `src/flow/`, `public/llms.txt`, `.claude/CLAUDE.md` (DoD line). Merge first: rows 18–24.
-- **Needs:** 10, 18, 19, 20, 21, 22, 23, 24. **Parallel with:** —.
+- **Needs:** 10, 18, 19, 20, 21, 22, 23, 24, 24a (the sample opens in Map view). **Parallel with:** —.
 - **Decisions:**
   - Numbers the test pins. Accepted 2026-11-22: typical lead time 283 h, rolled %C&A 13%, activity ratio 12.4%, change lead time 85 h; E11 adds the forecast.
   - Keeping it current. Accepted 2026-11-22: it stays at the version it was written in and upgrades on open, so it doubles as an upgrade test; never hand-edited.
   - The hotfix bypass. Accepted 2026-11-22: left out until N5 (Phase 2).
+  - The plan's plain labels. Default 2026-12-13: the sample maps performer and trigger labels to the v1 schema as the note under the product plan's future-state table says.
 
 ## Row 26 · E11 (#40) Monte Carlo v2
 

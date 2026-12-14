@@ -5,10 +5,11 @@
 
 ## Design system
 
-- UI work follows the design system in `design/` (source of truth). Read `design/README.md` first, then the README of each component you touch.
-- Colours come from `src/shell/tokens.js` or CSS variables; markup uses the `aie-` classes in `design/components/bundle.css`. No hard-coded colours.
+- UI work, prototypes included, follows the design system in `design/` (source of truth). Read `design/README.md` first, then the README of each component you touch.
+- Colours, fonts, radii and shadows come from `src/shell/tokens.js` or CSS variables; markup uses the `aie-` classes in `design/components/bundle.css`. `src/shell/designSystem.test.js` fails on hard-coded ones in `src/`.
 - Durations are exact, every unit, largest first; never rounded.
-- Change the design system in `design/`, then run `/design-sync` to republish the claude.ai artifact. Never edit the artifact directly.
+- Where a spec and the design system disagree, the design system wins; update the spec.
+- Agents don't edit `design/` unless the user asks. A missing state, component or token goes in `design/requests.md`; build the closest match. The user changes `design/`, then runs `/design-sync` to republish the claude.ai artifact. Never edit the artifact directly.
 
 ## Project: ai-enabler
 
