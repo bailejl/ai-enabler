@@ -1,0 +1,375 @@
+<!-- @dsCard group="Metrics" height=1320 subtitle="Explains a metric: what it means, how it's worked out, its targets" -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--surface-subtle);
+  }
+  .cap {
+    margin: 0;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    font: 600 12px/16px var(--font-sans);
+    color: var(--ink-muted);
+  }
+  .stage {
+    position: relative;
+    padding: 0 var(--space-4);
+  }
+  .stage--open {
+    height: 390px;
+    display: flex;
+    align-items: flex-end;
+  }
+  .stage--below {
+    height: 300px;
+  }
+  .stage .aie-metrics {
+    width: 100%;
+  }
+  .anchor {
+    position: relative;
+  }
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    font: 600 11px/16px var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .states span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .states small {
+    font: 400 12px/16px var(--font-sans);
+    letter-spacing: 0;
+    text-transform: none;
+    margin-left: var(--space-2);
+  }
+  .is-hover {
+    color: var(--brand) !important;
+    background: var(--brand-tint) !important;
+  }
+  .is-focus {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .spec {
+    margin: 0 var(--space-4) var(--space-4);
+    border-collapse: collapse;
+    width: calc(100% - 2 * var(--space-4));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font: 400 13px/18px var(--font-sans);
+    color: var(--ink);
+  }
+  .spec th,
+  .spec td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .spec th {
+    width: 150px;
+    font-weight: 600;
+  }
+  .spec tr:last-child th,
+  .spec tr:last-child td {
+    border-bottom: 0;
+  }
+  .spec code {
+    font-size: 12px;
+  }
+</style>
+<div class="aie-root">
+  <p class="cap">Open, above the icon (a flow metric with targets)</p>
+  <div class="stage stage--open">
+    <div class="aie-metrics">
+      <div class="aie-mgroup">
+        <div class="aie-mgroup__tiles">
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">
+              Total lead time<span class="aie-infotip"
+                ><button
+                  type="button"
+                  class="aie-infotip__btn"
+                  aria-label="About Total lead time"
+                  aria-expanded="false"
+                >
+                  <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg></button
+              ></span>
+            </p>
+            <p class="aie-mtile__value">2w 2d 4h</p>
+            <p class="aie-mtile__status"></p>
+            <p class="aie-mtile__hint">End to end</p>
+          </div>
+          <div class="aie-mtile aie-mtile--danger">
+            <p class="aie-mtile__label">
+              Flow efficiency<span class="aie-infotip anchor"
+                ><button
+                  type="button"
+                  class="aie-infotip__btn"
+                  aria-label="About Flow efficiency"
+                  aria-expanded="true"
+                  aria-controls="tip-fe"
+                  aria-describedby="tip-fe-lead"
+                >
+                  <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg>
+                </button>
+                <span
+                  class="aie-infotip__panel aie-infotip__panel--static"
+                  id="tip-fe"
+                  style="left: -128px; bottom: 30px"
+                >
+                  <span class="aie-infotip__title">Flow efficiency</span>
+                  <span class="aie-infotip__lead" id="tip-fe-lead"
+                    >The share of lead time spent working on an item rather than waiting.</span
+                  >
+                  <span class="aie-infotip__section"
+                    ><span class="aie-infotip__label">How it's worked out</span
+                    ><span class="aie-infotip__formula"
+                      >Process time ÷ lead time, along the critical path</span
+                    ></span
+                  >
+                  <span class="aie-infotip__section"
+                    ><span class="aie-infotip__label">Targets</span>
+                    <span class="aie-infotip__bands">
+                      <span class="aie-infotip__band is-success">On target</span
+                      ><span>70% or more</span>
+                      <span class="aie-infotip__band is-warning">Watch</span
+                      ><span>20% to under 70%</span>
+                      <span class="aie-infotip__band is-danger">Needs attention</span
+                      ><span class="is-current">Under 20%</span>
+                    </span></span
+                  >
+                </span></span
+              >
+            </p>
+            <p class="aie-mtile__value">18.5%</p>
+            <p class="aie-mtile__status"><span class="aie-mtile__pill">Needs attention</span></p>
+            <p class="aie-mtile__hint">Room to improve</p>
+          </div>
+          <div class="aie-mtile aie-mtile--warning">
+            <p class="aie-mtile__label">
+              First pass yield<span class="aie-infotip"
+                ><button
+                  type="button"
+                  class="aie-infotip__btn"
+                  aria-label="About First pass yield"
+                  aria-expanded="false"
+                >
+                  <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg></button
+              ></span>
+            </p>
+            <p class="aie-mtile__value">53.1%</p>
+            <p class="aie-mtile__status"><span class="aie-mtile__pill">Watch</span></p>
+            <p class="aie-mtile__hint">Items without rework</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="cap">
+    Flipped below when there's no room above (an entered delivery metric: never rated, so no
+    targets)
+  </p>
+  <div class="stage stage--below">
+    <div class="aie-metrics">
+      <div class="aie-mgroup">
+        <div class="aie-mgroup__tiles">
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">
+              Change fail rate<span class="aie-infotip anchor"
+                ><button
+                  type="button"
+                  class="aie-infotip__btn"
+                  aria-label="About Change fail rate"
+                  aria-expanded="true"
+                  aria-controls="tip-cfr"
+                  aria-describedby="tip-cfr-lead"
+                >
+                  <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg>
+                </button>
+                <span
+                  class="aie-infotip__panel aie-infotip__panel--static"
+                  id="tip-cfr"
+                  style="left: -60px; top: 30px"
+                >
+                  <span class="aie-infotip__title">Change fail rate</span>
+                  <span class="aie-infotip__lead" id="tip-cfr-lead"
+                    >The share of deployments that cause a failure in production and need a
+                    fix.</span
+                  >
+                  <span class="aie-infotip__section"
+                    ><span class="aie-infotip__label">Where it comes from</span>Entered by a person
+                    or an AI tool, with its source and confidence. AI Enabler doesn't calculate or
+                    rate it.</span
+                  >
+                  <span class="aie-infotip__section"
+                    ><span class="aie-infotip__label">How it's worked out</span
+                    ><span class="aie-infotip__formula"
+                      >Failed deployments ÷ all deployments, over the period you choose</span
+                    ></span
+                  >
+                </span></span
+              >
+            </p>
+            <p class="aie-mtile__value">12%</p>
+            <p class="aie-mtile__status"></p>
+            <p class="aie-mtile__hint">Last 90 days</p>
+          </div>
+          <div class="aie-mtile">
+            <p class="aie-mtile__label">
+              Deployment frequency<span class="aie-infotip"
+                ><button
+                  type="button"
+                  class="aie-infotip__btn"
+                  aria-label="About Deployment frequency"
+                  aria-expanded="false"
+                >
+                  <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg></button
+              ></span>
+            </p>
+            <p class="aie-mtile__value">3<span class="aie-mtile__unit">per week</span></p>
+            <p class="aie-mtile__status"></p>
+            <p class="aie-mtile__hint">Last 90 days</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="cap">Button states</p>
+  <div class="states">
+    <span
+      >Rest
+      <span class="aie-infotip"
+        ><button type="button" class="aie-infotip__btn" aria-label="About this metric">
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg></button></span
+    ></span>
+    <span
+      >Hover
+      <span class="aie-infotip"
+        ><button type="button" class="aie-infotip__btn is-hover" aria-label="About this metric">
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg></button></span
+    ></span>
+    <span
+      >Keyboard focus
+      <span class="aie-infotip"
+        ><button type="button" class="aie-infotip__btn is-focus" aria-label="About this metric">
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg></button></span
+    ></span>
+    <span
+      >Open
+      <span class="aie-infotip"
+        ><button
+          type="button"
+          class="aie-infotip__btn"
+          aria-expanded="true"
+          aria-label="About this metric"
+        >
+          <svg class="aie-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg></button></span
+      ><small>14px icon in a 24 × 24px target</small></span
+    >
+  </div>
+
+  <p class="cap">Behaviour</p>
+  <table class="spec">
+    <tr>
+      <th>Opens</th>
+      <td>
+        Pointer rests on the button (after 150ms), the button gets keyboard focus, or a click or
+        tap. A click or tap toggles it, so touch works with no hover.
+      </td>
+    </tr>
+    <tr>
+      <th>Closes</th>
+      <td>
+        Esc, a click or tap elsewhere, focus leaving, or the pointer leaving both the button and the
+        panel (after 120ms, so it can move onto the panel). Only one is open at a time.
+      </td>
+    </tr>
+    <tr>
+      <th>Placement</th>
+      <td>
+        Above the icon, centred, 280px wide. Flips below when there's no room above, and keeps 8px
+        from the window edges. <code>position: fixed</code>, so a scrolling metrics bar can't cut it
+        off.
+      </td>
+    </tr>
+    <tr>
+      <th>Screen readers</th>
+      <td>
+        Button named "About &lt;metric&gt;", with <code>aria-expanded</code> and
+        <code>aria-controls</code>. Only the one-line lead is the button's description
+        (<code>aria-describedby</code>). The panel follows the button in reading order, so the rest
+        is read on request.
+      </td>
+    </tr>
+    <tr>
+      <th>Content</th>
+      <td>
+        Plain text only: title, a one-line meaning, then "How it's worked out", targets (computed
+        metrics only) or "Where it comes from" (entered metrics). No links or controls. Longer
+        explanations belong on the metric's help page.
+      </td>
+    </tr>
+    <tr>
+      <th>Source of the words</th>
+      <td>
+        One glossary entry per metric, shared with the help pages, the definitions panel (N8) and
+        <code>llms.txt</code>.
+      </td>
+    </tr>
+    <tr>
+      <th>Print</th>
+      <td>Button and panel are hidden.</td>
+    </tr>
+  </table>
+</div>
